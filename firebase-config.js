@@ -3,7 +3,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.0/fireba
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword,
   createUserWithEmailAndPassword, sendPasswordResetEmail,
-  signOut, signInAnonymously
+  signOut, signInAnonymously, GoogleAuthProvider, signInWithPopup
 } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-auth.js";
 import {
   getDatabase, ref, get, set, push, update, remove, onValue
@@ -27,7 +27,7 @@ export const db = getDatabase(app);
 
 export {
   onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  sendPasswordResetEmail, signOut, signInAnonymously,
+  sendPasswordResetEmail, signOut, signInAnonymously, GoogleAuthProvider, signInWithPopup,
   ref, get, set, push, update, remove, onValue
 };
 

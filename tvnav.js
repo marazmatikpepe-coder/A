@@ -44,19 +44,18 @@
     return false;
   }
   function reveal(el, dir){
-    if (inFixed(el)) return;
+    var sx = scrollable(el, 'x'), sy = scrollable(el, 'y');
+    if (!sx && !sy && inFixed(el)) return;           // закреплённые элементы (боковое меню) не прокручиваем
     var r = el.getBoundingClientRect();
-    var sx = scrollable(el, 'x');
     if (sx) {
       var s = sx.getBoundingClientRect();
       sx.scrollTo({ left: sx.scrollLeft + (r.left + r.width / 2) - (s.left + s.width / 2), behavior: 'smooth' });
     }
-    var sy = scrollable(el, 'y');
     var view = sy ? sy.getBoundingClientRect() : { top: 0, bottom: innerHeight };
     var out = r.top < view.top + 40 || r.bottom > view.bottom - 40;
     if (dir === 'up' || dir === 'down' || out) {
       var delta = (r.top + r.height / 2) - (view.top + (view.bottom - view.top) / 2);
-      if (sy) sy.scrollBy({ top: delta, behavior: 'smooth' }); else scrollBy({ top: delta, behavior: 'smooth' });
+      if (sy) sy.scrollBy({ top: delta, behavior: 'smooth' }); else if (!inFixed(el)) scrollBy({ top: delta, behavior: 'smooth' });
     }
   }
   function focusEl(el, dir){
@@ -115,7 +114,7 @@
     if (!best && !vertical) best = scan(false, true);   // в другую область (меню ↔ контент) можно перейти и по диагонали
     if (!best && vertical) best = scan(false);
     if (best) focusEl(best, dir);
-    else if (vertical) scrollBy({ top: dir === 'down' ? 240 : -240, behavior: 'smooth' });
+    else if (vertical) { var box = scrollable(cur, 'y'); (box || window).scrollBy({ top: dir === 'down' ? 240 : -240, behavior: 'smooth' }); }
   }
   H.move = move; H.cands = cands;
   H.focusFirst = function (container) { var l = cands(container); if (l.length) { try { pickStart(l).focus({ preventScroll: true }); } catch (x) {} } };

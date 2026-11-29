@@ -4,141 +4,200 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Вход — AKUR</title>
+<link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://image.tmdb.org">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --bg:#07120d; --bg2:#111114; --panel:#15151a; --line:#1d3328;
-    --text:#f2f2f4; --muted:#8a8a92; --accent:#2f9e6b; --accent2:#4cc58a;
-    --ok:#2fbf71; --radius:16px;
-  }
-  *{margin:0;padding:0;box-sizing:border-box;}
-  body{
-    min-height:100vh; font-family:'Manrope',sans-serif; color:var(--text);
-    background:
-      radial-gradient(1100px 700px at 85% -10%, rgba(47,158,107,.16), transparent 60%),
-      radial-gradient(900px 600px at 0% 110%, rgba(60,60,90,.18), transparent 60%),
-      var(--bg);
-    display:flex; align-items:center; justify-content:center; padding:24px;
-  }
-  .wrap{width:100%; max-width:420px;}
-  .brand{text-align:center; margin-bottom:28px;}
-  .brand .mark{
-    display:inline-flex; align-items:center; gap:10px; font-weight:800; font-size:26px; letter-spacing:.5px;
-  }
-  .brand .mark i{width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,var(--accent),var(--accent2)); display:inline-block;}
-  .card{
-    background:linear-gradient(180deg, var(--panel), var(--bg2));
-    border:1px solid var(--line); border-radius:var(--radius);
-    padding:32px; box-shadow:0 30px 60px rgba(0,0,0,.45);
-  }
-  h1{font-size:20px; font-weight:800; margin-bottom:6px;}
-  p.sub{color:var(--muted); font-size:14px; margin-bottom:24px;}
+  :root{ --bg:#06140f; --panel:#0f1f17; --line:#1d3328; --text:#f2f6f4; --muted:#93a89d; --accent:#2f9e6b; --accent2:#4cc58a; --radius:18px; }
+  *{margin:0; padding:0; box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{font-family:'Manrope',sans-serif; color:var(--text); background:#06251f; min-height:100vh;}
+  .wall{position:fixed; inset:-8vh -5vw; display:grid; grid-template-columns:repeat(10,1fr); grid-auto-rows:33vh; gap:12px; transform:rotate(-2deg) scale(1.05); z-index:0;}
+  .poster{overflow:hidden; border-radius:4px; background:#0b3329; box-shadow:0 12px 28px #00140f88;}
+  .poster img{width:100%; height:100%; object-fit:cover; display:block; filter:saturate(.88) brightness(.7);}
+  .poster:nth-child(5n+1){grid-row:span 2;} .poster:nth-child(7n+2){grid-column:span 2;}
+  .poster:nth-child(11n+3){grid-row:span 2;} .poster:nth-child(13n+4){grid-column:span 2;}
+  .shade{position:fixed; inset:0; z-index:1; pointer-events:none;
+    background:linear-gradient(180deg,#03251d66 0%,#021b1877 30%,#031410cc 72%,#010b0af2 100%),linear-gradient(90deg,#063a2b44,#00151277);}
+  @media(max-width:900px){.wall{grid-template-columns:repeat(7,1fr); grid-auto-rows:28vh;}}
+  @media(max-width:600px){.wall{grid-template-columns:repeat(5,1fr); grid-auto-rows:25vh; gap:6px;}}
+
+  .page{position:relative; z-index:2;}
+  .screen{min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:28px 18px 70px; gap:22px;}
+  .brand{display:flex; align-items:center; gap:12px; font-weight:800; font-size:30px; letter-spacing:.5px;}
+  .brand img{width:46px; height:46px; object-fit:contain;}
+  .tagline{color:#cfe3d7; text-align:center; font-size:16px; max-width:420px; line-height:1.55;}
+  .card{width:100%; max-width:420px; background:rgba(8,22,16,.82); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    border:1px solid var(--line); border-radius:var(--radius); padding:30px; box-shadow:0 30px 70px rgba(0,0,0,.55);}
+  .view{display:none;} .view.active{display:block;}
+  .tabs{display:flex; gap:6px; background:#0a1810; border-radius:12px; padding:4px; margin-bottom:22px;}
+  .tab{flex:1; text-align:center; padding:10px; border-radius:9px; cursor:pointer; font-weight:700; font-size:14px; color:var(--muted); outline:none;}
+  .tab.active{background:var(--accent); color:#fff;}
+  h1{font-size:21px; font-weight:800; margin-bottom:6px;}
+  p.sub{color:var(--muted); font-size:14px; margin-bottom:22px; line-height:1.5;}
   .field{margin-bottom:14px;}
-  label{display:block; font-size:12px; color:var(--muted); margin-bottom:6px; font-weight:600; text-transform:uppercase; letter-spacing:.04em;}
-  input{
-    width:100%; padding:13px 14px; background:#0a1810; border:1.5px solid var(--line);
-    border-radius:10px; color:var(--text); font-size:15px; font-family:inherit; outline:none;
-    transition:border-color .15s, box-shadow .15s;
-  }
-  input:focus{border-color:var(--accent); box-shadow:0 0 0 4px rgba(47,158,107,.15);}
-  .btn{
-    width:100%; padding:14px; border:none; border-radius:10px; font-weight:700; font-size:15px;
-    cursor:pointer; transition:transform .12s, filter .15s; font-family:inherit;
-  }
-  .btn:active{transform:scale(.98);}
-  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; margin-top:6px;}
-  .btn-primary:hover{filter:brightness(1.08);}
-  .btn-ghost{background:transparent; color:var(--text); border:1.5px solid var(--line); margin-top:10px;}
-  .btn-ghost:hover{border-color:#34584a; background:#141417;}
-  .btn[disabled]{opacity:.55; cursor:not-allowed;}
-  .row-links{display:flex; justify-content:space-between; margin-top:16px; font-size:13px;}
-  .row-links a, .row-links span{color:var(--muted); cursor:pointer; text-decoration:none;}
-  .row-links a:hover, .row-links span:hover{color:var(--text);}
-  .divider{display:flex; align-items:center; gap:12px; margin:20px 0; color:var(--muted); font-size:12px;}
-  .divider::before, .divider::after{content:""; flex:1; height:1px; background:var(--line);}
-  .msg{margin-top:14px; font-size:13.5px; padding:10px 12px; border-radius:8px; display:none; line-height:1.4;}
-  .msg.err{background:rgba(230,70,70,.12); color:#ff8a95; border:1px solid rgba(230,70,70,.3); display:block;}
-  .msg.ok{background:rgba(47,191,113,.12); color:#7cf0ab; border:1px solid rgba(47,191,113,.3); display:block;}
-  .tabs{display:flex; background:#0a1810; border:1px solid var(--line); border-radius:10px; padding:4px; margin-bottom:22px;}
-  .tab{flex:1; text-align:center; padding:9px; border-radius:8px; font-size:13.5px; font-weight:700; color:var(--muted); cursor:pointer; transition:.15s;}
-  .tab.active{background:var(--panel); color:var(--text); box-shadow:0 4px 12px rgba(0,0,0,.3);}
-  .view{display:none;}
-  .view.active{display:block;}
-  .back{display:block; text-align:center; margin-top:22px; color:var(--muted); font-size:13.5px; text-decoration:none;}
-  .back:hover{color:var(--text);}
-  .hint{font-size:12px; color:var(--muted); margin-top:8px; line-height:1.5;}
-  @media (max-width:480px){ .card{padding:24px 20px;} }
+  label{display:block; font-size:12px; color:var(--muted); margin-bottom:6px; font-weight:700; text-transform:uppercase; letter-spacing:.04em;}
+  input{width:100%; padding:13px 14px; background:#0a1810; border:1.5px solid var(--line); border-radius:11px; color:var(--text); font:inherit; font-size:15px; outline:none; transition:.15s;}
+  input:focus{border-color:var(--accent2); box-shadow:0 0 0 3px rgba(76,197,138,.18);}
+  .btn{width:100%; padding:14px; border:0; border-radius:11px; font:inherit; font-weight:800; font-size:15px; cursor:pointer; transition:.15s; display:flex; align-items:center; justify-content:center; gap:10px;}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#04130c;}
+  .btn-primary:hover{filter:brightness(1.08);} .btn:disabled{opacity:.6; cursor:wait;}
+  .btn-ghost{background:#ffffff12; color:var(--text); border:1px solid #ffffff22; margin-top:10px;}
+  .btn-ghost:hover{background:#ffffff1f;}
+  .or{display:flex; align-items:center; gap:12px; color:var(--muted); font-size:12px; margin:16px 0 4px;}
+  .or:before,.or:after{content:""; flex:1; height:1px; background:var(--line);}
+  .row-links{display:flex; justify-content:space-between; gap:10px; margin-top:16px; font-size:13px; color:var(--muted);}
+  .row-links span, a.back{cursor:pointer; outline:none;} .row-links span:hover, a.back:hover{color:var(--accent2);}
+  a.back{display:block; text-align:center; margin-top:16px; color:var(--muted); font-size:13px; text-decoration:none;}
+  .hint{color:var(--muted); font-size:12.5px; line-height:1.55; margin-top:12px;}
+  .msg{margin-top:14px; font-size:13px; padding:10px 12px; border-radius:9px; display:none;}
+  .msg.err{display:block; background:rgba(230,70,70,.12); color:#ff9aa4; border:1px solid rgba(230,70,70,.3);}
+  .msg.ok{display:block; background:rgba(47,191,113,.12); color:#7cf0ab; border:1px solid rgba(47,191,113,.3);}
+  .scroll-hint{display:flex; flex-direction:column; align-items:center; gap:6px; color:#cfe3d7; text-decoration:none; font-size:13px; font-weight:600; opacity:.85; outline:none;}
+  .scroll-hint svg{animation:bob 1.6s ease-in-out infinite;} @keyframes bob{50%{transform:translateY(5px);}}
+
+  .block{padding:56px 4vw; max-width:1280px; margin:0 auto;}
+  .block h2{font-size:26px; font-weight:800; margin-bottom:22px;}
+  .panel-bg{background:rgba(4,14,10,.72); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);}
+  .top-row{display:flex; gap:6px; overflow-x:auto; padding:6px 4px 18px; scrollbar-width:none;} .top-row::-webkit-scrollbar{display:none;}
+  .top-item{display:flex; align-items:flex-end; flex:none;}
+  .top-item .num{font-size:130px; font-weight:800; line-height:.8; color:transparent; -webkit-text-stroke:3px var(--accent); margin-right:-16px; z-index:1; text-shadow:0 6px 20px rgba(0,0,0,.4);}
+  .top-item .pc{width:150px; position:relative;}
+  .top-item img{width:150px; aspect-ratio:2/3; object-fit:cover; border-radius:12px; display:block; background:#0b3329; box-shadow:0 14px 28px rgba(0,0,0,.5);}
+  .top-item .nm{font-size:13px; font-weight:700; margin-top:8px; line-height:1.3; width:150px;}
+  .top-item .yr{font-size:12px; color:var(--muted);}
+  .features{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px;}
+  .feat{background:rgba(15,31,23,.82); border:1px solid var(--line); border-radius:16px; padding:22px;}
+  .feat .ico{width:46px; height:46px; border-radius:13px; background:rgba(47,158,107,.18); color:var(--accent2); display:flex; align-items:center; justify-content:center; margin-bottom:14px;}
+  .feat b{display:block; font-size:16px; margin-bottom:6px;} .feat span{color:var(--muted); font-size:14px; line-height:1.55;}
+  .cta{text-align:center; padding:30px 4vw 70px;} .cta .btn{max-width:320px; margin:0 auto;}
+  footer{text-align:center; color:var(--muted); font-size:12.5px; padding:0 0 40px;}
+  html.kbd,html.kbd *{cursor:none !important;} html.kbd :focus{outline:3px solid var(--accent2); outline-offset:3px;}
 </style>
-<link rel="icon" type="image/png" href="favicon.png">
-<style>html.kbd,html.kbd *{cursor:none !important}html.kbd :focus{outline:3px solid var(--accent2);outline-offset:3px}</style>
 </head>
 <body>
-<div class="wrap">
-  <div class="brand"><span class="mark"><img src="logo.png" alt="" style="width:46px;height:46px;vertical-align:middle;margin-right:8px">AKUR</span></div>
-  <div class="card">
+<div class="wall" id="wall"></div><div class="shade"></div>
 
-    <!-- ВХОД / РЕГИСТРАЦИЯ -->
-    <div class="view active" id="view-auth">
-      <div class="tabs">
-        <div class="tab active" data-mode="login">Вход</div>
-        <div class="tab" data-mode="register">Регистрация</div>
-      </div>
-      <h1 id="auth-title">Рады видеть снова</h1>
-      <p class="sub" id="auth-sub">Войдите, чтобы продолжить просмотр</p>
+<div class="page">
+  <section class="screen">
+    <div class="brand"><img src="logo.png" alt="">AKUR</div>
+    <p class="tagline">Фильмы и сериалы в хорошем качестве и с качественным дубляжом. Войдите, чтобы продолжить с того места, где остановились.</p>
 
-      <form id="auth-form" autocomplete="on">
-        <div class="field">
-          <label>Email</label>
-          <input type="email" id="email" placeholder="you@example.com" autocomplete="email" required>
+    <div class="card">
+      <div class="view active" id="view-auth">
+        <div class="tabs">
+          <div class="tab active" data-mode="login" tabindex="0">Вход</div>
+          <div class="tab" data-mode="register" tabindex="0">Регистрация</div>
         </div>
-        <div class="field">
-          <label>Пароль</label>
-          <input type="password" id="password" placeholder="Минимум 6 символов" autocomplete="current-password" required>
+        <h1 id="auth-title">Рады видеть снова</h1>
+        <p class="sub" id="auth-sub">Введите почту и пароль или войдите через Google</p>
+        <form id="auth-form" autocomplete="on">
+          <div class="field"><label for="email">Почта</label><input type="email" id="email" placeholder="you@example.com" autocomplete="email" required></div>
+          <div class="field"><label for="password">Пароль</label><input type="password" id="password" placeholder="Минимум 6 символов" autocomplete="current-password" required></div>
+          <button class="btn btn-primary" type="submit" id="submit-btn">Войти</button>
+        </form>
+        <div class="or">или</div>
+        <button class="btn btn-ghost" type="button" id="google-btn">Войти через Google</button>
+        <div class="row-links">
+          <span id="forgot-link" tabindex="0">Забыли пароль?</span>
+          <span id="guest-link" tabindex="0">Продолжить без регистрации</span>
         </div>
-        <button class="btn btn-primary" type="submit" id="submit-btn">Войти</button>
-      </form>
-
-      <div class="row-links">
-        <span id="forgot-link">Забыли пароль?</span>
-        <span id="guest-link">Продолжить без регистрации →</span>
+        <div class="msg" id="auth-msg"></div>
       </div>
 
-      <div class="msg" id="auth-msg"></div>
+      <div class="view" id="view-reset">
+        <h1>Восстановление пароля</h1>
+        <p class="sub">Укажите почту, мы пришлём ссылку для сброса пароля</p>
+        <div class="field"><label for="reset-email">Почта</label><input type="email" id="reset-email" placeholder="you@example.com"></div>
+        <button class="btn btn-primary" id="reset-btn">Отправить письмо</button>
+        <p class="hint">Перейдите по ссылке из письма, задайте новый пароль и возвращайтесь сюда. Если письма нет, загляните в папку «Спам».</p>
+        <div class="msg" id="reset-msg"></div>
+        <a class="back" id="back-to-auth" tabindex="0">Назад ко входу</a>
+      </div>
     </div>
 
-    <!-- СБРОС ПАРОЛЯ -->
-    <div class="view" id="view-reset">
-      <h1>Восстановление пароля</h1>
-      <p class="sub">Укажите email — пришлём ссылку для сброса пароля</p>
-      <div class="field">
-        <label>Email</label>
-        <input type="email" id="reset-email" placeholder="you@example.com">
-      </div>
-      <button class="btn btn-primary" id="reset-btn">Отправить письмо</button>
-      <p class="hint">Письмо придёт от Firebase (no-reply@akur-tv.firebaseapp.com). Перейдите по ссылке из письма, чтобы задать новый пароль — после этого возвращайтесь сюда и входите с новым паролем.</p>
-      <div class="msg" id="reset-msg"></div>
-      <a class="back" id="back-to-auth">← Назад ко входу</a>
-    </div>
+    <a class="scroll-hint" href="#top10" tabindex="0"><span>Топ-10 и возможности</span><span data-ic="down" id="hint-ic"></span></a>
+  </section>
 
-  </div>
-  <a class="back" href="index.html">← Продолжить без регистрации</a>
+  <section class="panel-bg" id="top10">
+    <div class="block">
+      <h2>Топ-10 сейчас</h2>
+      <div class="top-row" id="top-row"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="block">
+      <h2>Что вас ждёт</h2>
+      <div class="features">
+        <div class="feat"><div class="ico" data-ic="hd" data-size="26"></div><b>Качество от 1080p до 4K</b><span>Чёткая картинка на телевизоре, компьютере и телефоне.</span></div>
+        <div class="feat"><div class="ico" data-ic="mic" data-size="26"></div><b>Хороший дубляж</b><span>Русская озвучка, которую приятно слушать.</span></div>
+        <div class="feat"><div class="ico" data-ic="resume" data-size="26"></div><b>С того же места</b><span>Сервис помнит, где вы остановились, в фильме и в каждой серии.</span></div>
+        <div class="feat"><div class="ico" data-ic="users" data-size="26"></div><b>Профили для всей семьи</b><span>Отдельные подборки и история для каждого, быстрое переключение в один клик.</span></div>
+        <div class="feat"><div class="ico" data-ic="kids" data-size="26"></div><b>Детский профиль</b><span>Только детское кино и безопасный интерфейс с забавными рожицами.</span></div>
+        <div class="feat"><div class="ico" data-ic="monitor" data-size="26"></div><b>До 15 устройств</b><span>Один семейный аккаунт на все экраны. Управление мышью, пальцем и пультом.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta panel-bg">
+    <h2 style="margin-bottom:18px;font-size:24px;">Готовы начать?</h2>
+    <a class="btn btn-primary" href="#" id="to-top" style="text-decoration:none;" tabindex="0">Войти или создать аккаунт</a>
+  </section>
+  <footer>AKUR</footer>
 </div>
 
+<script src="ui.js"></script>
 <script src="tvnav.js"></script>
 <script type="module">
 import {
-  auth, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  sendPasswordResetEmail, signInAnonymously, db, ref, set, onAuthStateChanged
+  auth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail,
+  signInAnonymously, GoogleAuthProvider, signInWithPopup, db, ref, get, set, onAuthStateChanged,
+  TMDB_KEY, PROXY_URL
 } from "./firebase-config.js";
 
 const $ = s => document.querySelector(s);
 let mode = "login";
 
-// уже вошли — сразу на главную
-onAuthStateChanged(auth, (user) => {
-  if (user && !user.isAnonymous) window.location.href = "index.html";
-});
+// ---- Картинки TMDB: напрямую, а при проблемах через запасной путь (как на главной)
+let useProxy = false;
+try { const v = JSON.parse(localStorage.getItem("akur_imgproxy") || "null"); useProxy = !!(v && v.on && Date.now() - v.at < 12 * 3600 * 1000); } catch (e) {}
+const img = (p, size) => {
+  if (PROXY_URL) return `${PROXY_URL}/t/p/${size}${p}`;
+  return useProxy ? `https://wsrv.nl/?url=${encodeURIComponent("image.tmdb.org/t/p/" + size + p)}&output=webp&q=80` : `https://image.tmdb.org/t/p/${size}${p}`;
+};
+document.addEventListener("error", e => {
+  const el = e.target;
+  if (!el || el.tagName !== "IMG" || PROXY_URL || el.dataset.fb || !el.src.startsWith("https://image.tmdb.org")) return;
+  el.dataset.fb = "1"; useProxy = true;
+  try { localStorage.setItem("akur_imgproxy", JSON.stringify({ on: true, at: Date.now() })); } catch (x) {}
+  el.src = el.src.replace("https://image.tmdb.org/t/p/", "").replace(/^(\w+)(\/.*)$/, (m, s, p) => img(p, s));
+}, true);
+
+// ---- Стена из постеров
+const WALL = ["3hbXNclcHaj5KiF6kK41GBMjyFr.jpg", "tM3xcPo8UNuJFCXO0CkmchBjPvd.jpg", "sqHQhhjsfZ0UAu67RiIaUkabZZD.jpg", "8Gyl0fknqiZeCLm9XitxCXQmEL9.jpg", "jofendfLiFRv1nX8We7BtPEjyy7.jpg", "5hbTuc8Lbw7N8RwMOc9bjAcSjuw.jpg", "jp03RHaZqd264DZBqLfooPDnlBE.jpg", "vsuaNfpWHM3dCJy3wLqJp2Xkyce.jpg", "uI0Fz7vMAcYWnhdDEbNSDl90AaZ.jpg", "xMTu94081P6HL9pDEVHBEF0QUIC.jpg", "khIspz4hW7RyEJag16UKYxI9fuP.jpg", "33Wj3LSyoAqtqkeh7YXcVMvTQzc.jpg", "jgJI2PjGa4NsYg7enSw8sek1I2v.jpg", "wAKZudQn0HEXqLvaGN6BEripHbv.jpg", "Z2CbhtMtbVaBEvhqBKMNB0p0ko.jpg", "poeJCzst1kXqaCnIdsmpqH06MJ2.jpg", "5LYjyQT4IP7oM5ibawHXyDzT2Pp.jpg", "hqB2fdUok8xuQT8arqjI0Ajsl2g.jpg", "oPshT72tJbKpvUTRNNSDMoivSL1.jpg", "kPoZpTILr3eP8gfp7UfLNzDRq1S.jpg", "yg0J8HxfMRPSqanWOEzaNr7WHaZ.jpg", "3qG3t8UrWZ26N4mFm0K6KMQVYaQ.jpg", "gSpDY5e5VCohH0PaSEWEI0FdEzC.jpg", "mncDize7FLO9RBovXKZ7LefUkbu.jpg", "XKVcCa1rh9Lk3EM1MuiGrb036x.jpg", "dq99MpZPTpHOFaZCGvYz3o2uwQk.jpg", "oQvAlVSjYsJZPg9raiQRYE0aVrv.jpg", "1FZuRgUP3fPG5CD9sTNHaWK62qb.jpg", "dSzAu90Q3u1EsbFQMhHybb0RA0G.jpg", "yKq6LErlgWizCtl3DcdYv86xn2e.jpg"];
+$("#wall").innerHTML = WALL.map(f => `<div class="poster"><img loading="eager" decoding="async" src="${img("/" + f, "w342")}" alt=""></div>`).join("");
+
+// ---- Топ-10: реальная подборка популярного с TMDB, а если TMDB недоступен — просто красивые постеры
+async function renderTop(){
+  const row = $("#top-row");
+  let items = [];
+  try {
+    const base = PROXY_URL ? PROXY_URL + "/3" : "https://api.themoviedb.org/3";
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 7000);
+    const r = await fetch(`${base}/trending/movie/week?api_key=${TMDB_KEY}&language=ru-RU`, { signal: ctl.signal });
+    clearTimeout(to);
+    items = ((await r.json()).results || []).filter(x => x.poster_path).slice(0, 10).map(x => ({ p: x.poster_path, t: x.title, y: (x.release_date || "").slice(0, 4) }));
+  } catch (e) {}
+  if (items.length < 10) items = WALL.slice(0, 10).map(f => ({ p: "/" + f, t: "", y: "" }));
+  row.innerHTML = items.map((x, i) => `<div class="top-item"><span class="num">${i + 1}</span><div class="pc"><img loading="lazy" src="${img(x.p, "w342")}" alt="${x.t}">${x.t ? `<div class="nm">${x.t}</div><div class="yr">${x.y}</div>` : ""}</div></div>`).join("");
+}
+renderTop();
+$("#hint-ic").dataset.ic = "down";
+
+// ---- Вход
+onAuthStateChanged(auth, (user) => { if (user && !user.isAnonymous) window.location.href = "index.html"; });
 
 document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
@@ -146,83 +205,73 @@ document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () =>
   mode = t.dataset.mode;
   const isLogin = mode === "login";
   $("#auth-title").textContent = isLogin ? "Рады видеть снова" : "Создать аккаунт";
-  $("#auth-sub").textContent = isLogin ? "Войдите, чтобы продолжить просмотр" : "Это займёт меньше минуты";
+  $("#auth-sub").textContent = isLogin ? "Введите почту и пароль или войдите через Google" : "Это займёт меньше минуты";
   $("#submit-btn").textContent = isLogin ? "Войти" : "Зарегистрироваться";
+  $("#password").autocomplete = isLogin ? "current-password" : "new-password";
   hideMsg($("#auth-msg"));
 }));
 
-function showMsg(el, text, ok=false){
-  el.textContent = text;
-  el.className = "msg " + (ok ? "ok" : "err");
-}
-function hideMsg(el){ el.className = "msg"; el.textContent=""; }
-
+function showMsg(el, text, ok = false){ el.textContent = text; el.className = "msg " + (ok ? "ok" : "err"); }
+function hideMsg(el){ el.className = "msg"; el.textContent = ""; }
 function friendlyError(err){
   const map = {
-    "auth/email-already-in-use": "Этот email уже зарегистрирован",
-    "auth/invalid-email": "Некорректный email",
-    "auth/user-not-found": "Пользователь с таким email не найден",
+    "auth/email-already-in-use": "Эта почта уже зарегистрирована",
+    "auth/invalid-email": "Некорректная почта",
+    "auth/user-not-found": "Пользователь с такой почтой не найден",
     "auth/wrong-password": "Неверный пароль",
-    "auth/invalid-credential": "Неверный email или пароль",
+    "auth/invalid-credential": "Неверная почта или пароль",
     "auth/weak-password": "Пароль слишком простой (минимум 6 символов)",
     "auth/too-many-requests": "Слишком много попыток. Попробуйте позже",
+    "auth/popup-closed-by-user": "Окно входа было закрыто",
+    "auth/popup-blocked": "Браузер заблокировал окно входа. Разрешите всплывающие окна",
+    "auth/unauthorized-domain": "Этот адрес сайта не добавлен в Firebase: Authentication, Settings, Authorized domains",
+    "auth/network-request-failed": "Нет связи с сервером входа. Проверьте интернет",
   };
   return map[err.code] || err.message;
 }
 
 $("#auth-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const email = $("#email").value.trim();
-  const password = $("#password").value;
-  const btn = $("#submit-btn");
+  const email = $("#email").value.trim(), password = $("#password").value, btn = $("#submit-btn");
   if (password.length < 6){ showMsg($("#auth-msg"), "Пароль должен быть минимум 6 символов"); return; }
   btn.disabled = true; btn.textContent = "Подождите…";
-  try{
-    if (mode === "login"){
-      await signInWithEmailAndPassword(auth, email, password);
-    } else {
+  try {
+    if (mode === "login") await signInWithEmailAndPassword(auth, email, password);
+    else {
       const cred = await createUserWithEmailAndPassword(auth, email, password);
-      await set(ref(db, `users/${cred.user.uid}`), {
-        email, createdAt: Date.now(), isAdmin: false
-      });
+      await set(ref(db, `users/${cred.user.uid}`), { email, createdAt: Date.now(), isAdmin: false });
     }
     window.location.href = "index.html";
-  } catch(err){
+  } catch (err) {
     showMsg($("#auth-msg"), friendlyError(err));
     btn.disabled = false; btn.textContent = mode === "login" ? "Войти" : "Зарегистрироваться";
   }
 });
 
-$("#guest-link").addEventListener("click", async () => {
+$("#google-btn").addEventListener("click", async () => {
+  const btn = $("#google-btn"); btn.disabled = true;
   try {
-    await signInAnonymously(auth);
+    const cred = await signInWithPopup(auth, new GoogleAuthProvider());
+    const r = ref(db, `users/${cred.user.uid}`);
+    if (!(await get(r)).exists()) await set(r, { email: cred.user.email, createdAt: Date.now(), isAdmin: false });
     window.location.href = "index.html";
-  } catch {
-    // если анонимный вход выключен в проекте — просто пускаем как неавторизованного гостя
-    window.location.href = "index.html";
-  }
+  } catch (err) { showMsg($("#auth-msg"), friendlyError(err)); btn.disabled = false; }
 });
 
-$("#forgot-link").addEventListener("click", () => {
-  $("#view-auth").classList.remove("active");
-  $("#view-reset").classList.add("active");
+$("#guest-link").addEventListener("click", async () => {
+  try { await signInAnonymously(auth); } catch (e) {}
+  window.location.href = "index.html";
 });
-$("#back-to-auth").addEventListener("click", () => {
-  $("#view-reset").classList.remove("active");
-  $("#view-auth").classList.add("active");
-});
+$("#forgot-link").addEventListener("click", () => { $("#view-auth").classList.remove("active"); $("#view-reset").classList.add("active"); });
+$("#back-to-auth").addEventListener("click", () => { $("#view-reset").classList.remove("active"); $("#view-auth").classList.add("active"); });
+$("#to-top").addEventListener("click", (e) => { e.preventDefault(); scrollTo({ top: 0, behavior: "smooth" }); setTimeout(() => $("#email").focus(), 500); });
 
 $("#reset-btn").addEventListener("click", async () => {
   const email = $("#reset-email").value.trim();
-  if (!email){ showMsg($("#reset-msg"), "Введите email"); return; }
-  const btn = $("#reset-btn");
-  btn.disabled = true; btn.textContent = "Отправляем…";
-  try{
-    await sendPasswordResetEmail(auth, email);
-    showMsg($("#reset-msg"), "Письмо отправлено! Проверьте почту (и папку «Спам»).", true);
-  } catch(err){
-    showMsg($("#reset-msg"), friendlyError(err));
-  }
+  if (!email){ showMsg($("#reset-msg"), "Введите почту"); return; }
+  const btn = $("#reset-btn"); btn.disabled = true; btn.textContent = "Отправляем…";
+  try { await sendPasswordResetEmail(auth, email); showMsg($("#reset-msg"), "Письмо отправлено. Проверьте почту и папку «Спам».", true); }
+  catch (err) { showMsg($("#reset-msg"), friendlyError(err)); }
   btn.disabled = false; btn.textContent = "Отправить письмо";
 });
 </script>

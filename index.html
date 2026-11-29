@@ -221,14 +221,6 @@ html.kbd .star:focus{transform:scale(1.25);}
 .card-progress{height:4px; background:rgba(255,255,255,.15); margin:6px 10px 0; border-radius:2px; overflow:hidden;}
 .card-progress i{display:block; height:100%; background:var(--accent2);}
 .detail-hero{position:relative; border-radius:18px 18px 0 0; overflow:hidden;}
-.trailer-cta{position:absolute; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column; gap:10px; background:rgba(3,10,7,.55); opacity:0; transition:opacity .2s; cursor:pointer; font-weight:800; font-size:17px; text-align:center;}
-.trailer-cta .play-circle{width:64px; height:64px; border-radius:50%; background:var(--accent); display:flex; align-items:center; justify-content:center; font-size:26px; box-shadow:0 8px 30px rgba(47,158,107,.5);}
-.detail-hero:hover .trailer-cta, .detail-hero:focus .trailer-cta, .detail-hero:focus-within .trailer-cta{opacity:1;}
-@media (hover:none){
-  .trailer-cta{opacity:1; background:linear-gradient(transparent 50%, rgba(3,10,7,.75)); justify-content:flex-end; flex-direction:row; padding-bottom:14px; font-size:14px;}
-  .trailer-cta .play-circle{width:42px; height:42px; font-size:18px;}
-}
-.detail-trailer-frame{width:100%; aspect-ratio:16/8; border:0; display:block; background:#000;}
 
 .season-select-row{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 10px;}
 .season-chip{background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:7px 16px; font-weight:700; font-size:13px; cursor:pointer;}
@@ -239,6 +231,115 @@ html.kbd .star:focus{transform:scale(1.25);}
 #player-now:empty{display:none;}
 
 .card-when{font-size:10.5px; color:var(--muted); padding:3px 10px 0;}
+
+/* ---------- ИКОНКИ ---------- */
+.ic{flex:none; vertical-align:-3px;}
+.nav-item .ic{display:inline-flex; width:20px; height:20px; align-items:center; justify-content:center;}
+.search-box .ic{display:inline-flex;}
+.btn .ic, .ctx-item .ic, .with-ic .ic{margin:0;}
+.with-ic{display:inline-flex; align-items:center; gap:8px;}
+.star{display:inline-flex; color:#3a4a41; cursor:pointer; transition:.12s;}
+.card-resume{display:flex; align-items:center; gap:5px;}
+.bookmark-tag{color:var(--accent2);}
+.hero-nav-arrow{display:flex; align-items:center; justify-content:center;}
+
+/* ---------- ВИДЕО В ШАПКЕ, ЛОГО, ЗАДНИК ---------- */
+.hero-bg{position:absolute; inset:0; background-size:cover; background-position:center top; background-repeat:no-repeat;}
+.hero-bg.blur{filter:blur(22px) brightness(.55); transform:scale(1.15);}
+.hero-video, .hero-video .tr-box{position:absolute; inset:0; overflow:hidden; pointer-events:none;}
+.tr-box{opacity:0; transition:opacity .7s; background:#000;}
+.tr-box.on{opacity:1;}
+.tr-box iframe{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); border:0; pointer-events:none;}
+.hero-slide{position:absolute; inset:0; opacity:0; transition:opacity .6s;}
+.hero-slide.active{opacity:1;}
+.title-logo{display:block; max-width:min(440px,62vw); max-height:130px; object-fit:contain; object-position:left bottom; filter:drop-shadow(0 4px 18px rgba(0,0,0,.65)); margin-bottom:14px;}
+.vctl{position:absolute; top:16px; right:16px; z-index:6; display:flex; gap:8px; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .2s;}
+.vctl.on{opacity:1; visibility:visible; pointer-events:auto;}
+.vbtn{width:38px; height:38px; border-radius:50%; background:rgba(0,0,0,.55); border:1px solid rgba(255,255,255,.28); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; backdrop-filter:blur(6px);}
+.vbtn:hover{background:rgba(0,0,0,.8);}
+.vbtn[data-act="pause"]{opacity:0; transition:opacity .2s;}
+.hero:hover .vbtn[data-act="pause"], .detail-hero:hover .vbtn[data-act="pause"], .vctl:hover .vbtn[data-act="pause"], .vbtn[data-act="pause"]:focus{opacity:1;}
+.detail-hero{position:relative; border-radius:18px 18px 0 0; overflow:hidden; background:#0a1810;}
+.detail-hero .detail-backdrop{display:block; position:relative; z-index:0;}
+.detail-backdrop.fb{filter:blur(18px) brightness(.55); transform:scale(1.15);}
+.detail-hero .hero-video{z-index:1;}
+.detail-hero-shade{position:absolute; inset:0; z-index:2; pointer-events:none; background:linear-gradient(0deg,var(--panel) 0%,rgba(15,31,23,.1) 45%,rgba(0,0,0,.25) 100%);}
+.hero-logo{position:absolute; left:30px; bottom:20px; z-index:3; margin:0; max-height:110px; max-width:min(380px,55%);}
+#detail-vctl{right:62px; top:16px; z-index:7;}
+.trailer-cta{position:absolute; z-index:4; right:16px; bottom:16px; width:54px; height:54px; border-radius:50%; background:var(--accent); border:none; color:#fff; display:none; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 8px 24px rgba(47,158,107,.5);}
+@media (hover:none){ .detail-hero.has-trailer .trailer-cta{display:flex;} }
+.detail-desc:focus{outline-offset:6px;}
+
+/* ---------- ПРОФИЛИ ---------- */
+.mu{color:var(--muted);}
+.link-btn{background:none; border:none; color:var(--muted); font-weight:700; font-size:13px; cursor:pointer; padding:6px 10px; border-radius:8px;}
+.link-btn:hover{color:#fff; background:rgba(255,255,255,.08);}
+.profile-btn{position:fixed; top:14px; right:20px; z-index:200; align-items:center; gap:9px; padding:4px 14px 4px 4px; border-radius:30px; background:rgba(7,18,13,.7); border:1px solid var(--line); color:#fff; font-weight:700; font-size:13px; cursor:pointer; backdrop-filter:blur(8px);}
+.profile-btn:hover{border-color:var(--accent2);}
+.av-img{border-radius:50%; object-fit:cover; display:block; background:var(--bg2);}
+.av-txt{display:flex; align-items:center; justify-content:center; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2)); font-weight:800; color:#04130c;}
+.face{display:block; border-radius:50%;}
+.user-avatar{overflow:hidden; padding:0;}
+#profile-menu{top:62px; right:20px; left:auto; bottom:auto; min-width:260px; z-index:640;}
+.pm-sep{height:1px; background:var(--line); margin:6px 4px;}
+.pm-cur{margin-left:auto; color:var(--accent2); display:inline-flex;}
+#profiles-overlay{z-index:620; background:rgba(3,10,7,.97);}
+.pf-wrap{text-align:center; width:100%; max-width:920px;}
+.pf-wrap h1{font-size:34px; font-weight:800; margin-bottom:34px;}
+.pf-grid{display:flex; flex-wrap:wrap; gap:22px; justify-content:center; margin-bottom:34px;}
+.pf-tile{width:150px; display:flex; flex-direction:column; align-items:center; gap:10px; cursor:pointer; padding:12px 6px; border-radius:18px; position:relative; transition:.15s; outline:none;}
+.pf-tile:hover, .pf-tile:focus{background:rgba(255,255,255,.08); transform:translateY(-4px);}
+.pf-tile.cur .face, .pf-tile.cur .av-img{box-shadow:0 0 0 3px var(--accent2);}
+.pf-tile small{color:var(--accent2); font-size:11px; font-weight:800; text-transform:uppercase;}
+.pf-name{font-weight:700; font-size:15px;}
+.pf-plus{width:120px; height:120px; border-radius:50%; border:2px dashed var(--line); display:flex; align-items:center; justify-content:center; color:var(--muted);}
+.pf-edit{position:absolute; top:10px; right:18px; background:rgba(0,0,0,.75); border-radius:50%; width:32px; height:32px; display:flex; align-items:center; justify-content:center;}
+#pedit-overlay{z-index:640;} #devices-overlay{z-index:660;}
+.pe h2{font-size:22px; font-weight:800;}
+.pe-top{display:flex; gap:22px; align-items:center; margin:16px 0;}
+.pe-fields{flex:1; display:flex; flex-direction:column; gap:8px;}
+.pe label{font-size:12px; color:var(--muted); font-weight:700;}
+.pe input:not([type="checkbox"]){width:100%; padding:12px 14px; background:#0a1810; border:1.5px solid var(--line); border-radius:10px; color:var(--text); font:inherit; outline:none;}
+.pe input:focus{border-color:var(--accent2);}
+.pe-kids{display:flex; align-items:flex-start; gap:10px; font-size:13px !important; color:var(--text) !important; margin-top:6px;}
+.pe-kids input{margin-top:3px; accent-color:var(--accent2);}
+.pe-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(70px,1fr)); gap:10px; max-height:250px; overflow-y:auto; padding:6px; margin-top:12px;}
+.pe-opt{background:none; border:2px solid transparent; border-radius:50%; padding:2px; cursor:pointer; display:flex; justify-content:center; outline:none;}
+.pe-opt.on, .pe-opt:hover, .pe-opt:focus{border-color:var(--accent2);}
+.pe-custom{grid-column:1/-1; display:flex; flex-direction:column; gap:8px;}
+.dev-row{display:flex; align-items:center; gap:14px; padding:12px 14px; background:#0a1810; border:1px solid var(--line-soft); border-radius:10px; margin-bottom:8px;}
+.dev-row > div{flex:1; min-width:0;} .dev-row small{display:block; color:var(--muted); font-size:12px;} .dev-ic{color:var(--accent2); display:inline-flex;}
+/* ---------- ИСТОРИЯ: КАДРЫ ---------- */
+.frame-card{flex:0 0 auto; width:290px; cursor:pointer; border-radius:14px; outline:none; transition:transform .2s;}
+.frame-card:hover, .frame-card:focus{transform:translateY(-4px);}
+.frame-img{position:relative; aspect-ratio:16/9; border-radius:12px; background-size:cover; background-position:center; background-color:#12251b; overflow:hidden; box-shadow:0 10px 24px rgba(0,0,0,.4);}
+.frame-img.fb{box-shadow:inset 0 0 0 999px rgba(7,18,13,.45), 0 10px 24px rgba(0,0,0,.4);}
+.frame-play{position:absolute; inset:0; margin:auto; width:54px; height:54px; border-radius:50%; background:rgba(0,0,0,.62); border:2px solid #fff; color:#fff; display:flex; align-items:center; justify-content:center; opacity:0; transform:scale(.85); transition:.15s;}
+.frame-card:hover .frame-play, .frame-card:focus .frame-play{opacity:1; transform:none;}
+.frame-info{position:absolute; top:8px; right:8px; width:30px; height:30px; border-radius:50%; background:rgba(0,0,0,.65); border:none; color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; opacity:0; padding:0;}
+.frame-card:hover .frame-info, .frame-card:focus-within .frame-info{opacity:1;}
+.frame-bar{position:absolute; left:0; right:0; bottom:0; height:5px; background:rgba(255,255,255,.22);}
+.frame-bar i{display:block; height:100%; background:var(--accent2);}
+.frame-card.seen .frame-bar i{background:rgba(255,255,255,.5);}
+.frame-text{padding:9px 4px 0;} .frame-text b{display:block; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.frame-text span{display:block; color:var(--muted); font-size:12.5px; margin-top:2px;} .frame-text small{color:var(--accent2); font-weight:700; font-size:12px;}
+#hero-vctl{top:68px;}
+/* ---------- ДЕТСКИЙ РЕЖИМ ---------- */
+html.kids{--accent:#f2a93b; --accent2:#ffcf5c;}
+html.kids .btn-primary{color:#2b1a05;}
+html.kids .hero-badge{color:#ffcf5c;}
+html.kids .card{border-radius:22px;} html.kids .card .poster{border-radius:22px 22px 0 0;}
+html.kids .section-title{font-size:23px;}
+html.kids .nav-item[data-view="genres"], html.kids .nav-item[data-view="kids"]{display:none;}
+.kids-banner{align-items:center; gap:22px; margin:84px 52px 0; padding:16px 26px; border-radius:28px; background:linear-gradient(135deg,rgba(242,169,59,.24),rgba(239,123,106,.2)); border:1px solid rgba(255,207,92,.4);}
+.kb-faces{display:flex; gap:10px;} .kb-faces span{display:block; animation:kbob 2.2s ease-in-out infinite;}
+@keyframes kbob{50%{transform:translateY(-9px) rotate(-5deg);}}
+.kb-text b{display:block; font-size:24px; font-weight:800;} .kb-text span{color:#ffe7a8; font-size:14px;}
+.kface{display:inline-flex; margin-right:10px; vertical-align:middle;}
+@media (max-width:900px){ .profile-btn{top:9px;} .hero-dots{right:auto; left:20px; bottom:12px;} .hero-content{padding-bottom:46px;} .frame-card{width:230px;} .kids-banner{margin:76px 18px 0; padding:12px 16px;} .kb-text b{font-size:18px;} .pb-name{display:none;} .profile-btn{padding:4px; right:14px;} }
+
+.section-title{justify-content:flex-start;}
+#history-clear{margin-left:auto;}
 
 /* ---------- RESPONSIVE ---------- */
 @media (max-width:900px){
@@ -277,15 +378,14 @@ html.kbd .star:focus{transform:scale(1.25);}
   <div class="sidebar" data-tv-region="side">
     <div class="logo"><img src="logo.png" alt="">AKUR</div>
     <div class="nav">
-      <div class="nav-item active focusable" data-view="home" tabindex="0"><span class="ic">🏠</span><span>Главная</span></div>
-      <div class="nav-item focusable" data-view="search" tabindex="0"><span class="ic">🔍</span><span>Поиск</span></div>
-      <div class="nav-item focusable" data-view="history" tabindex="0"><span class="ic">🕘</span><span>История</span></div>
-      <div class="nav-item focusable" data-view="genres" tabindex="0"><span class="ic">🎭</span><span>Жанры</span></div>
-      <div class="nav-item focusable" data-view="kids" tabindex="0"><span class="ic">👶</span><span>Детям</span></div>
+      <div class="nav-item active focusable" data-view="home" tabindex="0"><span class="ic" data-ic="home"></span><span>Главная</span></div>
+      <div class="nav-item focusable" data-view="search" tabindex="0"><span class="ic" data-ic="search"></span><span>Поиск</span></div>
+      <div class="nav-item focusable" data-view="genres" tabindex="0"><span class="ic" data-ic="grid"></span><span>Жанры</span></div>
+      <div class="nav-item focusable" data-view="kids" tabindex="0"><span class="ic" data-ic="kids"></span><span>Детям</span></div>
     </div>
     <div class="nav-spacer"></div>
     <div class="nav-bottom">
-      <div class="nav-item focusable" id="admin-link" style="display:none;" tabindex="0"><span class="ic">⚙️</span><span>Админ-панель</span></div>
+      <div class="nav-item focusable" id="admin-link" style="display:none;" tabindex="0"><span class="ic" data-ic="settings"></span><span>Админ-панель</span></div>
       <div class="user-chip focusable" id="user-chip" tabindex="0">
         <div class="user-avatar" id="user-avatar">?</div>
         <div style="min-width:0;">
@@ -301,9 +401,9 @@ html.kbd .star:focus{transform:scale(1.25);}
 
     <!-- HOME -->
     <div id="view-home" class="view-panel">
+      <div class="kids-banner" id="kids-banner" style="display:none;"></div>
       <div class="hero" id="hero"></div>
-      <div class="section" id="sec-continue" style="display:none;"><div class="section-title">Продолжить просмотр</div><div class="shelf" id="shelf-continue"></div></div>
-      <div class="section" id="sec-recent" style="display:none;"><div class="section-title">Вы недавно смотрели</div><div class="shelf" id="shelf-recent"></div></div>
+      <div class="section" id="sec-history" style="display:none;"><div class="section-title"><span>История просмотра</span><button class="link-btn focusable" id="history-clear" type="button">Очистить</button></div><div class="shelf" id="shelf-history"></div></div>
       <div class="section"><div class="section-title">На основе ваших интересов</div><div class="shelf" id="shelf-recs"></div></div>
       <div class="section"><div class="section-title">Популярное</div><div class="shelf" id="shelf-popular"></div></div>
       <div class="section"><div class="section-title">Новинки</div><div class="shelf" id="shelf-new"></div></div>
@@ -313,19 +413,8 @@ html.kbd .star:focus{transform:scale(1.25);}
     <!-- SEARCH -->
     <div id="view-search" class="view-panel" style="display:none;">
       <div class="section" style="padding-top:34px;">
-        <div class="search-box"><span class="ic">🔍</span><input id="search-input" data-tvnav-enter="down" placeholder="Название фильма или сериала…" autocomplete="off"></div>
+        <div class="search-box"><span class="ic" data-ic="search" data-size="18"></span><input id="search-input" data-tvnav-enter="down" placeholder="Название фильма или сериала…" autocomplete="off"></div>
         <div class="grid-view" id="search-results"></div>
-      </div>
-    </div>
-
-    <!-- HISTORY -->
-    <div id="view-history" class="view-panel" style="display:none;">
-      <div class="section" style="padding-top:34px;">
-        <div class="section-title" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
-          <span>История просмотра</span>
-          <button class="btn btn-secondary" id="history-clear" style="font-size:12px; padding:7px 14px;">Очистить</button>
-        </div>
-        <div class="grid-view" id="history-results"></div>
       </div>
     </div>
 
@@ -356,9 +445,9 @@ html.kbd .star:focus{transform:scale(1.25);}
 <div class="player-overlay" id="player-overlay">
   <div class="player-controls">
     <span id="player-now"></span>
-    <button id="next-ep-btn" style="display:none;">Следующая серия ▶</button>
-    <button id="focus-video-btn">🎮 Управлять видео</button>
-    <button id="close-player-btn">✕ Закрыть</button>
+    <button id="next-ep-btn" class="with-ic" style="display:none;">Следующая серия <span data-ic="right" data-size="16"></span></button>
+    <button id="focus-video-btn">Управлять видео</button>
+    <button id="close-player-btn" class="with-ic"><span data-ic="close" data-size="16"></span>Закрыть</button>
   </div>
   <iframe id="player-iframe" src="" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
 </div>
@@ -369,8 +458,8 @@ html.kbd .star:focus{transform:scale(1.25);}
     <h3>Как вам «<span id="rate-title"></span>»?</h3>
     <p>Оцените — это улучшит подборку для вас</p>
     <div class="stars" id="stars">
-      <span class="star" data-v="1">★</span><span class="star" data-v="2">★</span><span class="star" data-v="3">★</span>
-      <span class="star" data-v="4">★</span><span class="star" data-v="5">★</span>
+      <span class="star" data-v="1" data-ic="star" data-size="36"></span><span class="star" data-v="2" data-ic="star" data-size="36"></span><span class="star" data-v="3" data-ic="star" data-size="36"></span>
+      <span class="star" data-v="4" data-ic="star" data-size="36"></span><span class="star" data-v="5" data-ic="star" data-size="36"></span>
     </div>
     <div class="rate-skip" id="rate-skip">Не сейчас</div>
   </div>
@@ -378,9 +467,9 @@ html.kbd .star:focus{transform:scale(1.25);}
 
 <!-- CONTEXT MENU -->
 <div class="ctx-menu" id="ctx-menu">
-  <div class="ctx-item" id="ctx-rate">⭐ Оценить</div>
-  <div class="ctx-item" id="ctx-bookmark">🔖 Добавить в закладки</div>
-  <div class="ctx-item danger" id="ctx-notinterested">🚫 Не интересно</div>
+  <div class="ctx-item" id="ctx-rate"><span data-ic="star" data-size="16"></span><span>Оценить</span></div>
+  <div class="ctx-item" id="ctx-bookmark"><span data-ic="bookmark" data-size="16"></span><span class="lbl">Добавить в закладки</span></div>
+  <div class="ctx-item danger" id="ctx-notinterested"><span data-ic="ban" data-size="16"></span><span>Не интересно</span></div>
 </div>
 
 <!-- AUTH GATE -->
@@ -402,6 +491,12 @@ html.kbd .star:focus{transform:scale(1.25);}
 
 <div class="toast" id="toast"></div>
 
+<button class="profile-btn focusable" id="profile-btn" type="button" style="display:none;" aria-label="Профили"></button>
+<div class="ctx-menu" id="profile-menu"></div>
+<div class="overlay" id="profiles-overlay"><div class="pf-wrap"><h1 id="pf-title">Кто смотрит?</h1><div class="pf-grid" id="pf-grid"></div><button class="btn btn-secondary" id="pf-manage" type="button">Управление профилями</button></div></div>
+<div class="overlay" id="pedit-overlay"><div class="detail-modal" id="pedit-modal"></div></div>
+<div class="overlay" id="devices-overlay"><div class="detail-modal" id="devices-modal"></div></div>
+<script src="ui.js"></script>
 <script src="tvnav.js"></script>
 <script type="module">
 import {
@@ -431,24 +526,138 @@ function castHtml(cast){
       <b>${esc(c.name)}</b><span>${esc(c.character || "")}</span>
     </div>`).join("") + `</div>`;
 }
-async function loadTmdbExtras(id, t){
-  const trailerBtn = key => {
-    const b = $("#detail-trailer"); if (!b || !key) return;
-    curTrailerKey = key; b.style.display = ""; b.onclick = startInlineTrailer;
-    const cta = $("#trailer-cta"), hero = $("#detail-hero");
-    if (cta) cta.style.display = "flex";
-    if (hero) { hero.tabIndex = 0; hero.classList.add("focusable"); hero.onclick = startInlineTrailer; }
+// ================= АРТ TMDB: ЗАДНИК, ЛОГО, ТРЕЙЛЕР =================
+const ART_KEY = "akur_art_v2";
+let artCache = {}; try { artCache = JSON.parse(localStorage.getItem(ART_KEY) || "{}"); } catch (e) {}
+const saveArt = () => { try { localStorage.setItem(ART_KEY, JSON.stringify(artCache)); } catch (e) {} };
+const artBusy = {};
+function artOf(id, t){
+  const a = artCache[id] || {};
+  return { backdrop: t.backdrop || (a.b ? "https://image.tmdb.org/t/p/w1280" + a.b : ""), logo: a.l ? "https://image.tmdb.org/t/p/w500" + a.l : "", trailer: t.trailer || a.v || "", tid: t.tmdbId || a.t || 0 };
+}
+const bdUrl = (id, t) => artOf(id, t).backdrop;
+function ensureArt(id, t){
+  const a = artCache[id];
+  if (a && a.done) return Promise.resolve(artOf(id, t));
+  if (a && a.fail && Date.now() - a.fail < 10 * 60 * 1000) return Promise.resolve(artOf(id, t));
+  if (artBusy[id]) return artBusy[id];
+  return artBusy[id] = (async () => {
+    const rec = artCache[id] || {};
+    try {
+      const type = tmdbTypeOf(t);
+      let tid = t.tmdbId || rec.t;
+      if (!tid) {
+        const q = { query: t.title }; if (t.year) q[type === "movie" ? "year" : "first_air_date_year"] = t.year;
+        let r = (await tmdbGet(`/search/${type}`, q)).results || [];
+        if (!r.length && t.year) r = (await tmdbGet(`/search/${type}`, { query: t.title })).results || [];
+        tid = r[0] && r[0].id;
+      }
+      if (tid) {
+        rec.t = tid;
+        const im = await tmdbGet(`/${type}/${tid}/images`, { include_image_language: "ru,en,null", language: "ru" });
+        const bs = (im.backdrops || []).filter(x => !x.iso_639_1);
+        const bl = (bs.length ? bs : (im.backdrops || [])).sort((x, y) => (y.vote_average || 0) - (x.vote_average || 0));
+        if (bl[0]) rec.b = bl[0].file_path;
+        const lg = im.logos || [], byLang = l => lg.filter(x => x.iso_639_1 === l).sort((x, y) => (y.vote_average || 0) - (x.vote_average || 0))[0];
+        const L = byLang("ru") || byLang("en") || lg[0]; if (L) rec.l = L.file_path;
+        if (!t.trailer) {
+          const v = await tmdbGet(`/${type}/${tid}/videos`, { include_video_language: "ru,en" });
+          const yt = (v.results || []).filter(x => x.site === "YouTube");
+          const ordered = [...yt.filter(x => x.iso_639_1 === "ru"), ...yt.filter(x => x.iso_639_1 === "en"), ...yt];
+          const best = ordered.find(x => x.type === "Trailer") || ordered.find(x => x.type === "Teaser");
+          if (best) rec.v = best.key;
+        }
+        rec.done = 1; delete rec.fail;
+      } else rec.fail = Date.now();
+    } catch (e) { rec.fail = Date.now(); }
+    artCache[id] = rec; saveArt(); delete artBusy[id];
+    return artOf(id, t);
+  })();
+}
+
+// ---------- Трейлер без интерфейса YouTube: свой звук и пауза ----------
+const canHover = () => matchMedia("(hover:hover)").matches && !document.documentElement.classList.contains("kbd");
+const wantSound = () => localStorage.getItem("akur_sound") !== "0" && (!navigator.userActivation || navigator.userActivation.hasBeenActive);
+let ytApiP = null;
+function loadYT(){
+  if (window.YT && YT.Player) return Promise.resolve(true);
+  if (!ytApiP) ytApiP = new Promise(res => {
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { if (prev) prev(); res(true); };
+    const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; s.onerror = () => res(false);
+    document.head.appendChild(s); setTimeout(() => res(!!(window.YT && YT.Player)), 6000);
+  });
+  return ytApiP;
+}
+function createTrailer(host, key, onUi){
+  const box = document.createElement("div"); box.className = "tr-box";
+  const target = document.createElement("div"); box.appendChild(target); host.appendChild(box);
+  const ctl = { player: null, dead: false, muted: !wantSound(), paused: false, playing: false };
+  const fit = () => {                        // видео «заполняет» окно, лишнее (заголовок и панель YouTube) обрезается
+    const f = box.querySelector("iframe"); if (!f) return;
+    const w = host.clientWidth, h = host.clientHeight, r = 16 / 9;
+    let W = w, H = w / r; if (H < h) { H = h; W = h * r; }
+    f.style.width = W + "px"; f.style.height = (H * 1.3) + "px";
   };
-  trailerBtn(t.trailer);
-  if (!t.tmdbId) return;
+  loadYT().then(ok => {
+    if (!ok || ctl.dead) return;
+    try {
+      ctl.player = new YT.Player(target, {
+        videoId: key,
+        playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1, loop: 1, playlist: key, mute: 1, cc_load_policy: 0, origin: location.origin },
+        events: {
+          onReady: e => { fit(); e.target.mute(); e.target.playVideo(); },
+          onStateChange: e => {
+            if (e.data === 1) {
+              if (!ctl.playing) { ctl.playing = true; box.classList.add("on"); if (!ctl.muted) { try { e.target.unMute(); e.target.setVolume(70); } catch (x) {} } }
+              ctl.paused = false;
+            } else if (e.data === 2) ctl.paused = true;
+            onUi && onUi(ctl);
+          },
+          onError: () => ctl.destroy(),
+        },
+      });
+    } catch (x) { ctl.destroy(); }
+  });
+  setTimeout(() => { if (!ctl.dead && !ctl.playing) ctl.destroy(); }, 8000);   // не загрузился (например, YouTube недоступен) — остаётся задник
+  addEventListener("resize", fit);
+  ctl.toggleMute = () => {
+    if (!ctl.player) return; ctl.muted = !ctl.muted;
+    try { if (ctl.muted) ctl.player.mute(); else { ctl.player.unMute(); ctl.player.setVolume(70); } } catch (x) {}
+    try { localStorage.setItem("akur_sound", ctl.muted ? "0" : "1"); } catch (x) {}
+    onUi && onUi(ctl);
+  };
+  ctl.togglePause = () => { if (!ctl.player) return; try { ctl.paused ? ctl.player.playVideo() : ctl.player.pauseVideo(); } catch (x) {} };
+  ctl.destroy = () => {
+    if (ctl.dead) return; ctl.dead = true; removeEventListener("resize", fit);
+    try { ctl.player && ctl.player.destroy(); } catch (x) {}
+    box.remove(); onUi && onUi(null);
+  };
+  return ctl;
+}
+function updateVctl(el, ctl){
+  if (!el) return;
+  el.classList.toggle("on", !!(ctl && ctl.playing));
+  const m = el.querySelector('[data-act="mute"]'), p = el.querySelector('[data-act="pause"]');
+  if (m) { m.innerHTML = ic(ctl && !ctl.muted ? "sound" : "mute", 18); m.setAttribute("aria-label", ctl && !ctl.muted ? "Выключить звук" : "Включить звук"); }
+  if (p) { p.innerHTML = ic(ctl && ctl.paused ? "play" : "pause", 18); p.setAttribute("aria-label", ctl && ctl.paused ? "Продолжить трейлер" : "Пауза"); }
+}
+function bindVctl(el, get){
+  el.querySelector('[data-act="mute"]').onclick = e => { e.stopPropagation(); const c = get(); if (c) c.toggleMute(); };
+  el.querySelector('[data-act="pause"]').onclick = e => { e.stopPropagation(); const c = get(); if (c) c.togglePause(); };
+  updateVctl(el, null);
+}
+
+// ---------- Данные TMDB для окна фильма: актёры и логотип ----------
+async function loadTmdbExtras(id, t){
+  const art = await ensureArt(id, t);
+  if ($("#detail-modal").dataset.id !== id) return;
+  applyDetailArt(id, t, art);
+  const tid = t.tmdbId || art.tid;
+  if (!tid) return;
   try {
-    const d = tmdbCache[id] || (tmdbCache[id] = await tmdbGet(`/${tmdbTypeOf(t)}/${t.tmdbId}`, { append_to_response: "credits,videos", include_video_language: "ru,en" }));
+    const d = tmdbCache[id] || (tmdbCache[id] = await tmdbGet(`/${tmdbTypeOf(t)}/${tid}`, { append_to_response: "credits" }));
     if ($("#detail-modal").dataset.id !== id) return;
-    if (d.backdrop_path && !t.backdrop) { bdCache[id] = d.backdrop_path; saveBd(); const im = $("#detail-bd"); if (im) im.src = tmdbImg(BD_BASE + d.backdrop_path, "w1280"); }
-    if (!t.trailer) {
-      const yt = (d.videos?.results || []).filter(v => v.site === "YouTube");
-      trailerBtn((yt.find(v => v.type === "Trailer") || yt.find(v => v.type === "Teaser"))?.key);
-    }
     const cast = (d.credits?.cast || []).slice(0, 16);
     const box = $("#detail-cast-box");
     if (cast.length && box) {
@@ -458,37 +667,10 @@ async function loadTmdbExtras(id, t){
   } catch (e) { console.warn("TMDB:", e); }
 }
 
-// ---------- ЗАДНИК (TMDB) И ТРЕЙЛЕР В ТОМ ЖЕ ОКНЕ ----------
-let curTrailerKey = null;
-const BD_BASE = "https://image.tmdb.org/t/p/w1280";
-let bdCache = {}; try { bdCache = JSON.parse(localStorage.getItem("akur_bd_v1") || "{}"); } catch (e) {}
-const saveBd = () => { try { localStorage.setItem("akur_bd_v1", JSON.stringify(bdCache)); } catch (e) {} };
-const bdBusy = new Set();
-function bdUrl(id, t){ return t.backdrop || (bdCache[id] ? BD_BASE + bdCache[id] : ""); }
-async function ensureBackdrop(id, t, cb){
-  if (!t.tmdbId || bdBusy.has(id) || bdUrl(id, t)) return;
-  bdBusy.add(id);
-  try {
-    const d = await tmdbGet(`/${tmdbTypeOf(t)}/${t.tmdbId}`);
-    if (d.backdrop_path) { bdCache[id] = d.backdrop_path; saveBd(); if (cb) cb(BD_BASE + d.backdrop_path); }
-  } catch (e) {}
-}
-function startInlineTrailer(){
-  const hero = $("#detail-hero"); if (!hero || !curTrailerKey) return;
-  hero.onclick = null; hero.classList.remove("focusable"); hero.removeAttribute("tabindex");
-  hero.innerHTML = `<iframe class="detail-trailer-frame" src="https://www.youtube.com/embed/${curTrailerKey}?autoplay=1&rel=0&modestbranding=1" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
-  hero.scrollIntoView({ block: "nearest", behavior: "smooth" });
-}
 
-function openTrailer(key){
-  currentPlaying = null;
-  $("#next-ep-btn").style.display = "none";
-  $("#player-iframe").src = `https://www.youtube.com/embed/${key}?autoplay=1&rel=0`;
-  $("#player-overlay").classList.add("show");
-}
 async function openPerson(pid){
   const m = $("#person-modal");
-  m.innerHTML = `<button class="detail-close" id="person-close">✕</button><div class="empty-state">Загрузка…</div>`;
+  m.innerHTML = `<button class="detail-close" id="person-close">${ic("close",16)}</button><div class="empty-state">Загрузка…</div>`;
   $("#person-overlay").classList.add("show");
   $("#person-close").onclick = closePerson;
   try {
@@ -499,7 +681,7 @@ async function openPerson(pid){
     const films = (d.combined_credits?.cast || []).filter(c => c.poster_path).sort((a, b) => b.popularity - a.popularity)
       .filter(c => { const k = c.media_type + c.id; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 18);
     const lib = c => Object.entries(titles).find(([_, t]) => t.tmdbId === c.id && tmdbTypeOf(t) === (c.media_type === "tv" ? "tv" : "movie"));
-    m.innerHTML = `<button class="detail-close" id="person-close">✕</button>
+    m.innerHTML = `<button class="detail-close" id="person-close">${ic("close",16)}</button>
       <div class="person-head">
         ${d.profile_path ? `<img src="${tmdbImg(TMDB_P + d.profile_path)}" alt="">` : ""}
         <div style="flex:1; min-width:200px;">
@@ -516,7 +698,7 @@ async function openPerson(pid){
     $("#person-close").onclick = closePerson;
     m.querySelectorAll(".pf.lib").forEach(el => el.onclick = () => { closePerson(); openDetails(el.dataset.lib, false); });
   } catch (e) {
-    m.innerHTML = `<button class="detail-close" id="person-close">✕</button><div class="empty-state">Не удалось загрузить данные об актёре</div>`;
+    m.innerHTML = `<button class="detail-close" id="person-close">${ic("close",16)}</button><div class="empty-state">Не удалось загрузить данные об актёре</div>`;
     $("#person-close").onclick = closePerson;
   }
 }
@@ -576,6 +758,199 @@ function saveCache(){
 }
 let ctxTargetId = null;
 
+// ================= ПРОФИЛИ, УСТРОЙСТВА, ДЕТСКИЙ РЕЖИМ =================
+const MAX_PROFILES = 5, MAX_DEVICES = 15;
+let profiles = {}, activeProfile = null;
+const pKey = () => "akur_profile_" + (currentUser ? currentUser.uid : "");
+const pbase = () => (!activeProfile || activeProfile === "main") ? `users/${currentUser.uid}` : `users/${currentUser.uid}/profiles/${activeProfile}`;
+const isKids = () => !!(activeProfile && profiles[activeProfile] && profiles[activeProfile].kids);
+function avatarHtml(av, size = 40){
+  av = av || { t: "face", n: 0 };
+  const st = `width:${size}px;height:${size}px;`;
+  if (av.t === "title" && titles[av.id]) return `<img class="av-img" style="${st}" src="${tmdbImg(titles[av.id].poster, "w185")}" alt="">`;
+  if (av.t === "img" && av.u) return `<img class="av-img" style="${st}" src="${esc(av.u)}" alt="">`;
+  if (av.t === "txt" && av.s) return `<span class="av-txt" style="${st}font-size:${Math.round(size * .5)}px;">${esc(av.s)}</span>`;
+  return UI.face(av.n || 0, size);
+}
+const newPid = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+async function saveMeta(pid){ await set(ref(db, `users/${currentUser.uid}/profilesMeta/${pid}`), profiles[pid]); }
+
+// ---- устройства (до 15 на аккаунт) ----
+const deviceId = (() => { let d = null; try { d = localStorage.getItem("akur_device"); } catch (e) {} if (!d) { d = "d" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); try { localStorage.setItem("akur_device", d); } catch (e) {} } return d; })();
+function deviceName(){
+  const ua = navigator.userAgent;
+  const os = /Windows/.test(ua) ? "Windows" : /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Mac OS/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "Устройство";
+  const br = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "браузер";
+  return (/SMART-TV|Tizen|Web0S|WebOS|Android TV|\bTV\b/i.test(ua) ? "Телевизор, " : "") + os + ", " + br;
+}
+let devicesResolve = null, devicesForced = false, devicesList = {};
+function renderDevices(){
+  const ids = Object.keys(devicesList).sort((a, b) => (devicesList[b].last || 0) - (devicesList[a].last || 0));
+  $("#devices-modal").innerHTML = `${devicesForced ? "" : `<button class="detail-close" id="dv-close">${ic("close", 16)}</button>`}
+    <div class="detail-body"><h2>${devicesForced ? "Достигнут лимит устройств" : "Устройства"}</h2>
+    <p class="mu" style="margin:8px 0 16px;">${devicesForced ? `К аккаунту уже подключено ${MAX_DEVICES} устройств. Удалите ненужное, чтобы войти с этого.` : `Подключено ${ids.length} из ${MAX_DEVICES}.`}</p>
+    ${ids.map(id => `<div class="dev-row"><span class="dev-ic">${ic("monitor", 20)}</span><div><b>${esc(devicesList[id].name || "Устройство")}</b><small>${id === deviceId ? "Это устройство" : "Был(а) " + esc(whenText(devicesList[id].last))}</small></div>${id === deviceId ? "" : `<button class="btn btn-secondary" data-del="${id}">${ic("trash", 15)} Удалить</button>`}</div>`).join("")}
+    ${devicesForced ? `<div class="detail-actions" style="margin-top:14px;"><button class="btn btn-secondary" id="dv-logout">${ic("logout", 16)} Выйти из аккаунта</button></div>` : ""}</div>`;
+}
+function devicesDialog(list, forced){
+  devicesList = list; devicesForced = forced;
+  return new Promise(res => { devicesResolve = res; renderDevices(); $("#devices-overlay").dataset.lock = forced ? "1" : ""; $("#devices-overlay").classList.add("show"); });
+}
+$("#devices-modal").addEventListener("click", async e => {
+  if (e.target.closest("#dv-close")) { closeDevices(); return; }
+  if (e.target.closest("#dv-logout")) { signOut(auth).then(() => window.location.href = "login.html"); return; }
+  const del = e.target.closest("[data-del]"); if (!del) return;
+  await remove(ref(db, `users/${currentUser.uid}/devices/${del.dataset.del}`)); delete devicesList[del.dataset.del];
+  renderDevices();
+  if (devicesForced && Object.keys(devicesList).length < MAX_DEVICES) closeDevices(true);
+});
+function closeDevices(ok){ $("#devices-overlay").classList.remove("show"); const r = devicesResolve; devicesResolve = null; if (r) r(ok ? devicesList : devicesList); }
+async function registerDevice(){
+  const base = `users/${currentUser.uid}/devices`;
+  let list = (await get(ref(db, base))).val() || {};
+  if (!list[deviceId] && Object.keys(list).length >= MAX_DEVICES) { list = await devicesDialog(list, true); }
+  await update(ref(db, `${base}/${deviceId}`), { name: deviceName(), last: Date.now() });
+}
+
+// ---- выбор и переключение профиля ----
+let chooserResolve = null, manageMode = false;
+function renderChooser(){
+  const ids = Object.keys(profiles);
+  $("#pf-grid").innerHTML = ids.map(id => `<div class="pf-tile focusable${id === activeProfile ? " cur" : ""}" tabindex="0" data-pid="${id}">${avatarHtml(profiles[id].avatar, 120)}<span class="pf-name">${esc(profiles[id].name)}</span>${profiles[id].kids ? `<small>Детский</small>` : ""}${manageMode ? `<span class="pf-edit">${ic("edit", 16)}</span>` : ""}</div>`).join("")
+    + (ids.length < MAX_PROFILES ? `<div class="pf-tile add focusable" tabindex="0" data-add="1"><div class="pf-plus">${ic("plus", 44)}</div><span class="pf-name">Добавить профиль</span></div>` : "");
+  $("#pf-title").textContent = manageMode ? "Управление профилями" : "Кто смотрит?";
+  $("#pf-manage").textContent = manageMode ? "Готово" : "Управление профилями";
+}
+function showChooser(forced){
+  return new Promise(res => { chooserResolve = res; manageMode = false; renderChooser(); $("#profiles-overlay").dataset.lock = forced ? "1" : ""; $("#profiles-overlay").classList.add("show"); });
+}
+$("#pf-grid").addEventListener("click", e => {
+  if (e.target.closest("[data-add]")) return openEditor(null);
+  const tile = e.target.closest("[data-pid]"); if (!tile) return;
+  if (manageMode) openEditor(tile.dataset.pid); else pickProfile(tile.dataset.pid);
+});
+$("#pf-manage").addEventListener("click", () => { manageMode = !manageMode; renderChooser(); });
+function pickProfile(pid){
+  $("#profiles-overlay").classList.remove("show");
+  const r = chooserResolve; chooserResolve = null;
+  if (r) r(pid); else switchProfile(pid);
+}
+async function switchProfile(pid){
+  if (pid === activeProfile) return;
+  await activateProfile(pid); renderAll(); showToast("Профиль: " + (profiles[pid]?.name || ""));
+}
+async function activateProfile(pid){
+  activeProfile = pid; try { localStorage.setItem(pKey(), pid); } catch (e) {}
+  const base = pbase();
+  const [r, w, n, h] = await Promise.all(["ratings", "watchlist", "notInterested", "history"].map(k => get(ref(db, `${base}/${k}`))));
+  userRatings = r.val() || {}; userWatchlist = w.val() || {}; userNotInterested = n.val() || {}; userHistory = h.val() || {};
+  applyProfileUi();
+}
+function decorateKids(){
+  const kids = isKids();
+  $$(".section-title").forEach((el, i) => {
+    const has = el.querySelector(".kface");
+    if (kids && !has) el.insertAdjacentHTML("afterbegin", `<span class="kface">${UI.face(2 + i * 5, 28)}</span>`);
+    if (!kids && has) has.remove();
+  });
+}
+function applyProfileUi(){
+  const p = profiles[activeProfile] || {}, kids = !!p.kids;
+  document.documentElement.classList.toggle("kids", kids);
+  const btn = $("#profile-btn");
+  btn.style.display = isAnon ? "none" : "flex";
+  btn.innerHTML = `${avatarHtml(p.avatar, 34)}<span class="pb-name">${esc(p.name || "")}</span>`;
+  $("#user-name").textContent = p.name || ""; $("#user-sub").textContent = kids ? "Детский профиль" : "Мой аккаунт";
+  $("#user-avatar").innerHTML = avatarHtml(p.avatar, 30);
+  $("#admin-link").style.display = (isAdmin && !kids) ? "flex" : "none";
+  const kb = $("#kids-banner");
+  kb.style.display = kids ? "flex" : "none";
+  if (kids) kb.innerHTML = `<div class="kb-faces">${[3, 8, 13, 18].map((n, i) => `<span style="animation-delay:${i * .25}s">${UI.face(n, 54)}</span>`).join("")}</div><div class="kb-text"><b>Привет, ${esc(p.name || "друг")}!</b><span>Выбирай мультики и сказки</span></div>`;
+  if (kids) switchView("home");
+}
+
+// ---- меню справа сверху ----
+function openProfileMenu(){
+  const m = $("#profile-menu");
+  m.innerHTML = Object.keys(profiles).map(id => `<div class="ctx-item focusable" tabindex="0" data-pid="${id}">${avatarHtml(profiles[id].avatar, 26)}<span>${esc(profiles[id].name)}</span>${id === activeProfile ? `<span class="pm-cur">${ic("check", 14)}</span>` : ""}</div>`).join("")
+    + `<div class="pm-sep"></div>
+    <div class="ctx-item focusable" tabindex="0" data-act="manage">${ic("settings", 16)}<span>Управление профилями</span></div>
+    <div class="ctx-item focusable" tabindex="0" data-act="devices">${ic("monitor", 16)}<span>Устройства</span></div>
+    <div class="ctx-item focusable" tabindex="0" data-act="logout">${ic("logout", 16)}<span>Выйти из аккаунта</span></div>`;
+  m.classList.add("show");
+}
+$("#profile-btn").addEventListener("click", e => { e.stopPropagation(); const m = $("#profile-menu"); m.classList.contains("show") ? m.classList.remove("show") : openProfileMenu(); });
+$("#profile-menu").addEventListener("click", async e => {
+  const it = e.target.closest(".ctx-item"); if (!it) return;
+  $("#profile-menu").classList.remove("show");
+  if (it.dataset.pid) return switchProfile(it.dataset.pid);
+  if (it.dataset.act === "manage") { chooserResolve = null; manageMode = true; renderChooser(); $("#profiles-overlay").dataset.lock = ""; $("#profiles-overlay").classList.add("show"); }
+  if (it.dataset.act === "devices") { const list = (await get(ref(db, `users/${currentUser.uid}/devices`))).val() || {}; devicesDialog(list, false); }
+  if (it.dataset.act === "logout") { signOut(auth).then(() => window.location.href = "login.html"); }
+});
+document.addEventListener("click", e => { if (!e.target.closest("#profile-menu, #profile-btn")) $("#profile-menu").classList.remove("show"); });
+
+// ---- редактор профиля ----
+let editing = null, peTab = "faces";
+function openEditor(pid){
+  editing = { id: pid, draft: pid ? JSON.parse(JSON.stringify(profiles[pid])) : { name: "", avatar: { t: "face", n: Math.floor(Math.random() * UI.FACES) }, kids: false } };
+  peTab = "faces"; renderEditor(); $("#pedit-overlay").classList.add("show");
+}
+function renderPeGrid(){
+  const g = $("#pe-grid"), d = editing.draft;
+  if (peTab === "faces") {
+    g.innerHTML = Array.from({ length: UI.FACES }, (_, i) => `<button type="button" class="pe-opt focusable${d.avatar.t === "face" && d.avatar.n === i ? " on" : ""}" data-av="face:${i}">${UI.face(i, 58)}</button>`).join("");
+  } else if (peTab === "titles") {
+    const list = Object.entries(titles).filter(([_, t]) => t.poster && (!d.kids || t.forKids)).slice(0, 36);
+    g.innerHTML = list.length ? list.map(([id]) => `<button type="button" class="pe-opt focusable${d.avatar.t === "title" && d.avatar.id === id ? " on" : ""}" data-av="title:${id}">${avatarHtml({ t: "title", id }, 58)}</button>`).join("") : `<p class="mu">В каталоге пока нет фильмов</p>`;
+  } else {
+    g.innerHTML = `<div class="pe-custom"><label>Ссылка на картинку</label><input id="pe-url" placeholder="https://…" value="${d.avatar.t === "img" ? esc(d.avatar.u) : ""}"><label>Или символ (по желанию)</label><input id="pe-txt" maxlength="2" value="${d.avatar.t === "txt" ? esc(d.avatar.s) : ""}"><button class="btn btn-secondary" id="pe-apply" type="button">Применить</button></div>`;
+  }
+}
+function renderEditor(){
+  const d = editing.draft;
+  $("#pedit-modal").innerHTML = `<button class="detail-close" id="pe-close">${ic("close", 16)}</button>
+    <div class="detail-body pe"><h2>${editing.id ? "Профиль" : "Новый профиль"}</h2>
+    <div class="pe-top"><div class="pe-av" id="pe-av">${avatarHtml(d.avatar, 96)}</div>
+      <div class="pe-fields"><label for="pe-name">Имя</label><input id="pe-name" maxlength="20" value="${esc(d.name)}" placeholder="Например, Маша">
+      <label class="pe-kids"><input type="checkbox" id="pe-kids" ${d.kids ? "checked" : ""}><span>Детский профиль: только детское кино и особый интерфейс</span></label></div></div>
+    <div class="season-select-row"><button class="season-chip" data-tab="faces" type="button">Рожицы</button><button class="season-chip" data-tab="titles" type="button">Герои из каталога</button><button class="season-chip" data-tab="custom" type="button">Своя картинка</button></div>
+    <div class="pe-grid" id="pe-grid"></div>
+    <div class="detail-actions" style="margin-top:18px;"><button class="btn btn-primary" id="pe-save" type="button">Сохранить</button>${editing.id && editing.id !== "main" ? `<button class="btn btn-secondary" id="pe-del" type="button">${ic("trash", 16)} Удалить</button>` : ""}</div></div>`;
+  $$("#pedit-modal .season-chip").forEach(c => c.classList.toggle("active", c.dataset.tab === peTab));
+  renderPeGrid();
+}
+$("#pedit-modal").addEventListener("input", e => { if (e.target.id === "pe-name") editing.draft.name = e.target.value; });
+$("#pedit-modal").addEventListener("change", e => { if (e.target.id === "pe-kids") { editing.draft.kids = e.target.checked; if (peTab === "titles") renderPeGrid(); } });
+$("#pedit-modal").addEventListener("click", async e => {
+  const d = editing.draft, set$ = () => { $("#pe-av").innerHTML = avatarHtml(d.avatar, 96); };
+  if (e.target.closest("#pe-close")) { $("#pedit-overlay").classList.remove("show"); return; }
+  const tab = e.target.closest("[data-tab]"); if (tab) { peTab = tab.dataset.tab; $$("#pedit-modal .season-chip").forEach(c => c.classList.toggle("active", c === tab)); renderPeGrid(); return; }
+  const opt = e.target.closest("[data-av]");
+  if (opt) { const [k, v] = opt.dataset.av.split(":"); d.avatar = k === "face" ? { t: "face", n: +v } : { t: "title", id: v }; set$(); renderPeGrid(); return; }
+  if (e.target.closest("#pe-apply")) { const u = $("#pe-url").value.trim(), s = $("#pe-txt").value.trim(); if (u) d.avatar = { t: "img", u }; else if (s) d.avatar = { t: "txt", s }; set$(); return; }
+  if (e.target.closest("#pe-save")) {
+    d.name = ($("#pe-name").value || "").trim();
+    if (!d.name) { showToast("Введите имя профиля"); return; }
+    const pid = editing.id || newPid();
+    if (!editing.id && Object.keys(profiles).length >= MAX_PROFILES) { showToast(`Не больше ${MAX_PROFILES} профилей`); return; }
+    profiles[pid] = { ...d, createdAt: profiles[pid]?.createdAt || Date.now() };
+    await saveMeta(pid);
+    $("#pedit-overlay").classList.remove("show");
+    if (pid === activeProfile) { applyProfileUi(); renderAll(); }
+    if ($("#profiles-overlay").classList.contains("show")) renderChooser();
+    return;
+  }
+  if (e.target.closest("#pe-del")) {
+    if (!confirm("Удалить профиль вместе с его историей и закладками?")) return;
+    const pid = editing.id;
+    await remove(ref(db, `users/${currentUser.uid}/profilesMeta/${pid}`)); await remove(ref(db, `users/${currentUser.uid}/profiles/${pid}`));
+    delete profiles[pid]; $("#pedit-overlay").classList.remove("show");
+    if (pid === activeProfile) { await activateProfile("main"); renderAll(); }
+    renderChooser();
+  }
+});
+
 // ================= AUTH =================
 onAuthStateChanged(auth, async (user) => {
   if (!user) { try { localStorage.removeItem("akur_in"); } catch (e) {} window.location.href = "login.html"; return; }
@@ -584,24 +959,23 @@ onAuthStateChanged(auth, async (user) => {
   try { localStorage.setItem("akur_in", "1"); } catch (e) {}
   const dataP = loadData();   // каталог грузится параллельно с данными пользователя
   if (!isAnon) {
-    $("#user-name").textContent = user.email.split("@")[0];
-    $("#user-sub").textContent = "Мой аккаунт";
-    $("#user-avatar").textContent = user.email[0].toUpperCase();
-    const u = `users/${user.uid}`;
-    const [adminSnap, rSnap, wSnap, nSnap, hSnap] = await Promise.all([
-      get(ref(db, `${u}/isAdmin`)), get(ref(db, `${u}/ratings`)), get(ref(db, `${u}/watchlist`)),
-      get(ref(db, `${u}/notInterested`)), get(ref(db, `${u}/history`)),
-    ]);
+    const uid = user.uid;
+    const [adminSnap, metaSnap] = await Promise.all([get(ref(db, `users/${uid}/isAdmin`)), get(ref(db, `users/${uid}/profilesMeta`))]);
     isAdmin = adminSnap.val() === true;
-    $("#admin-link").style.display = isAdmin ? "flex" : "none";
-    userRatings = rSnap.val() || {};
-    userWatchlist = wSnap.val() || {};
-    userNotInterested = nSnap.val() || {};
-    userHistory = hSnap.val() || {};
+    profiles = metaSnap.val() || {};
+    if (!profiles.main) { profiles.main = { name: (user.email || "Я").split("@")[0], avatar: { t: "face", n: 0 }, kids: false, createdAt: Date.now() }; saveMeta("main").catch(() => {}); }
+    await registerDevice();
+    let pid = null; try { pid = localStorage.getItem(pKey()); } catch (e) {}
+    if (!pid || !profiles[pid]) {
+      if (Object.keys(profiles).length === 1) pid = Object.keys(profiles)[0];
+      else { await dataP; pid = await showChooser(true); }
+    }
+    await activateProfile(pid);
   } else {
     $("#user-name").textContent = "Гость";
     $("#user-sub").textContent = "Войти в аккаунт";
-    $("#user-avatar").textContent = "?";
+    $("#user-avatar").innerHTML = ic("user", 18);
+    $("#profile-btn").style.display = "none";
   }
   await dataP;
   renderAll();
@@ -631,14 +1005,14 @@ async function loadData(){
 function getGenres(t){ return t.type === "movie" ? [t.genre] : (t.genres || []); }
 function getRating(t){ return t.ratingCount ? (t.ratingSum / t.ratingCount) : 0; }
 function visibleTitles(){
-  return Object.entries(titles).filter(([id]) => !userNotInterested[id]);
+  return Object.entries(titles).filter(([id, t]) => !userNotInterested[id] && (!isKids() || t.forKids));
 }
 
 // ================= RENDER ALL =================
 function renderAll(){
   renderHero();
+  setTimeout(decorateKids, 0);
   renderHistory();
-  renderHistoryView();
   renderRecs();
   renderPopular();
   renderNew();
@@ -649,71 +1023,128 @@ function renderAll(){
 }
 
 // ---------- HERO ----------
+let heroHoverT = null, heroTP = null;
+function recsEntries(){
+  const genreCounts = {};
+  Object.values(userHistory).forEach(h => (h.genres || []).forEach(g => genreCounts[g] = (genreCounts[g] || 0) + 1));
+  const topGenres = Object.keys(genreCounts).sort((a, b) => genreCounts[b] - genreCounts[a]).slice(0, 3);
+  return topGenres.length
+    ? visibleTitles().filter(([id, t]) => !userHistory[id] && getGenres(t).some(g => topGenres.includes(g))).sort((a, b) => getRating(b[1]) - getRating(a[1]))
+    : [];
+}
+function popularEntries(){ return visibleTitles().sort((a, b) => getRating(b[1]) - getRating(a[1])); }
+function buildHeroList(){
+  const used = new Set(), out = [];
+  const add = (arr, badge, n) => { let c = 0; for (const [id, t] of arr) { if (c >= n) break; if (used.has(id)) continue; used.add(id); out.push({ id, t, badge }); c++; } };
+  add(visibleTitles().sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0)), "Новинка", 4);
+  add(recsEntries(), "Вам понравится", 3);
+  add(popularEntries(), "Популярное сейчас", 3);
+  return out;
+}
+function paintSlide(slide, e){
+  const bg = slide.querySelector(".hero-bg"), art = artOf(e.id, e.t);
+  const sz = innerWidth > 1100 ? "w1280" : "w780";
+  if (art.backdrop) { bg.style.backgroundImage = `url('${tmdbImg(art.backdrop, sz)}')`; bg.classList.remove("blur"); }
+  else { bg.style.backgroundImage = `url('${tmdbImg(e.t.poster, "w342")}')`; bg.classList.add("blur"); }
+}
+function titleBoxHtml(e){
+  const art = artOf(e.id, e.t);
+  return art.logo
+    ? `<img class="title-logo" src="${tmdbImg(art.logo, "w500")}" alt="${esc(e.t.title)}">`
+    : `<div class="hero-title">${esc(e.t.title)}</div>`;
+}
 function renderHero(){
-  const all = visibleTitles().sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0)).slice(0,10);
-  heroList = all;
+  stopHeroTrailer();
+  const list = buildHeroList(); heroList = list;
+  if (heroIndex >= list.length) heroIndex = 0;
   const hero = $("#hero");
   hero.innerHTML = "";
-  if (!all.length){ hero.innerHTML = `<div class="empty-state" style="padding-top:120px;">Пока нет фильмов — добавьте их через админ-панель.</div>`; return; }
-  all.forEach(([id, t], i) => {
+  if (!list.length){ hero.innerHTML = `<div class="empty-state" style="padding-top:120px;">Пока нет фильмов — добавьте их через админ-панель.</div>`; return; }
+  list.forEach((e, i) => {
     const slide = document.createElement("div");
-    slide.className = "hero-slide" + (i===0 ? " active" : "");
-    const bd0 = bdUrl(id, t);
-    const hsz = innerWidth > 1100 ? "w1280" : "w780";
-    slide.style.backgroundImage = `url('${bd0 ? tmdbImg(bd0, hsz) : tmdbImg(t.poster, "w780")}')`;
-    if (!bd0) ensureBackdrop(id, t, u => { slide.style.backgroundImage = `url('${tmdbImg(u, hsz)}')`; });
+    slide.className = "hero-slide" + (i === heroIndex ? " active" : "");
+    slide.dataset.id = e.id;
+    slide.innerHTML = `<div class="hero-bg"></div><div class="hero-video"></div>`;
     hero.appendChild(slide);
+    paintSlide(slide, e);
+    ensureArt(e.id, e.t).then(() => {
+      if (!slide.isConnected) return;
+      paintSlide(slide, e);
+      if (i === heroIndex) { const tb = $(".hero-titlebox"); if (tb) tb.innerHTML = titleBoxHtml(e); }
+    });
   });
-  const [id, t] = all[0];
   const content = document.createElement("div");
-  content.innerHTML = heroContentHtml(id, t);
+  content.innerHTML = heroContentHtml(list[heroIndex]);
   hero.appendChild(content.firstElementChild);
   const dots = document.createElement("div");
   dots.className = "hero-dots";
-  dots.innerHTML = all.map((_,i)=>`<div class="hero-dot ${i===0?'active':''}" data-i="${i}"></div>`).join("");
+  dots.innerHTML = list.map((_, i) => `<div class="hero-dot ${i === heroIndex ? 'active' : ''}" data-i="${i}"></div>`).join("");
   hero.appendChild(dots);
-  hero.insertAdjacentHTML("beforeend", `<div class="hero-nav-arrow left" id="hero-prev">‹</div><div class="hero-nav-arrow right" id="hero-next">›</div>`);
+  hero.insertAdjacentHTML("beforeend", `<div class="hero-nav-arrow left" id="hero-prev">${ic("left", 20)}</div><div class="hero-nav-arrow right" id="hero-next">${ic("right", 20)}</div>
+    <div class="vctl" id="hero-vctl"><button class="vbtn" data-act="pause" type="button"></button><button class="vbtn" data-act="mute" type="button"></button></div>`);
+  bindVctl($("#hero-vctl"), () => heroTP);
 
   $$(".hero-dot").forEach(d => d.addEventListener("click", () => setHero(Number(d.dataset.i))));
-  $("#hero-prev").addEventListener("click", () => setHero((heroIndex-1+heroList.length)%heroList.length));
-  $("#hero-next").addEventListener("click", () => setHero((heroIndex+1)%heroList.length));
+  $("#hero-prev").addEventListener("click", () => setHero((heroIndex - 1 + heroList.length) % heroList.length));
+  $("#hero-next").addEventListener("click", () => setHero((heroIndex + 1) % heroList.length));
+  hero.onmouseenter = () => { if (!canHover()) return; clearTimeout(heroHoverT); heroHoverT = setTimeout(startHeroTrailer, 600); };
+  hero.onmouseleave = stopHeroTrailer;
+  hero.onfocusin = () => { if (document.documentElement.classList.contains("kbd")) { clearTimeout(heroHoverT); heroHoverT = setTimeout(startHeroTrailer, 1500); } };
+  hero.onfocusout = e => { if (!hero.contains(e.relatedTarget)) stopHeroTrailer(); };
 
   clearInterval(heroTimer);
-  heroTimer = setInterval(() => { if (document.documentElement.classList.contains("kbd") || $("#hero").contains(document.activeElement)) return; setHero((heroIndex+1)%heroList.length); }, 6500);
+  heroTimer = setInterval(() => {
+    if (heroTP || hero.matches(":hover") || hero.contains(document.activeElement) || document.hidden) return;
+    setHero((heroIndex + 1) % heroList.length);
+  }, 7000);
   bindHeroButtons();
 }
-function heroContentHtml(id, t){
-  const genres = getGenres(t).join(" · ");
-  const rating = getRating(t);
+function heroContentHtml(e){
+  const genres = getGenres(e.t).join(" · "), rating = getRating(e.t);
   return `<div class="hero-content">
-    <div class="hero-badge">✨ Новинка</div>
-    <div class="hero-title">${esc(t.title)}</div>
+    <div class="hero-badge">${esc(e.badge)}</div>
+    <div class="hero-titlebox">${titleBoxHtml(e)}</div>
     <div class="hero-meta">
-      <span class="rating">★ ${rating ? rating.toFixed(1) : "—"}</span>
-      <span>${t.year || ""}</span><span>${genres}</span>${t.duration ? `<span>${t.duration} мин</span>`:""}
+      <span class="rating">${ic("star", 13)} ${rating ? rating.toFixed(1) : "\u2014"}</span>
+      <span>${e.t.year || ""}</span><span>${esc(genres)}</span>${e.t.duration ? `<span>${e.t.duration} мин</span>` : ""}
     </div>
-    <div class="hero-desc">${esc(t.description || "")}</div>
+    <div class="hero-desc">${esc(e.t.description || "")}</div>
     <div class="hero-actions">
-      <button class="btn btn-primary" data-play="${id}">▶ Смотреть</button>
-      <button class="btn btn-secondary" data-info="${id}">ⓘ Подробнее</button>
+      <button class="btn btn-primary" data-play="${e.id}">${ic("play", 15)} Смотреть</button>
+      <button class="btn btn-secondary" data-info="${e.id}">${ic("info", 16)} Подробнее</button>
     </div>
   </div>`;
 }
 function setHero(i){
+  stopHeroTrailer();
   heroIndex = i;
-  $$(".hero-slide").forEach((s,idx)=>s.classList.toggle("active", idx===i));
-  $$(".hero-dot").forEach((d,idx)=>d.classList.toggle("active", idx===i));
+  $$(".hero-slide").forEach((s, idx) => s.classList.toggle("active", idx === i));
+  $$(".hero-dot").forEach((d, idx) => d.classList.toggle("active", idx === i));
   const old = $(".hero-content"); if (old) old.remove();
-  const [id, t] = heroList[i];
   const wrap = document.createElement("div");
-  wrap.innerHTML = heroContentHtml(id, t);
+  wrap.innerHTML = heroContentHtml(heroList[i]);
   $("#hero").insertBefore(wrap.firstElementChild, $(".hero-dots"));
   bindHeroButtons();
+  if ($("#hero").matches(":hover") && canHover()) { clearTimeout(heroHoverT); heroHoverT = setTimeout(startHeroTrailer, 800); }
 }
 function bindHeroButtons(){
   const p = $("[data-play]"); if (p) p.onclick = () => openDetails(p.dataset.play, true);
   const info = $("[data-info]"); if (info) info.onclick = () => openDetails(info.dataset.info, false);
 }
+function startHeroTrailer(){
+  const e = heroList[heroIndex]; if (!e || heroTP || $("#detail-overlay").classList.contains("show")) return;
+  const key = artOf(e.id, e.t).trailer; if (!key) return;
+  const host = $$(".hero-slide")[heroIndex]?.querySelector(".hero-video"); if (!host) return;
+  const c = createTrailer(host, key, ctl => { updateVctl($("#hero-vctl"), ctl); if (!ctl && heroTP === c) heroTP = null; });
+  heroTP = c;
+}
+function stopHeroTrailer(){
+  clearTimeout(heroHoverT);
+  if (heroTP) { const c = heroTP; heroTP = null; c.destroy(); }
+  updateVctl($("#hero-vctl"), null);
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) { stopHeroTrailer(); stopDetailTrailer(); } });
+
 
 // ---------- SHELVES ----------
 function cardHtml(id, t, x){
@@ -721,12 +1152,12 @@ function cardHtml(id, t, x){
   const rating = getRating(t);
   return `<div class="card focusable" tabindex="0" data-id="${id}">
     ${t.forKids ? '<span class="kids-tag">Детям</span>' : ''}
-    ${bookmarked ? '<span class="bookmark-tag">🔖</span>' : ''}
+    ${bookmarked ? '<span class="bookmark-tag">${ic("bookmarkfill",12)}</span>' : ''}
     <img class="poster" src="${tmdbImg(t.poster, "w342")}" loading="lazy" decoding="async" alt="">
-    ${x && x.label ? `<div class="card-resume">${x.label.startsWith("✓") ? "" : "▶ "}${esc(x.label)}</div>` : ""}${x && x.when ? `<div class="card-when">${esc(x.when)}</div>` : ""}${x && x.pct ? `<div class="card-progress"><i style="width:${Math.round(x.pct*100)}%"></i></div>` : ""}
+    ${x && x.label ? `<div class="card-resume">${x.label === "Просмотрено" ? ic("check",11) : ic("play",10)} ${esc(x.label)}</div>` : ""}${x && x.when ? `<div class="card-when">${esc(x.when)}</div>` : ""}${x && x.pct ? `<div class="card-progress"><i style="width:${Math.round(x.pct*100)}%"></i></div>` : ""}
     <div class="card-info">
       <div class="card-title">${esc(t.title)}</div>
-      <div class="card-meta"><span class="rating">★ ${rating ? rating.toFixed(1) : "—"}</span><span>${t.year || ""}</span></div>
+      <div class="card-meta"><span class="rating">${ic("star",13)} ${rating ? rating.toFixed(1) : "—"}</span><span>${t.year || ""}</span></div>
     </div>
   </div>`;
 }
@@ -833,7 +1264,7 @@ function smartSearch(rawQuery){
     if (best >= 0) results.push([id, t, best]);
   });
   results.sort((a,b) => b[2]-a[2]);
-  return results.map(r => [r[0], r[1]]);
+  return results.map(r => [r[0], r[1]]).filter(([id, t]) => !isKids() || t.forKids);
 }
 let searchDebounce;
 $("#search-input").addEventListener("input", (e) => {
@@ -855,7 +1286,7 @@ function bindNav(){
 }
 function switchView(view){
   $$(".nav-item[data-view]").forEach(i => i.classList.toggle("active", i.dataset.view === view));
-  ["home","search","history","genres","kids"].forEach(v => $(`#view-${v}`).style.display = v === view ? "block" : "none");
+  ["home","search","genres","kids"].forEach(v => $(`#view-${v}`).style.display = v === view ? "block" : "none");
   if (view === "search") setTimeout(()=>$("#search-input").focus(), 100);
 }
 
@@ -863,37 +1294,49 @@ function switchView(view){
 function openDetails(id, autoplay){
   const t = titles[id];
   if (!t) return;
+  stopHeroTrailer(); stopDetailTrailer();
   const studioName = studios[t.studioId]?.name || "";
   const actorNames = (t.actorIds||[]).map(aid => actors[aid]?.name).filter(Boolean).join(", ");
   const rating = getRating(t);
-  const bookmarked = !!userWatchlist[id];
+  const art = artOf(id, t);
 
   let body = `
-    <button class="detail-close" id="detail-close">✕</button>
-    <div class="detail-hero" id="detail-hero"><img class="detail-backdrop" id="detail-bd" src="${bdUrl(id, t) ? tmdbImg(bdUrl(id, t), "w1280") : tmdbImg(t.poster, "w780")}" alt=""><div class="trailer-cta" id="trailer-cta"><span class="play-circle">▶</span><span>Воспроизвести трейлер?</span></div></div>
+    <button class="detail-close" id="detail-close">${ic("close",16)}</button>
+    <div class="detail-hero" id="detail-hero">
+      <img class="detail-backdrop${art.backdrop ? "" : " fb"}" id="detail-bd" src="${art.backdrop ? tmdbImg(art.backdrop, "w1280") : tmdbImg(t.poster, "w342")}" alt="">
+      <div class="hero-video" id="detail-video"></div>
+      <div class="detail-hero-shade"></div>
+      <img class="title-logo hero-logo" id="detail-logo" alt="${esc(t.title)}" ${art.logo ? `src="${tmdbImg(art.logo, "w500")}"` : 'style="display:none;"'}>
+      <button class="trailer-cta" id="trailer-cta" type="button" aria-label="Смотреть трейлер">${ic("play", 26)}</button>
+      <div class="vctl" id="detail-vctl"><button class="vbtn" data-act="pause" type="button"></button><button class="vbtn" data-act="mute" type="button"></button></div>
+    </div>
     <div class="detail-body">
-      <div class="detail-title">${esc(t.title)}</div>
+      <div class="detail-title" id="detail-title"${art.logo ? ' style="display:none;"' : ""}>${esc(t.title)}</div>
       <div class="detail-meta">
-        <span class="rating">★ ${rating ? rating.toFixed(1) : "нет оценок"}</span>
+        <span class="rating">${ic("star",14)} ${rating ? rating.toFixed(1) : "нет оценок"}</span>
         <span>${t.year||""}</span><span>${getGenres(t).join(", ")}</span>
         ${t.duration ? `<span>${t.duration} мин</span>`:""} ${studioName ? `<span>${esc(studioName)}</span>`:""}
-        ${t.forKids ? `<span>👶 Детям</span>`:""}
+        ${t.forKids ? `<span>Детям</span>`:""}
       </div>
-      <div class="detail-desc">${esc(t.description||"Без описания")}</div>
-      <div id="detail-cast-box">${actorNames ? `<div class="detail-actors">🎭 В ролях: ${esc(actorNames)}</div>` : ""}</div>
+      <div class="detail-desc focusable" tabindex="0">${esc(t.description||"Без описания")}</div>
+      <div id="detail-cast-box">${actorNames ? `<div class="detail-actors">В ролях: ${esc(actorNames)}</div>` : ""}</div>
       <div class="detail-actions">
-        <button class="btn btn-primary" id="detail-play">▶ Смотреть</button>
-        <button class="btn btn-secondary" id="detail-trailer" style="display:none;">🎞 Трейлер</button>
-        <button class="btn btn-secondary" id="detail-bookmark">${bookmarked ? "✓ В закладках" : "🔖 В закладки"}</button>
-        ${isAdmin && t.type === "movie" ? `<button class="btn btn-secondary" id="detail-edit">✏️ Изменить</button>` : ""}
+        <button class="btn btn-primary" id="detail-play">${ic("play",15)} Смотреть</button>
+        <button class="btn btn-secondary" id="detail-trailer" style="display:none;">${ic("film",16)} Трейлер</button>
+        <button class="btn btn-secondary" id="detail-bookmark">${bookmarkLabel(id)}</button>
+        ${isAdmin && t.type === "movie" ? `<button class="btn btn-secondary" id="detail-edit">${ic("edit",16)} Изменить</button>` : ""}
       </div>
       <div id="series-nav"></div>
     </div>`;
   $("#detail-modal").innerHTML = body;
   $("#detail-overlay").classList.add("show");
   $("#detail-modal").dataset.id = id;
-  curTrailerKey = null;
+  $("#detail-modal").scrollTop = 0;
+  detailKey = art.trailer || null;
   $("#detail-close").onclick = closeDetails;
+  bindVctl($("#detail-vctl"), () => detailTP);
+  wireDetailHero(id, t);
+  applyDetailArt(id, t, art);
   loadTmdbExtras(id, t);
   $("#detail-bookmark").onclick = () => toggleWatchlist(id);
   if (isAdmin && t.type === "movie") {
@@ -902,7 +1345,7 @@ function openDetails(id, autoplay){
   }
 
   const rs = resumeInfo(id);
-  if (rs) $("#detail-play").innerHTML = `▶ Продолжить${rs.label ? " · " + esc(rs.label) : ""}`;
+  if (rs) $("#detail-play").innerHTML = `${ic("play",15)} Продолжить${rs.label ? " · " + esc(rs.label) : ""}`;
   const startPlay = () => {
     if (t.type === "movie") { closeDetails(); playMovie(id, t, rs ? rs.pos : 0); }
     else if (rs) { closeDetails(); playEpisode(rs.episodeId, rs.seasonId, rs.pos); }
@@ -912,7 +1355,41 @@ function openDetails(id, autoplay){
   if (t.type !== "movie") renderSeasonPicker(id, true);
   if (autoplay) setTimeout(startPlay, 0);
 }
-function closeDetails(){ const f = $("#detail-hero iframe"); if (f) f.remove(); $("#detail-overlay").classList.remove("show"); }
+let detailTP = null, detailKey = null, detailHoverT = null;
+function applyDetailArt(id, t, art){
+  const modal = $("#detail-modal"); if (!modal || modal.dataset.id !== id) return;
+  const im = $("#detail-bd");
+  if (art.backdrop && im) { im.src = tmdbImg(art.backdrop, "w1280"); im.classList.remove("fb"); }
+  const lg = $("#detail-logo");
+  if (art.logo && lg) { lg.src = tmdbImg(art.logo, "w500"); lg.style.display = ""; const tt = $("#detail-title"); if (tt) tt.style.display = "none"; }
+  detailKey = art.trailer || detailKey;
+  const hero = $("#detail-hero"), btn = $("#detail-trailer");
+  if (detailKey && hero) {
+    hero.classList.add("has-trailer");
+    if (btn) { btn.style.display = ""; btn.onclick = () => { detailTP ? stopDetailTrailer() : startDetailTrailer(); }; }
+    $("#trailer-cta").onclick = () => startDetailTrailer();
+    if (hero.matches(":hover") && canHover()) startDetailTrailer();
+  }
+}
+function wireDetailHero(id, t){
+  const hero = $("#detail-hero");
+  hero.addEventListener("mouseenter", () => { if (!canHover() || !detailKey) return; clearTimeout(detailHoverT); detailHoverT = setTimeout(startDetailTrailer, 450); });
+  hero.addEventListener("mouseleave", stopDetailTrailer);
+}
+function startDetailTrailer(){
+  if (detailTP || !detailKey || !$("#detail-overlay").classList.contains("show")) return;
+  const host = $("#detail-video"); if (!host) return;
+  const c = createTrailer(host, detailKey, ctl => { updateVctl($("#detail-vctl"), ctl); if (!ctl && detailTP === c) detailTP = null; });
+  detailTP = c;
+}
+function stopDetailTrailer(){
+  clearTimeout(detailHoverT);
+  if (detailTP) { const c = detailTP; detailTP = null; c.destroy(); }
+  updateVctl($("#detail-vctl"), null);
+}
+
+function bookmarkLabel(id){ return userWatchlist[id] ? `${ic("check",16)} В закладках` : `${ic("bookmark",16)} В закладки`; }
+function closeDetails(){ stopDetailTrailer(); $("#detail-overlay").classList.remove("show"); }
 $("#detail-overlay").addEventListener("click", (e) => { if (e.target.id === "detail-overlay") closeDetails(); });
 
 function renderSeasonPicker(seriesId, silent){
@@ -987,49 +1464,79 @@ function resumeInfo(id){
   }
   return { episodeId: cur.id, seasonId: cur.seasonId, pos: Math.max(0, (h.pos || 0) - 5), pct: dur ? Math.min(.98, (h.pos || 0) / dur) : 0, label: `С${cur.season.seasonNumber} Е${cur.ep.episodeNumber}` };
 }
-function histShelf(secId, shelfId, entries){
-  const sec = $(secId), el = $(shelfId);
-  if (!entries.length) { sec.style.display = "none"; el.innerHTML = ""; return; }
-  sec.style.display = ""; el.innerHTML = entries.map(([id, t, x]) => cardHtml(id, t, x)).join(""); bindCards(el);
-}
-
 function whenText(ts){
   if (!ts) return "";
   const d = new Date(ts), now = new Date(), day = 86400000;
   const start = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((start(now) - start(d)) / day);
   const hm = d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
-  if (diff === 0) return "Сегодня, " + hm;
-  if (diff === 1) return "Вчера, " + hm;
+  if (diff === 0) return "сегодня, " + hm;
+  if (diff === 1) return "вчера, " + hm;
   return d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
 }
-function renderHistoryView(){
-  const el = $("#history-results");
-  if (isAnon) { el.innerHTML = `<div class="empty-state">Войдите в аккаунт, чтобы сохранялась история просмотра</div>`; return; }
-  const hist = Object.entries(userHistory).filter(([id]) => titles[id]).sort((a, b) => (b[1].timestamp || 0) - (a[1].timestamp || 0));
-  if (!hist.length) { el.innerHTML = `<div class="empty-state">Здесь появятся фильмы и сериалы, которые вы смотрели.<br>Начните просмотр — и они сохранятся вместе с местом, где вы остановились.</div>`; return; }
-  el.innerHTML = hist.map(([id, h]) => {
-    const r = resumeInfo(id);
-    return cardHtml(id, titles[id], { label: r ? r.label : (h.done ? "✓ просмотрено" : ""), pct: r ? r.pct : 0, when: whenText(h.timestamp) });
-  }).join("");
-  bindCards(el);
+// ---------- ИСТОРИЯ ПРОСМОТРА: кадры из фильмов с полоской прогресса ----------
+function fmtMin(sec){ return Math.max(0, Math.floor(sec / 60)); }
+function frameInfo(id, t, h, r){
+  let sub = "", prog = "", pct = 0;
+  if (t.type === "series" && h.episodeId && episodes[h.episodeId]) {
+    const ep = episodes[h.episodeId], se = seasons[h.seasonId || ep.seasonId];
+    sub = `Сезон ${se ? se.seasonNumber : "?"}, серия ${ep.episodeNumber}`;
+    const dur = se ? epDurSec(se, ep) : 0;
+    if (r) { pct = r.pct; prog = dur ? `${fmtMin(h.pos || 0)} из ${fmtMin(dur)} мин` : (h.pos ? `${fmtMin(h.pos)} мин` : ""); }
+  } else if (t.type === "movie") {
+    const dur = (t.duration || 0) * 60;
+    if (r) { pct = r.pct; prog = dur ? `${fmtMin(h.pos || 0)} из ${fmtMin(dur)} мин` : `${fmtMin(h.pos || 0)} мин`; }
+  }
+  if (!r) { pct = 1; prog = "Просмотрено"; }
+  return { sub, prog, pct };
 }
+function frameHtml(id, t, h, r){
+  const art = artOf(id, t), f = frameInfo(id, t, h, r);
+  const img = art.backdrop ? tmdbImg(art.backdrop, "w500") : tmdbImg(t.poster, "w342");
+  return `<div class="frame-card focusable${r ? "" : " seen"}" tabindex="0" data-id="${id}">
+    <div class="frame-img${art.backdrop ? "" : " fb"}" style="background-image:url('${img}')">
+      <span class="frame-play">${ic("play", 22)}</span>
+      <button class="frame-info" type="button" data-info-id="${id}" aria-label="Подробнее">${ic("info", 16)}</button>
+      <div class="frame-bar"><i style="width:${Math.round(f.pct * 100)}%"></i></div>
+    </div>
+    <div class="frame-text"><b>${esc(t.title)}</b>${f.sub ? `<span>${esc(f.sub)}</span>` : ""}<small>${esc(f.prog)}</small></div>
+  </div>`;
+}
+function resumeFromHistory(id){
+  const t = titles[id]; if (!t) return;
+  const r = resumeInfo(id);
+  if (!r) { openDetails(id, false); return; }
+  if (t.type === "movie") playMovie(id, t, r.pos); else playEpisode(r.episodeId, r.seasonId, r.pos);
+}
+function renderHistory(){
+  const sec = $("#sec-history"), shelf = $("#shelf-history");
+  if (!sec) return;
+  if (isAnon) { sec.style.display = "none"; return; }
+  const hist = Object.entries(userHistory).filter(([id]) => titles[id] && !userNotInterested[id] && (!isKids() || titles[id].forKids))
+    .sort((a, b) => (b[1].timestamp || 0) - (a[1].timestamp || 0));
+  const prog = [], done = [];
+  hist.forEach(([id, h]) => { const r = resumeInfo(id); (r ? prog : done).push([id, h, r]); });
+  const rows = [...prog, ...done].slice(0, 20);
+  if (!rows.length) { sec.style.display = "none"; shelf.innerHTML = ""; return; }
+  sec.style.display = "";
+  shelf.innerHTML = rows.map(([id, h, r]) => frameHtml(id, titles[id], h, r)).join("");
+  rows.forEach(([id]) => ensureArt(id, titles[id]).then(() => {
+    const card = shelf.querySelector(`.frame-card[data-id="${id}"]`); if (!card) return;
+    const a = artOf(id, titles[id]), box = card.querySelector(".frame-img");
+    if (a.backdrop) { box.style.backgroundImage = `url('${tmdbImg(a.backdrop, "w500")}')`; box.classList.remove("fb"); }
+  }));
+}
+$("#shelf-history").addEventListener("click", e => {
+  const info = e.target.closest("[data-info-id]");
+  if (info) { e.stopPropagation(); openDetails(info.dataset.infoId, false); return; }
+  const card = e.target.closest(".frame-card"); if (card) resumeFromHistory(card.dataset.id);
+});
 $("#history-clear").addEventListener("click", async () => {
   if (isAnon || !Object.keys(userHistory).length) return;
-  if (!confirm("Очистить всю историю просмотра?")) return;
-  await remove(ref(db, `users/${currentUser.uid}/history`));
-  userHistory = {}; renderHistory(); renderHistoryView(); renderRecs();
+  if (!confirm("Очистить историю просмотра этого профиля?")) return;
+  await remove(ref(db, `${pbase()}/history`));
+  userHistory = {}; renderHistory(); renderHero(); renderRecs();
 });
-
-function renderHistory(){
-  if (isAnon) { histShelf("#sec-continue", "#shelf-continue", []); histShelf("#sec-recent", "#shelf-recent", []); return; }
-  const hist = Object.entries(userHistory).filter(([id]) => titles[id] && !userNotInterested[id]).sort((a, b) => (b[1].timestamp || 0) - (a[1].timestamp || 0));
-  const cont = [], ids = new Set();
-  hist.forEach(([id]) => { const r = resumeInfo(id); if (r) { cont.push([id, titles[id], { pct: r.pct, label: r.label }]); ids.add(id); } });
-  histShelf("#sec-continue", "#shelf-continue", cont.slice(0, 16));
-  histShelf("#sec-recent", "#shelf-recent", hist.filter(([id]) => !ids.has(id)).slice(0, 16).map(([id, h]) => [id, titles[id], { when: whenText(h.timestamp) }]));
-  renderHistoryView();
-}
 
 // ---------- ТРЕКЕР ПОЗИЦИИ ----------
 // Точное время берём из плеера VK (js_api, событие timeupdate). Если VK его не присылает — считаем по часам, пока плеер открыт (≈).
@@ -1103,7 +1610,7 @@ function saveProgress(){
   const h = userHistory[tracker.titleId] || (userHistory[tracker.titleId] = {});
   const patch = { seasonId: loc.seasonId, episodeId: loc.episodeId, pos: Math.floor(loc.pos), done: loc.done, timestamp: Date.now() };
   Object.assign(h, patch);
-  update(ref(db, `users/${currentUser.uid}/history/${tracker.titleId}`), patch).catch(() => {});
+  update(ref(db, `${pbase()}/history/${tracker.titleId}`), patch).catch(() => {});
 }
 function stopTracker(){
   if (!tracker) return;
@@ -1161,7 +1668,7 @@ function closePlayer(){
 async function recordHistory(titleId, genres, extra){
   if (isAnon) return;
   userHistory[titleId] = { ...(userHistory[titleId] || {}), timestamp: Date.now(), genres, ...(extra || {}) };
-  await set(ref(db, `users/${currentUser.uid}/history/${titleId}`), userHistory[titleId]);
+  await set(ref(db, `${pbase()}/history/${titleId}`), userHistory[titleId]);
 }
 
 // ================= RATING =================
@@ -1182,7 +1689,7 @@ async function submitRating(v){
   const id = pendingRateId;
   const t = titles[id];
   userRatings[id] = v;
-  await set(ref(db, `users/${currentUser.uid}/ratings/${id}`), v);
+  await set(ref(db, `${pbase()}/ratings/${id}`), v);
   const newSum = (t.ratingSum||0) + v;
   const newCount = (t.ratingCount||0) + 1;
   await set(ref(db, `titles/${id}/ratingSum`), newSum);
@@ -1216,7 +1723,7 @@ function openCtxMenu(e, id){
   const mx = Math.min(x, window.innerWidth - 220);
   const my = Math.min(y, window.innerHeight - 160);
   menu.style.left = mx + "px"; menu.style.top = my + "px";
-  $("#ctx-bookmark").textContent = userWatchlist[id] ? "❌ Убрать из закладок" : "🔖 Добавить в закладки";
+  $("#ctx-bookmark .lbl").textContent = userWatchlist[id] ? "Убрать из закладок" : "Добавить в закладки";
   menu.classList.add("show");
 }
 document.addEventListener("click", (e) => { if (!e.target.closest("#ctx-menu")) $("#ctx-menu").classList.remove("show"); });
@@ -1226,15 +1733,15 @@ $("#ctx-notinterested").addEventListener("click", async () => {
   const id = ctxTargetId;
   $("#ctx-menu").classList.remove("show");
   userNotInterested[id] = true;
-  await set(ref(db, `users/${currentUser.uid}/notInterested/${id}`), true);
+  await set(ref(db, `${pbase()}/notInterested/${id}`), true);
   showToast("Больше не будем показывать это");
   renderAll();
 });
 async function toggleWatchlist(id){
   if (!requireAuth()) return;
-  if (userWatchlist[id]) { delete userWatchlist[id]; await remove(ref(db, `users/${currentUser.uid}/watchlist/${id}`)); showToast("Убрано из закладок"); }
-  else { userWatchlist[id] = true; await set(ref(db, `users/${currentUser.uid}/watchlist/${id}`), true); showToast("Добавлено в закладки"); }
-  const btn = $("#detail-bookmark"); if (btn) btn.textContent = userWatchlist[id] ? "✓ В закладках" : "🔖 В закладки";
+  if (userWatchlist[id]) { delete userWatchlist[id]; await remove(ref(db, `${pbase()}/watchlist/${id}`)); showToast("Убрано из закладок"); }
+  else { userWatchlist[id] = true; await set(ref(db, `${pbase()}/watchlist/${id}`), true); showToast("Добавлено в закладки"); }
+  const btn = $("#detail-bookmark"); if (btn) btn.innerHTML = bookmarkLabel(id);
   renderAll();
 }
 
@@ -1245,7 +1752,7 @@ function showToast(msg){
 function esc(s){ return (s||"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
 // ================= ПУЛЬТ: слои, «Назад», долгое нажатие OK =================
-const LAYERS = ["#ctx-menu","#player-overlay","#person-overlay","#gate-overlay","#rate-overlay","#detail-overlay"];
+const LAYERS = ["#profile-menu","#ctx-menu","#pedit-overlay","#devices-overlay","#profiles-overlay","#player-overlay","#person-overlay","#gate-overlay","#rate-overlay","#detail-overlay"];
 const layerOpen = sel => $(sel).classList.contains("show");
 function closeTop(){
   for (const sel of LAYERS) if (layerOpen(sel)) {
@@ -1253,6 +1760,8 @@ function closeTop(){
     else if (sel === "#person-overlay") closePerson();
     else if (sel === "#rate-overlay") $("#rate-skip").click();
     else if (sel === "#detail-overlay") closeDetails();
+    else if (sel === "#devices-overlay") { if (!$(sel).dataset.lock) closeDevices(); }
+    else if (sel === "#profiles-overlay") { if (!$(sel).dataset.lock) $(sel).classList.remove("show"); }
     else $(sel).classList.remove("show");
     return true;
   }
@@ -1271,6 +1780,7 @@ function menuBack(){
 }
 window.TVNAV.back = () => { if (!closeTop()) menuBack(); };
 window.TVNAV.longPress = el => {
+  const fc = el.closest(".frame-card"); if (fc) { openDetails(fc.dataset.id, false); return; }
   const c = el.closest(".card"); if (!c) return;
   const r = c.getBoundingClientRect();
   openCtxMenu({ clientX: r.left + r.width/2, clientY: r.top + r.height/2 }, c.dataset.id);
