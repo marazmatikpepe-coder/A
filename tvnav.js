@@ -128,6 +128,7 @@
     var dir = dirOf(e), back = isBack(e), ok = isOK(e);
     if (dir || back || ok) { lastKey = Date.now(); setKbd(true); }
     if (back) {
+      if (H.noBack && H.noBack(e)) return;
       if (typing && e.key === 'Backspace') return;
       if (typing && e.key === 'Escape') { a.blur(); e.preventDefault(); return; }
       if (!H.back) return;
@@ -135,6 +136,7 @@
     }
     if (dir) {
       if (typing && (dir === 'left' || dir === 'right')) return;
+      if (H.arrow && H.arrow(dir, e)) { e.preventDefault(); return; }
       e.preventDefault();
       move(dir); return;
     }

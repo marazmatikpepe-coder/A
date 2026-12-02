@@ -155,12 +155,6 @@ button{font-family:inherit;}
 .episode-row .ep-title{font-weight:700; font-size:13.5px; flex:1;}
 .episode-row .ep-time{color:var(--muted); font-size:11.5px; font-family:monospace;}
 
-.player-overlay{position:fixed; inset:0; background:#000; z-index:900; display:none;}
-.player-overlay.show{display:block;}
-.player-overlay iframe{width:100%; height:100%; border:none;}
-.player-controls{position:absolute; top:22px; right:26px; display:flex; gap:10px; z-index:2;}
-.player-controls button{background:rgba(0,0,0,.55); color:#fff; border:1px solid rgba(255,255,255,.2); padding:11px 20px; border-radius:9px; font-weight:700; font-size:13.5px; cursor:pointer; backdrop-filter:blur(6px);}
-.player-controls button:hover{background:rgba(0,0,0,.8);}
 
 .rate-modal{width:100%; max-width:380px; background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:30px; text-align:center; animation:pop .2s ease;}
 .rate-modal h3{font-size:17px; margin-bottom:6px;}
@@ -227,8 +221,6 @@ html.kbd .star:focus{transform:scale(1.25);}
 .season-chip.active{background:var(--accent); border-color:var(--accent); color:#fff;}
 .season-chip:hover{border-color:var(--accent2);}
 
-#player-now{color:#fff; font-weight:700; font-size:14px; padding:9px 14px; background:rgba(7,18,13,.75); border:1px solid var(--line); border-radius:10px; margin-right:auto;}
-#player-now:empty{display:none;}
 
 .card-when{font-size:10.5px; color:var(--muted); padding:3px 10px 0;}
 
@@ -341,6 +333,148 @@ html.kids .nav-item[data-view="genres"], html.kids .nav-item[data-view="kids"]{d
 .section-title{justify-content:flex-start;}
 #history-clear{margin-left:auto;}
 
+/* ---------- ПИН-КОД, НАСТРОЙКИ ---------- */
+#pin-overlay{z-index:700; background:rgba(2,8,6,.93);}
+.pin-card{width:min(370px,94vw); text-align:center; padding:30px 24px 22px; background:linear-gradient(180deg,#10241a,#0a1810); border:1px solid var(--line); border-radius:30px; box-shadow:0 40px 90px rgba(0,0,0,.7); animation:pinIn .38s cubic-bezier(.2,.9,.3,1.15);}
+@keyframes pinIn{from{transform:translateY(26px) scale(.9); opacity:0;}}
+.pin-lock{width:66px; height:66px; border-radius:22px; background:rgba(47,158,107,.16); color:var(--accent2); display:flex; align-items:center; justify-content:center; margin:0 auto 14px; animation:lockPulse 2.6s ease-in-out infinite;}
+@keyframes lockPulse{50%{box-shadow:0 0 0 12px rgba(76,197,138,.08);}}
+.pin-card h2{font-size:22px; font-weight:800;}
+.pin-card p{color:var(--muted); font-size:13.5px; margin-top:6px; line-height:1.5; min-height:40px;}
+.pin-msg{min-height:20px; color:#ff9aa4; font-size:13px; font-weight:700; margin-top:4px;}
+.pin-dots{display:flex; gap:20px; justify-content:center; margin:14px 0 22px;}
+.pin-dots i{width:20px; height:20px; border-radius:50%; border:2px solid #5d7a6b; transition:.18s;}
+.pin-dots i.on{background:var(--accent2); border-color:var(--accent2); transform:scale(1.18); box-shadow:0 0 20px rgba(76,197,138,.65);}
+.pin-dots.shake{animation:pinShake .42s;}
+@keyframes pinShake{20%,60%{transform:translateX(-11px);} 40%,80%{transform:translateX(11px);}}
+.pin-keys{display:grid; grid-template-columns:repeat(3,78px); gap:14px; justify-content:center;}
+.pin-key{height:78px; border-radius:50%; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.11); color:#fff; font:700 29px/1 'Manrope',sans-serif; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform .12s, background .15s, border-color .15s; outline:none; padding:0;}
+.pin-key:hover, .pin-key:focus{background:rgba(76,197,138,.24); border-color:var(--accent2);}
+.pin-key:active{transform:scale(.88);}
+.pin-key.fn{background:transparent; border-color:transparent; color:#9db3a7;}
+.pin-key.fn:hover, .pin-key.fn:focus{color:#fff; background:rgba(255,255,255,.08);}
+#pin-extra{margin-top:16px;}
+#settings-overlay{z-index:630;}
+.set-block{padding:16px 0; border-top:1px solid var(--line);}
+.set-block:first-of-type{border-top:none;}
+.set-title{display:flex; align-items:center; gap:10px; font-weight:800; margin-bottom:8px;}
+.set-row{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; cursor:pointer; font-size:14.5px;}
+.set-row input{position:absolute; opacity:0; pointer-events:none;}
+.sw{width:46px; height:26px; border-radius:20px; background:#243a2f; position:relative; flex:none; transition:.2s;}
+.sw:after{content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:.2s;}
+.set-row input:checked + .sw{background:var(--accent);}
+.set-row input:checked + .sw:after{transform:translateX(20px);}
+.set-row input:focus-visible + .sw{outline:3px solid var(--accent2); outline-offset:3px;}
+.age-badge{display:inline-block; border:1.5px solid rgba(255,255,255,.55); border-radius:6px; padding:0 7px; font-weight:800; font-size:12px; line-height:20px;}
+
+/* ---------- ПЛЕЕР ---------- */
+.player-overlay{position:fixed; inset:0; background:#000; z-index:900; display:none;}
+.player-overlay.show{display:block; animation:plIn .32s ease-out;}
+@keyframes plIn{from{opacity:0; transform:scale(1.02);}}
+.pl-stage{position:absolute; inset:0; background:#000; overflow:hidden; user-select:none; -webkit-user-select:none; --pl-pad:22px;}
+.pl-stage video, .pl-stage iframe{position:absolute; left:0; top:0; width:100%; height:100%; border:0; background:#000;}
+.pl-stage[data-kind="file"] iframe{display:none;}
+.pl-stage:not([data-kind="file"]) video{display:none;}
+.pl-stage.custom[data-kind="vk"] iframe{pointer-events:none; top:-9%; height:118%;}     /* панели VK уходят за край кадра */
+.pl-stage.ad iframe{pointer-events:auto !important; top:0 !important; height:100% !important;}
+.pl-shield{position:absolute; inset:0; z-index:2; outline:none;}
+.pl-stage:not(.custom) .pl-shield, .pl-stage.ad .pl-shield{pointer-events:none;}
+.pl-top{position:absolute; top:0; left:0; right:0; z-index:5; display:flex; align-items:center; gap:14px; padding:var(--pl-pad); background:linear-gradient(rgba(0,0,0,.78),transparent); transition:opacity .35s, transform .35s;}
+.pl-stage:not(.custom) .pl-top{background:none; right:auto; width:auto; padding:14px;}
+.pl-stage:not(.custom) .pl-title{display:none;}
+.pl-title b{display:block; font-size:19px; font-weight:800; text-shadow:0 2px 12px rgba(0,0,0,.6);}
+.pl-title span{display:block; color:#cfe3d7; font-size:13.5px; margin-top:2px;} .pl-title span:empty{display:none;}
+.pl-btn{width:46px; height:46px; border-radius:50%; background:rgba(255,255,255,.12); border:none; color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:background .15s, transform .15s; padding:0; flex:none; outline:none;}
+.pl-btn:hover, .pl-btn:focus{background:rgba(76,197,138,.38); transform:scale(1.1);}
+.pl-btn:active{transform:scale(.9);}
+.pl-btn.on{color:var(--accent2);}
+.pl-controls{position:absolute; left:0; right:0; bottom:0; z-index:5; padding:70px var(--pl-pad) 16px; background:linear-gradient(transparent,rgba(0,0,0,.88)); transition:opacity .35s, transform .35s;}
+.pl-stage:not(.custom) .pl-controls, .pl-stage:not(.custom) .pl-skip, .pl-stage.ad .pl-controls, .pl-stage.ad .pl-skip{display:none;}
+.pl-seek{position:relative; height:24px; display:flex; align-items:center; cursor:pointer; outline:none; touch-action:none;}
+.pl-seek:before{content:""; position:absolute; left:0; right:0; height:5px; border-radius:3px; background:rgba(255,255,255,.26); transition:height .15s;}
+.pl-seek:hover:before, .pl-seek:focus:before{height:8px;}
+.pl-prog{position:absolute; left:0; height:5px; border-radius:3px; background:linear-gradient(90deg,var(--accent),var(--accent2)); width:0; transition:height .15s;}
+.pl-seek:hover .pl-prog, .pl-seek:focus .pl-prog{height:8px;}
+.pl-knob{position:absolute; width:16px; height:16px; border-radius:50%; background:#fff; transform:translateX(-50%) scale(0); transition:transform .15s; box-shadow:0 0 0 4px rgba(76,197,138,.35); left:0;}
+.pl-seek:hover .pl-knob, .pl-seek:focus .pl-knob, .pl-seek:active .pl-knob{transform:translateX(-50%) scale(1);}
+.pl-row{display:flex; align-items:center; gap:6px; margin-top:4px;}
+.pl-grow{flex:1;}
+.pl-time{font-size:13.5px; font-weight:700; margin-left:10px; color:#e8f3ec; white-space:nowrap; font-variant-numeric:tabular-nums;}
+.pl-volwrap{display:flex; align-items:center;}
+.pl-vol{width:0; opacity:0; transition:width .2s, opacity .2s, margin .2s; accent-color:var(--accent2); height:4px; cursor:pointer;}
+.pl-volwrap:hover .pl-vol, .pl-volwrap:focus-within .pl-vol{width:92px; opacity:1; margin:0 8px 0 4px;}
+.pl-skip{position:absolute; right:var(--pl-pad); bottom:118px; z-index:6; display:flex; flex-direction:column; gap:10px; align-items:flex-end; transition:bottom .3s;}
+.ui-hidden .pl-skip{bottom:32px;}
+.pl-skipbtn{border:1.5px solid rgba(255,255,255,.7); background:rgba(0,0,0,.6); color:#fff; padding:13px 24px; border-radius:11px; font:700 15px 'Manrope',sans-serif; cursor:pointer; backdrop-filter:blur(8px); display:inline-flex; align-items:center; gap:8px; animation:skipIn .35s cubic-bezier(.2,.9,.3,1.2); outline:none; transition:.15s;}
+.pl-skipbtn.primary{background:var(--accent2); border-color:var(--accent2); color:#04130c;}
+.pl-skipbtn:hover, .pl-skipbtn:focus{transform:scale(1.06); background:#fff; color:#04130c;}
+@keyframes skipIn{from{opacity:0; transform:translateX(30px);}}
+.ui-hidden .pl-top{opacity:0; transform:translateY(-14px); pointer-events:none;}
+.ui-hidden .pl-controls{opacity:0; transform:translateY(14px); pointer-events:none;}
+.ui-hidden{cursor:none;}
+.pl-flash{position:absolute; left:50%; top:50%; width:90px; height:90px; margin:-45px 0 0 -45px; border-radius:50%; background:rgba(0,0,0,.55); color:#fff; display:flex; align-items:center; justify-content:center; z-index:4; opacity:0; pointer-events:none;}
+.pl-flash.go{animation:plFlash .55s ease-out;}
+@keyframes plFlash{0%{opacity:.95; transform:scale(.7);} 100%{opacity:0; transform:scale(1.35);}}
+.pl-spin{position:absolute; left:50%; top:50%; width:54px; height:54px; margin:-27px 0 0 -27px; border:4px solid rgba(255,255,255,.2); border-top-color:var(--accent2); border-radius:50%; z-index:3; opacity:0; pointer-events:none; animation:plSpin .8s linear infinite; transition:opacity .2s;}
+.pl-stage.buffering .pl-spin{opacity:1;}
+@keyframes plSpin{to{transform:rotate(360deg);}}
+.pl-menu{position:absolute; right:var(--pl-pad); bottom:96px; z-index:8; min-width:220px; max-height:52vh; overflow:auto; background:rgba(10,24,16,.97); border:1px solid var(--line); border-radius:16px; padding:6px; display:none; animation:menuIn .2s cubic-bezier(.2,.9,.3,1.1); box-shadow:0 20px 50px rgba(0,0,0,.6);}
+@keyframes menuIn{from{opacity:0; transform:translateY(12px) scale(.96);}}
+.pl-opt{display:flex; align-items:center; gap:10px; width:100%; background:none; border:none; color:#fff; padding:11px 12px; border-radius:10px; font:600 14.5px 'Manrope',sans-serif; cursor:pointer; text-align:left; outline:none;}
+.pl-opt:hover, .pl-opt:focus{background:rgba(76,197,138,.22);} .pl-opt.on{color:var(--accent2);} .pl-sp{width:15px; display:inline-block;}
+@media (max-width:700px){
+  .pl-stage{--pl-pad:12px;}
+  .pl-btn{width:40px; height:40px;} .pl-vol, .pl-volwrap:hover .pl-vol{display:none;} .pl-time{margin-left:4px; font-size:12px;}
+  .pl-skip{bottom:100px;} .pl-skipbtn{padding:11px 16px; font-size:13.5px;}
+  #pl-back10, #pl-fwd10{display:none;}
+}
+@media (max-height:420px){ .pl-controls{padding-top:30px;} .pl-skip{bottom:84px;} }
+@media (prefers-reduced-motion:reduce){ .player-overlay.show, .pl-skipbtn, .pl-menu, .pin-card, .pin-lock{animation:none !important;} }
+
+/* ---------- АНИМАЦИИ ---------- */
+.overlay.show{animation:ovIn .28s ease-out;}
+.overlay.show .detail-modal{animation:modalIn .4s cubic-bezier(.2,.9,.3,1.06);}
+@keyframes ovIn{from{opacity:0;}}
+@keyframes modalIn{from{opacity:0; transform:translateY(36px) scale(.96);}}
+html.intro .shelf .card, html.intro .frame-card{animation:cardIn .55s both cubic-bezier(.2,.8,.3,1);}
+@keyframes cardIn{from{opacity:0; transform:translateY(22px) scale(.96);}}
+html.intro .shelf .card:nth-child(1){animation-delay:0.03s;}
+html.intro .shelf .card:nth-child(2){animation-delay:0.06s;}
+html.intro .shelf .card:nth-child(3){animation-delay:0.09s;}
+html.intro .shelf .card:nth-child(4){animation-delay:0.12s;}
+html.intro .shelf .card:nth-child(5){animation-delay:0.15s;}
+html.intro .shelf .card:nth-child(6){animation-delay:0.18s;}
+html.intro .shelf .card:nth-child(7){animation-delay:0.21s;}
+html.intro .shelf .card:nth-child(8){animation-delay:0.24s;}
+html.intro .shelf .card:nth-child(9){animation-delay:0.27s;}
+html.intro .shelf .card:nth-child(10){animation-delay:0.30s;}
+html.intro .shelf .card:nth-child(11){animation-delay:0.33s;}
+html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
+.btn{transition:transform .15s, filter .2s, background .2s, box-shadow .25s;}
+.btn:hover{transform:translateY(-2px);} .btn:active{transform:scale(.96);}
+.btn-primary:hover{box-shadow:0 10px 28px rgba(47,158,107,.5);}
+.hero-slide.active .hero-bg:not(.blur){animation:kenburns 18s ease-out both;}
+@keyframes kenburns{from{transform:scale(1.08);} to{transform:scale(1);}}
+.hero-slide.active ~ .hero-content, .hero-content{animation:none;}
+.hero-content > *{animation:heroText .7s both cubic-bezier(.2,.8,.3,1);}
+.hero-content > *:nth-child(2){animation-delay:.08s;} .hero-content > *:nth-child(3){animation-delay:.16s;}
+.hero-content > *:nth-child(4){animation-delay:.24s;} .hero-content > *:nth-child(5){animation-delay:.32s;}
+@keyframes heroText{from{opacity:0; transform:translateY(20px);}}
+.card img.poster{background:linear-gradient(110deg,#10241a 8%,#183626 18%,#10241a 33%); background-size:200% 100%; animation:shimmer 1.4s linear infinite;}
+@keyframes shimmer{to{background-position-x:-200%;}}
+.nav-item{transition:background .2s, color .2s, transform .15s;} .nav-item:active{transform:scale(.97);}
+.pf-tile:active{transform:scale(.95);}
+.toast.show{animation:toastIn .35s cubic-bezier(.2,.9,.3,1.2);}
+@keyframes toastIn{from{opacity:0; transform:translate(-50%,16px);}}
+@media (prefers-reduced-motion:reduce){ *, *:before, *:after{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important;} }
+@media (max-height:520px){
+  .pin-card{display:grid; grid-template-columns:1fr auto; column-gap:26px; width:min(640px,94vw); text-align:left; padding:16px 22px; align-items:center;}
+  .pin-card > *{grid-column:1;} .pin-keys{grid-column:2 !important; grid-row:1 / span 7; grid-template-columns:repeat(3,54px) !important; gap:8px !important;}
+  .pin-key{height:54px !important; font-size:22px !important;} .pin-lock{margin:0 0 6px !important; width:44px !important; height:44px !important;}
+  .pin-card h2{font-size:18px;} .pin-dots{justify-content:flex-start !important; margin:8px 0 !important;} .pin-card p{min-height:0 !important;}
+}
+@media (max-height:700px){ .pin-key{height:64px;} .pin-keys{grid-template-columns:repeat(3,64px); gap:10px;} .pin-card{padding:20px 18px 16px;} .pin-lock{width:52px; height:52px; margin-bottom:8px;} .pin-card p{min-height:0;} .pin-dots{margin:10px 0 14px;} }
+
 /* ---------- RESPONSIVE ---------- */
 @media (max-width:900px){
   :root{--sidebar-w:0px;}
@@ -443,13 +577,38 @@ html.kids .nav-item[data-view="genres"], html.kids .nav-item[data-view="kids"]{d
 
 <!-- PLAYER -->
 <div class="player-overlay" id="player-overlay">
-  <div class="player-controls">
-    <span id="player-now"></span>
-    <button id="next-ep-btn" class="with-ic" style="display:none;">Следующая серия <span data-ic="right" data-size="16"></span></button>
-    <button id="focus-video-btn">Управлять видео</button>
-    <button id="close-player-btn" class="with-ic"><span data-ic="close" data-size="16"></span>Закрыть</button>
+  <div class="pl-stage" id="pl-stage" data-kind="vk">
+    <video id="pl-video" playsinline preload="auto"></video>
+    <iframe id="player-iframe" tabindex="-1" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+    <div class="pl-shield focusable" id="pl-shield" tabindex="0" data-autofocus="1" aria-label="Видео"></div>
+    <div class="pl-spin"></div>
+    <div class="pl-flash" id="pl-flash"></div>
+    <div class="pl-top">
+      <button class="pl-btn focusable" id="close-player-btn" type="button" aria-label="Закрыть"><span data-ic="left" data-size="22"></span></button>
+      <div class="pl-title"><b id="pl-title"></b><span id="player-now"></span></div>
+    </div>
+    <div class="pl-skip">
+      <button class="pl-skipbtn focusable" id="skip-intro" type="button" style="display:none;">Пропустить заставку</button>
+      <button class="pl-skipbtn primary focusable" id="next-ep-btn" type="button" style="display:none;">Следующая серия <span data-ic="right" data-size="16"></span></button>
+    </div>
+    <div class="pl-menu" id="pl-menu"></div>
+    <div class="pl-controls">
+      <div class="pl-seek focusable" id="pl-seek" tabindex="0" role="slider" aria-label="Перемотка"><div class="pl-prog" id="pl-prog"></div><div class="pl-knob" id="pl-knob"></div></div>
+      <div class="pl-row">
+        <button class="pl-btn focusable" id="pl-play" type="button"></button>
+        <button class="pl-btn focusable" id="pl-back10" type="button" aria-label="Назад на 10 секунд"><span data-ic="back10" data-size="24"></span></button>
+        <button class="pl-btn focusable" id="pl-fwd10" type="button" aria-label="Вперёд на 10 секунд"><span data-ic="fwd10" data-size="24"></span></button>
+        <button class="pl-btn focusable" id="pl-next" type="button" aria-label="Следующая серия" style="display:none;"><span data-ic="next" data-size="22"></span></button>
+        <div class="pl-volwrap"><button class="pl-btn focusable" id="pl-mute" type="button" aria-label="Звук"></button><input class="pl-vol" id="pl-vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Громкость"></div>
+        <span class="pl-time" id="pl-time">0:00 / 0:00</span>
+        <span class="pl-grow"></span>
+        <button class="pl-btn focusable" id="pl-eps" type="button" aria-label="Серии" style="display:none;"><span data-ic="list" data-size="22"></span></button>
+        <button class="pl-btn focusable" id="pl-subs" type="button" aria-label="Субтитры" style="display:none;"><span data-ic="subs" data-size="22"></span></button>
+        <button class="pl-btn focusable" id="pl-speed" type="button" aria-label="Скорость" style="display:none;"><span data-ic="speed" data-size="22"></span></button>
+        <button class="pl-btn focusable" id="pl-fs" type="button" aria-label="На весь экран"><span data-ic="fs" data-size="22"></span></button>
+      </div>
+    </div>
   </div>
-  <iframe id="player-iframe" src="" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
 </div>
 
 <!-- RATING PROMPT -->
@@ -495,6 +654,22 @@ html.kids .nav-item[data-view="genres"], html.kids .nav-item[data-view="kids"]{d
 <div class="ctx-menu" id="profile-menu"></div>
 <div class="overlay" id="profiles-overlay"><div class="pf-wrap"><h1 id="pf-title">Кто смотрит?</h1><div class="pf-grid" id="pf-grid"></div><button class="btn btn-secondary" id="pf-manage" type="button">Управление профилями</button></div></div>
 <div class="overlay" id="pedit-overlay"><div class="detail-modal" id="pedit-modal"></div></div>
+<div class="overlay" id="pin-overlay"><div class="pin-card" id="pin-card">
+  <div class="pin-lock"><span data-ic="shield" data-size="32"></span></div>
+  <h2 id="pin-title"></h2><p id="pin-sub"></p>
+  <div class="pin-dots" id="pin-dots"><i></i><i></i></div>
+  <div class="pin-msg" id="pin-msg"></div>
+  <div class="pin-keys" id="pin-keys">
+    <button class="pin-key focusable" data-k="1" type="button">1</button><button class="pin-key focusable" data-k="2" type="button">2</button><button class="pin-key focusable" data-k="3" type="button">3</button>
+    <button class="pin-key focusable" data-k="4" type="button">4</button><button class="pin-key focusable" data-k="5" type="button">5</button><button class="pin-key focusable" data-k="6" type="button">6</button>
+    <button class="pin-key focusable" data-k="7" type="button">7</button><button class="pin-key focusable" data-k="8" type="button">8</button><button class="pin-key focusable" data-k="9" type="button">9</button>
+    <button class="pin-key fn focusable" data-k="x" type="button" aria-label="Закрыть"><span data-ic="close" data-size="26"></span></button>
+    <button class="pin-key focusable" data-k="0" type="button">0</button>
+    <button class="pin-key fn focusable" data-k="del" type="button" aria-label="Удалить цифру"><span data-ic="backspace" data-size="28"></span></button>
+  </div>
+  <button class="link-btn focusable" id="pin-extra" type="button" style="display:none;"></button>
+</div></div>
+<div class="overlay" id="settings-overlay"><div class="detail-modal" id="settings-modal"></div></div>
 <div class="overlay" id="devices-overlay"><div class="detail-modal" id="devices-modal"></div></div>
 <script src="ui.js"></script>
 <script src="tvnav.js"></script>
@@ -576,7 +751,7 @@ function ensureArt(id, t){
 }
 
 // ---------- Трейлер без интерфейса YouTube: свой звук и пауза ----------
-const canHover = () => matchMedia("(hover:hover)").matches && !document.documentElement.classList.contains("kbd");
+const canHover = () => matchMedia("(hover:hover)").matches && !document.documentElement.classList.contains("kbd") && localStorage.getItem("akur_autotrailer") !== "0";
 const wantSound = () => localStorage.getItem("akur_sound") !== "0" && (!navigator.userActivation || navigator.userActivation.hasBeenActive);
 let ytApiP = null;
 function loadYT(){
@@ -762,6 +937,16 @@ let ctxTargetId = null;
 const MAX_PROFILES = 5, MAX_DEVICES = 15;
 let profiles = {}, activeProfile = null;
 const pKey = () => "akur_profile_" + (currentUser ? currentUser.uid : "");
+const PROFILE_TTL = 60 * 60 * 1000;      // выбор профиля сбрасывается каждый час
+function savedProfile(){
+  try { const v = JSON.parse(localStorage.getItem(pKey()) || "null"); if (v && profiles[v.id] && Date.now() - v.at < PROFILE_TTL) return v.id; } catch (e) {}
+  return null;
+}
+function rememberProfile(pid, keepAt){
+  let at = Date.now();
+  if (keepAt) { try { const v = JSON.parse(localStorage.getItem(pKey()) || "null"); if (v && v.id === pid) at = v.at; } catch (e) {} }
+  try { localStorage.setItem(pKey(), JSON.stringify({ id: pid, at })); } catch (e) {}
+}
 const pbase = () => (!activeProfile || activeProfile === "main") ? `users/${currentUser.uid}` : `users/${currentUser.uid}/profiles/${activeProfile}`;
 const isKids = () => !!(activeProfile && profiles[activeProfile] && profiles[activeProfile].kids);
 function avatarHtml(av, size = 40){
@@ -837,10 +1022,10 @@ function pickProfile(pid){
 }
 async function switchProfile(pid){
   if (pid === activeProfile) return;
-  await activateProfile(pid); renderAll(); showToast("Профиль: " + (profiles[pid]?.name || ""));
+  await activateProfile(pid, true); renderAll(); showToast("Профиль: " + (profiles[pid]?.name || ""));
 }
-async function activateProfile(pid){
-  activeProfile = pid; try { localStorage.setItem(pKey(), pid); } catch (e) {}
+async function activateProfile(pid, fresh){
+  activeProfile = pid; rememberProfile(pid, !fresh);
   const base = pbase();
   const [r, w, n, h] = await Promise.all(["ratings", "watchlist", "notInterested", "history"].map(k => get(ref(db, `${base}/${k}`))));
   userRatings = r.val() || {}; userWatchlist = w.val() || {}; userNotInterested = n.val() || {}; userHistory = h.val() || {};
@@ -875,6 +1060,7 @@ function openProfileMenu(){
   m.innerHTML = Object.keys(profiles).map(id => `<div class="ctx-item focusable" tabindex="0" data-pid="${id}">${avatarHtml(profiles[id].avatar, 26)}<span>${esc(profiles[id].name)}</span>${id === activeProfile ? `<span class="pm-cur">${ic("check", 14)}</span>` : ""}</div>`).join("")
     + `<div class="pm-sep"></div>
     <div class="ctx-item focusable" tabindex="0" data-act="manage">${ic("settings", 16)}<span>Управление профилями</span></div>
+    <div class="ctx-item focusable" tabindex="0" data-act="settings">${ic("settings", 16)}<span>Настройки</span></div>
     <div class="ctx-item focusable" tabindex="0" data-act="devices">${ic("monitor", 16)}<span>Устройства</span></div>
     <div class="ctx-item focusable" tabindex="0" data-act="logout">${ic("logout", 16)}<span>Выйти из аккаунта</span></div>`;
   m.classList.add("show");
@@ -885,6 +1071,7 @@ $("#profile-menu").addEventListener("click", async e => {
   $("#profile-menu").classList.remove("show");
   if (it.dataset.pid) return switchProfile(it.dataset.pid);
   if (it.dataset.act === "manage") { chooserResolve = null; manageMode = true; renderChooser(); $("#profiles-overlay").dataset.lock = ""; $("#profiles-overlay").classList.add("show"); }
+  if (it.dataset.act === "settings") openSettings();
   if (it.dataset.act === "devices") { const list = (await get(ref(db, `users/${currentUser.uid}/devices`))).val() || {}; devicesDialog(list, false); }
   if (it.dataset.act === "logout") { signOut(auth).then(() => window.location.href = "login.html"); }
 });
@@ -946,9 +1133,145 @@ $("#pedit-modal").addEventListener("click", async e => {
     const pid = editing.id;
     await remove(ref(db, `users/${currentUser.uid}/profilesMeta/${pid}`)); await remove(ref(db, `users/${currentUser.uid}/profiles/${pid}`));
     delete profiles[pid]; $("#pedit-overlay").classList.remove("show");
-    if (pid === activeProfile) { await activateProfile("main"); renderAll(); }
+    if (pid === activeProfile) { await activateProfile("main", true); renderAll(); }
     renderChooser();
   }
+});
+
+// ================= РОДИТЕЛЬСКИЙ КОНТРОЛЬ: ПИН-КОД ДЛЯ 18+ =================
+const ADULT_UNLOCK_MS = 30 * 60 * 1000;   // после ввода кода следующие серии идут без повторного запроса
+let pinCfg = null, adultUnlockUntil = 0, pinFails = 0, pinLockUntil = 0, pinState = null;
+async function hashPin(pin, salt){
+  try {
+    const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + ":" + pin));
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+  } catch (e) { let h = 5381; for (const c of salt + ":" + pin) h = ((h << 5) + h + c.charCodeAt(0)) >>> 0; return "d" + h; }
+}
+function renderPinDots(){ $$("#pin-dots i").forEach((d, i) => d.classList.toggle("on", !!pinState && i < pinState.buf.length)); }
+function pinMsg(text){ $("#pin-msg").textContent = text || ""; }
+function pinShake(){ const d = $("#pin-dots"); d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake"); }
+function readPin(o){
+  return new Promise(res => {
+    pinState = { buf: "", res, o, busy: false };
+    $("#pin-title").textContent = o.title; $("#pin-sub").textContent = o.sub || ""; pinMsg(o.msg || "");
+    const ex = $("#pin-extra"); ex.textContent = o.extra || ""; ex.style.display = o.extra ? "" : "none";
+    renderPinDots(); $("#pin-overlay").classList.add("show");
+  });
+}
+function pinFinish(v, keep){
+  const st = pinState; if (!st) return;
+  pinState = null;
+  if (!keep) $("#pin-overlay").classList.remove("show");
+  st.res(v);
+}
+async function pinInput(k){
+  const st = pinState; if (!st || st.busy) return;
+  if (k === "x") return pinFinish(null);
+  if (k === "extra") return pinFinish("EXTRA", true);
+  if (k === "del") { st.buf = st.buf.slice(0, -1); renderPinDots(); return; }
+  if (!/^\d$/.test(k) || st.buf.length >= 2) return;
+  st.buf += k; renderPinDots();
+  if (st.buf.length < 2) return;
+  st.busy = true;
+  await new Promise(r => setTimeout(r, 160));
+  const v = st.buf;
+  if (st.o.validate) {
+    const r = await st.o.validate(v);
+    if (!r.ok) {
+      pinShake(); pinMsg(r.msg || "");
+      if (r.close) { pinState = null; $("#pin-overlay").classList.remove("show"); st.res(null); return; }
+      if (r.restart) { st.res("RESTART"); pinState = null; return; }
+      await new Promise(r2 => setTimeout(r2, 380)); st.buf = ""; st.busy = false; renderPinDots(); return;
+    }
+  }
+  pinFinish(v, st.o.keepOpen);
+}
+$("#pin-keys").addEventListener("click", e => { const k = e.target.closest("[data-k]"); if (k) pinInput(k.dataset.k); });
+$("#pin-extra").addEventListener("click", () => pinInput("extra"));
+addEventListener("keydown", e => {
+  if (!pinState) return;
+  if (/^\d$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); pinInput(e.key); }
+  else if (e.key === "Backspace") { e.preventDefault(); e.stopPropagation(); pinInput("del"); }
+}, true);
+window.TVNAV.noBack = e => !!pinState && e.key === "Backspace";
+
+async function savePinCfg(){ await set(ref(db, `users/${currentUser.uid}/settings/pin`), pinCfg); }
+async function createPinFlow(){
+  let again = "";
+  while (true) {
+    const a = await readPin({ msg: again, title: "Придумайте пин-код", sub: "Две цифры. Он защитит ребёнка от фильмов 18+ и понадобится при каждом запуске такого фильма.", keepOpen: true });
+    if (a === null) return null;
+    const b = await readPin({ title: "Повторите пин-код", sub: "Введите те же две цифры ещё раз.", validate: async v => v === a ? { ok: true } : { ok: false, restart: true, msg: "Коды не совпали" } });
+    if (b === "RESTART") { again = "Коды не совпали. Попробуйте ещё раз"; continue; }
+    if (b === null) return null;
+    const salt = Math.random().toString(36).slice(2, 10);
+    pinCfg = { h: await hashPin(a, salt), s: salt, on: true, createdAt: Date.now() };
+    await savePinCfg(); showToast("Пин-код создан");
+    return a;
+  }
+}
+async function verifyPin(title, sub, extra){
+  if (Date.now() < pinLockUntil) { showToast("Слишком много попыток. Подождите " + Math.ceil((pinLockUntil - Date.now()) / 1000) + " с"); return null; }
+  return readPin({ title, sub, extra, validate: async v => {
+    if ((await hashPin(v, pinCfg.s)) === pinCfg.h) { pinFails = 0; return { ok: true }; }
+    pinFails++;
+    if (pinFails >= 3) { pinLockUntil = Date.now() + 30000; pinFails = 0; return { ok: false, close: true, msg: "Слишком много попыток" }; }
+    return { ok: false, msg: "Неверный код" };
+  } });
+}
+async function ensureAdultAccess(t){
+  if (!t || !(t.age >= 18) || isAnon) return true;
+  if (Date.now() < adultUnlockUntil) return true;
+  if (!pinCfg) {                                   // первый запуск 18+: придумайте код
+    const p = await createPinFlow(); if (p === null) return false;
+    adultUnlockUntil = Date.now() + ADULT_UNLOCK_MS; return true;
+  }
+  if (!pinCfg.on) return true;                     // защита отключена
+  while (true) {
+    const r = await verifyPin("Фильм 18+", "Введите пин-код, чтобы начать просмотр.", "Отключить пин-код");
+    if (r === null) return false;
+    if (r === "EXTRA") {                           // предложение отключить: код нужно ввести ещё раз
+      const c = await verifyPin("Отключить пин-код?", "Введите код ещё раз. Включить защиту снова можно в настройках.");
+      if (c !== null && c !== "EXTRA") { pinCfg.on = false; await savePinCfg(); showToast("Пин-код отключён. Включить его можно в настройках"); return true; }
+      continue;
+    }
+    adultUnlockUntil = Date.now() + ADULT_UNLOCK_MS; return true;
+  }
+}
+
+// ---- Настройки ----
+function renderSettings(){
+  const on = !!(pinCfg && pinCfg.on);
+  const sw = (id, label, val) => `<label class="set-row"><span>${label}</span><input type="checkbox" id="${id}" ${val ? "checked" : ""}><i class="sw"></i></label>`;
+  $("#settings-modal").innerHTML = `<button class="detail-close" id="set-close">${ic("close", 16)}</button>
+    <div class="detail-body"><h2>Настройки</h2>
+    <div class="set-block"><div class="set-title">${ic("shield", 18)} Родительский контроль</div>
+      <p class="mu">Пин-код из двух цифр закрывает фильмы и сериалы 18+. Сейчас: <b>${!pinCfg ? "не создан" : on ? "включён" : "выключен"}</b>.</p>
+      <div class="detail-actions">
+        ${!pinCfg ? `<button class="btn btn-primary" data-pin="create">Создать пин-код</button>` : ""}
+        ${pinCfg && on ? `<button class="btn btn-secondary" data-pin="change">Изменить код</button><button class="btn btn-secondary" data-pin="off">Отключить</button>` : ""}
+        ${pinCfg && !on ? `<button class="btn btn-primary" data-pin="on">Включить</button>` : ""}
+      </div></div>
+    <div class="set-block"><div class="set-title">${ic("film", 18)} Трейлеры и плеер</div>
+      ${sw("set-sound", "Звук в трейлерах", localStorage.getItem("akur_sound") !== "0")}
+      ${sw("set-autotrailer", "Запускать трейлер при наведении", localStorage.getItem("akur_autotrailer") !== "0")}
+      ${sw("set-vkui", "Показывать собственный интерфейс VK Видео", localStorage.getItem("akur_vkui") === "1")}
+    </div></div>`;
+}
+function openSettings(){ renderSettings(); $("#settings-overlay").classList.add("show"); }
+$("#settings-modal").addEventListener("click", async e => {
+  if (e.target.closest("#set-close")) { $("#settings-overlay").classList.remove("show"); return; }
+  const b = e.target.closest("[data-pin]"); if (!b) return;
+  const a = b.dataset.pin;
+  if (a === "create") { await createPinFlow(); }
+  else if (a === "change") { const ok = await verifyPin("Изменить пин-код", "Введите текущий код."); if (ok !== null && ok !== "EXTRA") { const old = pinCfg; const p = await createPinFlow(); if (p === null) pinCfg = old; } }
+  else if (a === "off") { const ok = await verifyPin("Отключить пин-код", "Введите код, чтобы отключить защиту."); if (ok !== null && ok !== "EXTRA") { pinCfg.on = false; await savePinCfg(); showToast("Пин-код отключён"); } }
+  else if (a === "on") { const ok = await verifyPin("Включить пин-код", "Введите прежний код."); if (ok !== null && ok !== "EXTRA") { pinCfg.on = true; await savePinCfg(); showToast("Пин-код включён"); } }
+  renderSettings();
+});
+$("#settings-modal").addEventListener("change", e => {
+  const m = { "set-sound": ["akur_sound", v => v ? "1" : "0"], "set-autotrailer": ["akur_autotrailer", v => v ? "1" : "0"], "set-vkui": ["akur_vkui", v => v ? "1" : "0"] }[e.target.id];
+  if (m) { try { localStorage.setItem(m[0], m[1](e.target.checked)); } catch (x) {} }
 });
 
 // ================= AUTH =================
@@ -960,17 +1283,19 @@ onAuthStateChanged(auth, async (user) => {
   const dataP = loadData();   // каталог грузится параллельно с данными пользователя
   if (!isAnon) {
     const uid = user.uid;
-    const [adminSnap, metaSnap] = await Promise.all([get(ref(db, `users/${uid}/isAdmin`)), get(ref(db, `users/${uid}/profilesMeta`))]);
+    const [adminSnap, metaSnap, pinSnap] = await Promise.all([get(ref(db, `users/${uid}/isAdmin`)), get(ref(db, `users/${uid}/profilesMeta`)), get(ref(db, `users/${uid}/settings/pin`))]);
     isAdmin = adminSnap.val() === true;
+    pinCfg = pinSnap.val() || null;
     profiles = metaSnap.val() || {};
     if (!profiles.main) { profiles.main = { name: (user.email || "Я").split("@")[0], avatar: { t: "face", n: 0 }, kids: false, createdAt: Date.now() }; saveMeta("main").catch(() => {}); }
     await registerDevice();
-    let pid = null; try { pid = localStorage.getItem(pKey()); } catch (e) {}
-    if (!pid || !profiles[pid]) {
+    let pid = savedProfile(), fresh = false;
+    if (!pid) {
+      fresh = true;
       if (Object.keys(profiles).length === 1) pid = Object.keys(profiles)[0];
       else { await dataP; pid = await showChooser(true); }
     }
-    await activateProfile(pid);
+    await activateProfile(pid, fresh);
   } else {
     $("#user-name").textContent = "Гость";
     $("#user-sub").textContent = "Войти в аккаунт";
@@ -1005,7 +1330,7 @@ async function loadData(){
 function getGenres(t){ return t.type === "movie" ? [t.genre] : (t.genres || []); }
 function getRating(t){ return t.ratingCount ? (t.ratingSum / t.ratingCount) : 0; }
 function visibleTitles(){
-  return Object.entries(titles).filter(([id, t]) => !userNotInterested[id] && (!isKids() || t.forKids));
+  return Object.entries(titles).filter(([id, t]) => !userNotInterested[id] && (!isKids() || (t.forKids && !(t.age > 12))));
 }
 
 // ================= RENDER ALL =================
@@ -1264,7 +1589,7 @@ function smartSearch(rawQuery){
     if (best >= 0) results.push([id, t, best]);
   });
   results.sort((a,b) => b[2]-a[2]);
-  return results.map(r => [r[0], r[1]]).filter(([id, t]) => !isKids() || t.forKids);
+  return results.map(r => [r[0], r[1]]).filter(([id, t]) => !isKids() || (t.forKids && !(t.age > 12)));
 }
 let searchDebounce;
 $("#search-input").addEventListener("input", (e) => {
@@ -1316,7 +1641,7 @@ function openDetails(id, autoplay){
         <span class="rating">${ic("star",14)} ${rating ? rating.toFixed(1) : "нет оценок"}</span>
         <span>${t.year||""}</span><span>${getGenres(t).join(", ")}</span>
         ${t.duration ? `<span>${t.duration} мин</span>`:""} ${studioName ? `<span>${esc(studioName)}</span>`:""}
-        ${t.forKids ? `<span>Детям</span>`:""}
+        ${t.age ? `<span class="age-badge">${t.age}+</span>` : ""}${t.forKids ? `<span>Детям</span>`:""}
       </div>
       <div class="detail-desc focusable" tabindex="0">${esc(t.description||"Без описания")}</div>
       <div id="detail-cast-box">${actorNames ? `<div class="detail-actors">В ролях: ${esc(actorNames)}</div>` : ""}</div>
@@ -1324,6 +1649,7 @@ function openDetails(id, autoplay){
         <button class="btn btn-primary" id="detail-play">${ic("play",15)} Смотреть</button>
         <button class="btn btn-secondary" id="detail-trailer" style="display:none;">${ic("film",16)} Трейлер</button>
         <button class="btn btn-secondary" id="detail-bookmark">${bookmarkLabel(id)}</button>
+        ${isAdmin ? `<button class="btn btn-secondary" id="detail-age">${t.age >= 18 ? "Снять 18+" : "Пометить 18+"}</button>` : ""}
         ${isAdmin && t.type === "movie" ? `<button class="btn btn-secondary" id="detail-edit">${ic("edit",16)} Изменить</button>` : ""}
       </div>
       <div id="series-nav"></div>
@@ -1339,6 +1665,8 @@ function openDetails(id, autoplay){
   applyDetailArt(id, t, art);
   loadTmdbExtras(id, t);
   $("#detail-bookmark").onclick = () => toggleWatchlist(id);
+  const ageBtn = $("#detail-age");
+  if (ageBtn) ageBtn.onclick = async () => { const nv = t.age >= 18 ? 0 : 18; await update(ref(db, `titles/${id}`), { age: nv }); t.age = nv; saveCache(); openDetails(id, false); };
   if (isAdmin && t.type === "movie") {
     const editBtn = $("#detail-edit");
     if (editBtn) editBtn.onclick = () => { window.location.href = `admin.html?edit=movie-${id}`; };
@@ -1346,7 +1674,8 @@ function openDetails(id, autoplay){
 
   const rs = resumeInfo(id);
   if (rs) $("#detail-play").innerHTML = `${ic("play",15)} Продолжить${rs.label ? " · " + esc(rs.label) : ""}`;
-  const startPlay = () => {
+  const startPlay = async () => {
+    if (!(await ensureAdultAccess(t))) return;      // код спрашиваем, пока окно фильма ещё открыто
     if (t.type === "movie") { closeDetails(); playMovie(id, t, rs ? rs.pos : 0); }
     else if (rs) { closeDetails(); playEpisode(rs.episodeId, rs.seasonId, rs.pos); }
     else renderSeasonPicker(id);
@@ -1538,47 +1867,278 @@ $("#history-clear").addEventListener("click", async () => {
   userHistory = {}; renderHistory(); renderHero(); renderRecs();
 });
 
-// ---------- ТРЕКЕР ПОЗИЦИИ ----------
-// Точное время берём из плеера VK (js_api, событие timeupdate). Если VK его не присылает — считаем по часам, пока плеер открыт (≈).
-let tracker = null, vkPlayer = null, vkApiP = null;
+// ================= ПЛЕЕР: СВОЙ ИНТЕРФЕЙС ПОВЕРХ VK ВИДЕО И ОБЫЧНЫХ ФАЙЛОВ =================
+document.documentElement.classList.add("intro"); setTimeout(() => document.documentElement.classList.remove("intro"), 3200);
+const stage = $("#pl-stage"), vid = $("#pl-video"), ifr = $("#player-iframe");
+const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+const P = { kind: null, vk: null, hls: null, t: 0, dur: 0, paused: true, muted: false, vol: 1, rate: 1, ad: false, custom: false, uiT: null, menu: null, next: null, subIdx: -1, subs: [], vkTimer: null };
+const isFileUrl = u => /\.(mp4|webm|mov|m4v|m3u8)(\?|#|$)/i.test(u || "");
+const fmtClock = sec => { sec = Math.max(0, Math.round(sec || 0)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60, p = n => String(n).padStart(2, "0"); return h ? `${h}:${p(m)}:${p(s)}` : `${m}:${p(s)}`; };
+const playerOpen = () => $("#player-overlay").classList.contains("show");
 const withApi = url => (/video_ext\.php/.test(url) && !/js_api=/.test(url)) ? url + "&js_api=1" : url;
-function ensureVkApi(){
+
+// ---- VK: официальный JS API (методы play/pause/seek/setVolume/mute..., события timeupdate/adStarted...) ----
+let vkApiP = {};
+function ensureVkApi(host){
   if (window.VK && VK.VideoPlayer) return Promise.resolve(true);
-  if (!vkApiP) vkApiP = new Promise(res => {
-    const s = document.createElement("script"); s.src = "https://vk.com/js/api/videoplayer.js";
+  if (!vkApiP[host]) vkApiP[host] = new Promise(res => {
+    const s = document.createElement("script"); s.src = `https://${host}/js/api/videoplayer.js`;
     s.onload = () => res(!!(window.VK && VK.VideoPlayer)); s.onerror = () => res(false);
     document.head.appendChild(s); setTimeout(() => res(!!(window.VK && VK.VideoPlayer)), 6000);
   });
-  return vkApiP;
+  return vkApiP[host];
 }
-async function attachVk(){
-  if (!tracker) return;
-  if (!(await ensureVkApi()) || !tracker) return;
-  try {
-    vkPlayer = VK.VideoPlayer($("#player-iframe"));
-    vkPlayer.on("timeupdate", st => {
-      if (!tracker) return;
-      const t = typeof st === "number" ? st : (st && (st.time ?? st.currentTime ?? st.seconds ?? st.position));
-      if (Number.isFinite(+t)) { tracker.vk = +t; tracker.vkAt = Date.now(); }
-    });
-  } catch (e) { vkPlayer = null; }
+function plVkState(st){
+  if (!st || typeof st !== "object") return;
+  if (typeof st.time === "number") P.t = st.time;
+  if (typeof st.duration === "number" && st.duration > 0) P.dur = st.duration;
+  if (typeof st.volume === "number") P.vol = st.volume;
+  if (typeof st.muted === "boolean") P.muted = st.muted;
+  if (st.state) P.paused = st.state === "paused" || st.state === "stopped" || st.state === "ended";
 }
-$("#player-iframe").addEventListener("load", attachVk);
+async function plAttachVk(){
+  let host = "vk.com"; try { host = new URL(ifr.src).host; } catch (e) {}
+  const ok = await ensureVkApi(host);
+  if (!ok || P.kind !== "vk") return;
+  try { P.vk = VK.VideoPlayer(ifr); } catch (e) { return; }
+  const alive = () => { if (!P.custom && localStorage.getItem("akur_vkui") !== "1") { P.custom = true; stage.classList.add("custom"); plShowUi(); } };
+  const on = (ev, fn) => { try { P.vk.on(ev, fn); } catch (e) {} };
+  on("inited", st => { plVkState(st); alive(); });
+  on("started", st => { plVkState(st); P.paused = false; alive(); plRender(); });
+  on("resumed", st => { plVkState(st); P.paused = false; plRender(); });
+  on("paused", st => { plVkState(st); P.paused = true; plShowUi(); plRender(); });
+  on("timeupdate", st => { plVkState(st); alive(); plFeed(); });
+  on("volumechange", st => { plVkState(st); plRender(); });
+  on("ended", () => { P.paused = true; plEnded(); });
+  on("adStarted", () => { P.ad = true; stage.classList.add("ad"); });
+  on("adCompleted", () => { P.ad = false; stage.classList.remove("ad"); });
+  on("error", () => {});
+}
 
+// ---- открыть/закрыть ----
+function plReset(){
+  clearTimeout(P.uiT); clearInterval(P.vkTimer);
+  try { if (P.hls) P.hls.destroy(); } catch (e) {}
+  P.hls = null; P.vk = null; P.menu = null; P.next = null; P.subs = []; P.subIdx = -1;
+  vid.pause(); vid.removeAttribute("src"); vid.querySelectorAll("track").forEach(t => t.remove()); vid.load();
+  ifr.src = "about:blank";
+  Object.assign(P, { t: 0, dur: 0, paused: true, kind: null, custom: false, ad: false, rate: 1 });
+  stage.classList.remove("custom", "ad", "ui-hidden", "buffering"); $("#pl-menu").style.display = "none"; $("#pl-menu").innerHTML = "";
+}
+function loadHls(){
+  if (window.Hls) return Promise.resolve(true);
+  return new Promise(res => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"; s.onload = () => res(!!window.Hls); s.onerror = () => res(false); document.head.appendChild(s); });
+}
+async function plOpen(o){
+  plReset();
+  const embed = toEmbedUrl(o.url, o.start || 0);
+  P.kind = isFileUrl(o.url) ? "file" : (/video_ext\.php/.test(embed) ? "vk" : "frame");
+  stage.dataset.kind = P.kind;
+  $("#pl-title").textContent = o.title || ""; $("#player-now").textContent = "";
+  $("#player-overlay").classList.add("show");
+  plShowUi();
+  if (P.kind === "file") {
+    P.custom = true; stage.classList.add("custom");
+    if (/\.m3u8/i.test(o.url) && !vid.canPlayType("application/vnd.apple.mpegurl") && await loadHls() && Hls.isSupported()) { P.hls = new Hls(); P.hls.loadSource(o.url); P.hls.attachMedia(vid); }
+    else vid.src = o.url;
+    (o.subs || []).forEach((s, i) => { const tr = document.createElement("track"); tr.kind = "subtitles"; tr.label = s.label || ("Субтитры " + (i + 1)); tr.srclang = s.lang || "ru"; tr.src = s.url; tr.default = false; vid.appendChild(tr); });
+    P.subs = o.subs || [];
+    vid.onloadedmetadata = () => { P.dur = vid.duration || 0; if (o.start) vid.currentTime = o.start; vid.play().catch(() => {}); Array.from(vid.textTracks).forEach(t => t.mode = "disabled"); plRender(); };
+  } else {
+    ifr.src = P.kind === "vk" ? withApi(embed) : embed;
+    if (P.kind === "vk") {
+      ifr.onload = () => plAttachVk();
+      // если API недоступен (например, VK заблокирован), остаётся родной интерфейс VK — просмотр не ломается
+    }
+  }
+  plSync();
+  setTimeout(() => { const sh = $("#pl-shield"); if (sh && !$("#pin-overlay").classList.contains("show")) sh.focus(); }, 80);
+}
+function plTeardown(){ plReset(); }
+
+// ---- команды ----
+function plToggle(){
+  if (P.kind === "file") { vid.paused ? vid.play().catch(() => {}) : vid.pause(); }
+  else if (P.vk) { try { P.paused ? P.vk.play() : P.vk.pause(); } catch (e) {} P.paused = !P.paused; }
+  flash(P.paused ? "pause" : "play"); plRender();
+}
+function plSeekAbs(t){
+  t = Math.max(0, P.dur ? Math.min(t, P.dur - 0.5) : t);
+  if (P.kind === "file") vid.currentTime = t; else if (P.vk) { try { P.vk.seek(t); } catch (e) {} }
+  P.t = t; plFeed(); plRender();
+}
+const plSeekBy = d => { plSeekAbs(P.t + d); flash(d < 0 ? "back10" : "fwd10"); plShowUi(); };
+function plSetVol(v){
+  v = Math.max(0, Math.min(1, v)); P.vol = v;
+  if (P.kind === "file") { vid.volume = v; vid.muted = v === 0; } else if (P.vk) { try { P.vk.setVolume(v); } catch (e) {} }
+  plRender();
+}
+function plToggleMute(){
+  if (P.kind === "file") vid.muted = !vid.muted;
+  else if (P.vk) { try { P.muted ? P.vk.unmute() : P.vk.mute(); } catch (e) {} P.muted = !P.muted; }
+  plRender();
+}
+function plSetRate(r){ if (P.kind !== "file") return; vid.playbackRate = r; P.rate = r; plRender(); }
+function plSetSub(i){
+  P.subIdx = i; Array.from(vid.textTracks).forEach((t, k) => t.mode = k === i ? "showing" : "disabled"); plRender();
+}
+function plFullscreen(){
+  const el = $("#player-overlay");
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+  else if (vid.webkitEnterFullscreen && P.kind === "file") vid.webkitEnterFullscreen();
+}
+document.addEventListener("fullscreenchange", () => { $("#pl-fs").innerHTML = ic(document.fullscreenElement ? "exitfs" : "fs", 22); });
+function flash(name){
+  const f = $("#pl-flash"); f.innerHTML = ic(name === "play" ? "play" : name === "pause" ? "pause" : name, 38);
+  f.classList.remove("go"); void f.offsetWidth; f.classList.add("go");
+}
+
+// ---- состояние -> интерфейс ----
+function plRange(){
+  if (tracker && tracker.mode === "timeline") {
+    const loc = locate(tracker, P.t), x = tracker.seasonEps.find(z => z.id === loc.episodeId);
+    if (x) return { s: x.ep.startTime, e: x.ep.endTime, ep: x.ep };
+  }
+  const ep = tracker && tracker.episodeId ? episodes[tracker.episodeId] : null;
+  return { s: 0, e: P.dur || 0, ep };
+}
+function plFeed(){ if (tracker) { tracker.vk = P.t; tracker.vkAt = Date.now(); } plRender(); }
+function plRender(){
+  if (!playerOpen()) return;
+  const r = plRange(), len = Math.max(1, r.e - r.s), frac = Math.min(1, Math.max(0, (P.t - r.s) / len));
+  $("#pl-prog").style.width = (frac * 100) + "%"; $("#pl-knob").style.left = (frac * 100) + "%";
+  $("#pl-time").textContent = `${fmtClock(P.t - r.s)} / ${fmtClock(len)}`;
+  $("#pl-play").innerHTML = ic(P.paused ? "play" : "pause", 24);
+  $("#pl-play").setAttribute("aria-label", P.paused ? "Продолжить" : "Пауза");
+  $("#pl-mute").innerHTML = ic(P.muted || P.vol === 0 ? "mute" : "sound", 22);
+  $("#pl-vol").value = P.muted ? 0 : P.vol;
+  $("#pl-speed").style.display = P.kind === "file" ? "" : "none";
+  $("#pl-subs").style.display = P.kind === "file" && P.subs.length ? "" : "none";
+  $("#pl-speed").title = "Скорость: " + P.rate + "×";
+  $("#pl-subs").classList.toggle("on", P.subIdx >= 0);
+  const ep = r.ep || {}, abs = P.t;
+  const introOn = !!(ep.introEnd && abs >= (ep.introStart != null ? ep.introStart : r.s) && abs < ep.introEnd - 1);
+  const nearEnd = !!(P.next && r.e && ((ep.creditsStart && abs >= ep.creditsStart) || abs >= r.e - 25));
+  $("#skip-intro").style.display = introOn ? "" : "none";
+  $("#next-ep-btn").style.display = nearEnd ? "" : "none";
+  $("#pl-next").style.display = P.next ? "" : "none";
+  $("#pl-eps").style.display = tracker && tracker.flat && tracker.flat.length > 1 ? "" : "none";
+  stage.classList.toggle("paused", P.paused);
+  if (P.kind === "file") stage.classList.toggle("buffering", !vid.paused && vid.readyState < 3);
+}
+function plSync(){                       // подпись серии и «следующая серия»
+  const nowEl = $("#player-now");
+  if (!tracker || tracker.mode === "movie") { nowEl.textContent = ""; P.next = null; plRender(); return; }
+  const loc = locate(tracker, P.t || tracker.base || 0), i = tracker.flat.findIndex(x => x.id === loc.episodeId);
+  if (i < 0) return;
+  const cur = tracker.flat[i], next = tracker.flat[i + 1];
+  nowEl.textContent = `Сезон ${cur.season.seasonNumber}, серия ${cur.ep.episodeNumber}${cur.ep.title ? " · " + cur.ep.title : ""}`;
+  if (currentPlaying) { currentPlaying.episodeId = cur.id; currentPlaying.seasonId = cur.seasonId; }
+  P.next = next ? { id: next.id, seasonId: next.seasonId } : null;
+  plRender();
+}
+function plNext(){ if (P.next) playEpisode(P.next.id, P.next.seasonId); }
+function plEnded(){
+  if (P.next) { setTimeout(() => { if (playerOpen() && P.paused) plNext(); }, 900); }
+  else if (tracker) { P.t = P.dur || P.t; plFeed(); }
+}
+vid.addEventListener("timeupdate", () => { P.t = vid.currentTime; P.dur = vid.duration || P.dur; plFeed(); });
+vid.addEventListener("play", () => { P.paused = false; plRender(); });
+vid.addEventListener("pause", () => { P.paused = true; plShowUi(); plRender(); });
+vid.addEventListener("volumechange", () => { P.muted = vid.muted; P.vol = vid.volume; plRender(); });
+vid.addEventListener("ratechange", () => { P.rate = vid.playbackRate; plRender(); });
+vid.addEventListener("waiting", plRender); vid.addEventListener("playing", plRender);
+vid.addEventListener("ended", () => { P.paused = true; plEnded(); });
+
+// ---- показ/скрытие панели, меню ----
+const inControls = () => { const a = document.activeElement; return !!(a && a.closest && a.closest(".pl-controls,.pl-skip,.pl-menu,.pl-top")); };
+function plShowUi(){
+  stage.classList.remove("ui-hidden"); clearTimeout(P.uiT);
+  if (P.paused || P.menu || !stage.classList.contains("custom")) return;
+  P.uiT = setTimeout(() => { if (!P.menu && !inControls() && !stage.querySelector(".pl-controls:hover")) stage.classList.add("ui-hidden"); }, 3200);
+}
+["mousemove", "pointerdown", "touchstart", "keydown"].forEach(ev => stage.addEventListener(ev, plShowUi, { passive: true }));
+function plMenu(kind){
+  const m = $("#pl-menu");
+  if (P.menu === kind) { plCloseMenu(); return; }
+  let items = [];
+  if (kind === "speed") items = SPEEDS.map(r => ({ label: r === 1 ? "Обычная" : r + "×", on: P.rate === r, act: () => plSetRate(r) }));
+  if (kind === "subs") items = [{ label: "Выключены", on: P.subIdx < 0, act: () => plSetSub(-1) }, ...P.subs.map((s, i) => ({ label: s.label || ("Субтитры " + (i + 1)), on: P.subIdx === i, act: () => plSetSub(i) }))];
+  if (kind === "eps" && tracker && tracker.flat) items = tracker.flat.map(x => ({ label: `С${x.season.seasonNumber} Е${x.ep.episodeNumber}${x.ep.title ? " · " + x.ep.title : ""}`, on: x.id === (locate(tracker, P.t).episodeId), act: () => playEpisode(x.id, x.seasonId) }));
+  m.innerHTML = items.map((it, i) => `<button class="pl-opt focusable${it.on ? " on" : ""}" type="button" data-i="${i}">${it.on ? ic("check", 15) : '<span class="pl-sp"></span>'}<span>${esc(it.label)}</span></button>`).join("");
+  m._items = items; m.style.display = "block"; P.menu = kind; clearTimeout(P.uiT);
+  const cur = m.querySelector(".on") || m.querySelector(".pl-opt"); if (cur) cur.focus();
+}
+function plCloseMenu(){ const m = $("#pl-menu"); m.style.display = "none"; P.menu = null; plShowUi(); const b = { speed: "#pl-speed", subs: "#pl-subs", eps: "#pl-eps" }; }
+$("#pl-menu").addEventListener("click", e => { const b = e.target.closest(".pl-opt"); if (!b) return; const it = $("#pl-menu")._items[+b.dataset.i]; plCloseMenu(); if (it) it.act(); });
+function plFocusControls(){ stage.classList.remove("ui-hidden"); clearTimeout(P.uiT); const b = $("#pl-play"); if (b) b.focus(); }
+function playerBack(){
+  if (P.menu) { plCloseMenu(); $("#pl-shield").focus(); return; }
+  if (inControls() && stage.classList.contains("custom")) { $("#pl-shield").focus(); stage.classList.add("ui-hidden"); return; }
+  closePlayer();
+}
+
+// ---- события интерфейса ----
+$("#pl-shield").addEventListener("pointerup", e => {
+  if (!stage.classList.contains("custom") || P.ad) return;
+  if (e.pointerType === "touch" || e.pointerType === "pen") { stage.classList.contains("ui-hidden") ? plShowUi() : (plToggle(), plShowUi()); }
+  else plToggle();
+});
+$("#pl-shield").addEventListener("dblclick", plFullscreen);
+$("#pl-shield").addEventListener("click", e => { if (e.detail === 0) plToggle(); });   // Enter/ОК на пульте
+$("#pl-play").onclick = plToggle; $("#pl-back10").onclick = () => plSeekBy(-10); $("#pl-fwd10").onclick = () => plSeekBy(10);
+$("#pl-mute").onclick = plToggleMute; $("#pl-fs").onclick = plFullscreen; $("#pl-next").onclick = plNext; $("#next-ep-btn").onclick = plNext;
+$("#pl-speed").onclick = () => plMenu("speed"); $("#pl-subs").onclick = () => plMenu("subs"); $("#pl-eps").onclick = () => plMenu("eps");
+$("#skip-intro").onclick = () => { const r = plRange(); if (r.ep && r.ep.introEnd) plSeekAbs(r.ep.introEnd); };
+$("#pl-vol").addEventListener("input", e => plSetVol(+e.target.value));
+let seeking = false;
+const seekFrom = e => { const b = $("#pl-seek").getBoundingClientRect(), r = plRange(); plSeekAbs(r.s + Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)) * (r.e - r.s)); };
+$("#pl-seek").addEventListener("pointerdown", e => { seeking = true; $("#pl-seek").setPointerCapture(e.pointerId); seekFrom(e); });
+$("#pl-seek").addEventListener("pointermove", e => { if (seeking) seekFrom(e); });
+$("#pl-seek").addEventListener("pointerup", () => { seeking = false; });
+// клавиатура ПК
+addEventListener("keydown", e => {
+  if (!playerOpen() || pinState || e.altKey || e.ctrlKey || e.metaKey) return;
+  const a = document.activeElement, typing = a && a.tagName === "INPUT" && a.type !== "range";
+  if (typing || (a && a.closest && a.closest(".pl-menu"))) return;
+  const k = e.key.toLowerCase();
+  if (k === " " && !(a && a.tagName === "BUTTON")) { e.preventDefault(); plToggle(); }
+  else if (k === "k") plToggle(); else if (k === "f") plFullscreen(); else if (k === "m") plToggleMute();
+  else if (k === "j") plSeekBy(-10); else if (k === "l") plSeekBy(10); else if (k === "n") plNext();
+  else if (k === "c" && P.subs.length) plSetSub(P.subIdx >= 0 ? -1 : 0);
+}, true);
+// пульт: стрелки, пока фокус не на кнопках — перемотка и громкость
+window.TVNAV.arrow = dir => {
+  if (!playerOpen()) return false;
+  plShowUi();
+  if (P.menu) return false;
+  const a = document.activeElement;
+  if (a && a.id === "pl-seek" && (dir === "left" || dir === "right")) { plSeekBy(dir === "left" ? -10 : 10); return true; }
+  if (inControls()) return false;                                   // обычная навигация по кнопкам
+  if (!stage.classList.contains("custom") || P.ad) return false;    // родной интерфейс VK / реклама
+  if (dir === "left") plSeekBy(-10);
+  else if (dir === "right") plSeekBy(10);
+  else if (matchMedia("(pointer:fine) and (hover:hover)").matches) { plSetVol(P.vol + (dir === "up" ? .1 : -.1)); flash(P.muted || P.vol === 0 ? "mute" : "sound"); }
+  else plFocusControls();
+  return true;
+};
+
+// ---- трекер позиции ----
+let tracker = null;
 function startTracker(info){
   stopTracker();
   tracker = { ...info, acc: 0, last: Date.now(), visible: !document.hidden, vk: null, ticks: 0 };
-  tracker.timer = setInterval(() => { refreshNow(); if (++tracker.ticks % 7 === 0) saveProgress(); }, 1500);
+  tracker.timer = setInterval(() => { plSync(); if (++tracker.ticks % 7 === 0) saveProgress(); }, 1500);
 }
 function curAbs(){
   if (!tracker) return 0;
-  if (tracker.vk != null) return tracker.vk;            // точное время из VK
+  if (tracker.vk != null) return tracker.vk;
   const now = Date.now();
   if (tracker.visible) tracker.acc += now - tracker.last;
   tracker.last = now;
-  return tracker.base + tracker.acc / 1000;               // запасной вариант: по часам
+  return tracker.base + tracker.acc / 1000;
 }
-// где мы сейчас: для «таймкодного» сезона (одно видео) определяем серию по времени в файле
 function locate(tr, abs){
   if (tr.mode === "timeline" && tr.seasonEps.length) {
     const L = tr.seasonEps, last = L[L.length - 1];
@@ -1592,18 +2152,6 @@ function locate(tr, abs){
   if (tr.durSec) pos = Math.min(pos, tr.durSec);
   return { episodeId: tr.episodeId || null, seasonId: tr.seasonId || null, pos, done: tr.durSec ? pos >= tr.durSec * 0.92 : false };
 }
-function refreshNow(){
-  const nowEl = $("#player-now"), nx = $("#next-ep-btn");
-  if (!tracker || tracker.mode === "movie") { if (nowEl) nowEl.textContent = ""; return; }
-  const loc = locate(tracker, curAbs());
-  const i = tracker.flat.findIndex(x => x.id === loc.episodeId);
-  if (i < 0) return;
-  const cur = tracker.flat[i], next = tracker.flat[i + 1];
-  nowEl.textContent = `С${cur.season.seasonNumber} Е${cur.ep.episodeNumber} · ${cur.ep.title || "Серия " + cur.ep.episodeNumber}`;
-  if (currentPlaying) { currentPlaying.episodeId = cur.id; currentPlaying.seasonId = cur.seasonId; }
-  nx.style.display = next ? "inline-flex" : "none";
-  nx.onclick = () => next && playEpisode(next.id, next.seasonId);
-}
 function saveProgress(){
   if (!tracker || isAnon) return;
   const loc = locate(tracker, curAbs());
@@ -1614,8 +2162,7 @@ function saveProgress(){
 }
 function stopTracker(){
   if (!tracker) return;
-  saveProgress(); clearInterval(tracker.timer); tracker = null; vkPlayer = null;
-  const n = $("#player-now"); if (n) n.textContent = "";
+  saveProgress(); clearInterval(tracker.timer); tracker = null;
 }
 document.addEventListener("visibilitychange", () => {
   if (!tracker) return;
@@ -1626,16 +2173,23 @@ document.addEventListener("visibilitychange", () => {
 addEventListener("pagehide", () => { if (tracker) saveProgress(); });
 addEventListener("beforeunload", () => { if (tracker) saveProgress(); });
 
-function playMovie(id, t, startSec){
+async function playMovie(id, t, startSec){
+  if (!(await ensureAdultAccess(t))) return;
+  playMovieNow(id, t, startSec);
+}
+function playMovieNow(id, t, startSec){
   if (!requireAuth()) return;
   currentPlaying = { titleId: id, seasonId: null, episodeId: null };
-  $("#player-iframe").src = withApi(toEmbedUrl(t.videoUrl, startSec || 0));
-  $("#next-ep-btn").style.display = "none";
-  $("#player-overlay").classList.add("show");
-  recordHistory(id, getGenres(t), { seasonId: null, episodeId: null, pos: startSec || 0, done: false });
   startTracker({ titleId: id, mode: "movie", base: startSec || 0, durSec: (t.duration || 0) * 60 });
+  plOpen({ url: t.videoUrl, start: startSec || 0, title: t.title, subs: t.subtitles });
+  recordHistory(id, getGenres(t), { seasonId: null, episodeId: null, pos: startSec || 0, done: false });
 }
-function playEpisode(episodeId, seasonId, startSec){
+async function playEpisode(episodeId, seasonId, startSec){
+  const se0 = seasons[seasonId];
+  if (!(await ensureAdultAccess(se0 && titles[se0.seriesId]))) return;
+  playEpisodeNow(episodeId, seasonId, startSec);
+}
+function playEpisodeNow(episodeId, seasonId, startSec){
   if (!requireAuth()) return;
   const ep = episodes[episodeId], season = seasons[seasonId];
   if (!ep || !season) return;
@@ -1643,21 +2197,19 @@ function playEpisode(episodeId, seasonId, startSec){
   currentPlaying = { titleId: seriesId, seasonId, episodeId };
   const timeline = season.seasonType === "timeline";
   const base = timeline ? ep.startTime + (startSec || 0) : (startSec || 0);
-  $("#player-iframe").src = withApi(toEmbedUrl(timeline ? season.videoUrl : ep.videoUrl, base));
   const flat = orderedEpisodes(seriesId);
-  $("#player-overlay").classList.add("show");
-  recordHistory(seriesId, getGenres(t), { seasonId, episodeId, pos: startSec || 0, done: false });
   startTracker({ titleId: seriesId, mode: timeline ? "timeline" : "episode", seasonId, episodeId, flat,
     seasonEps: flat.filter(x => x.seasonId === seasonId).sort((a, b) => a.ep.startTime - b.ep.startTime),
     base, durSec: epDurSec(season, ep) });
-  refreshNow();
+  plOpen({ url: timeline ? season.videoUrl : ep.videoUrl, start: base, title: t.title, subs: ep.subtitles || t.subtitles });
+  recordHistory(seriesId, getGenres(t), { seasonId, episodeId, pos: startSec || 0, done: false });
 }
 $("#close-player-btn").addEventListener("click", closePlayer);
 function closePlayer(){
-  videoMode = false;
   stopTracker();
+  if (document.fullscreenElement) document.exitFullscreen();
   $("#player-overlay").classList.remove("show");
-  $("#player-iframe").src = "";
+  plTeardown();
   if (currentPlaying && !isAnon){
     const id = currentPlaying.titleId;
     if (!userRatings[id]) promptRating(id);
@@ -1665,6 +2217,7 @@ function closePlayer(){
   currentPlaying = null;
   renderHistory();
 }
+
 async function recordHistory(titleId, genres, extra){
   if (isAnon) return;
   userHistory[titleId] = { ...(userHistory[titleId] || {}), timestamp: Date.now(), genres, ...(extra || {}) };
@@ -1752,14 +2305,15 @@ function showToast(msg){
 function esc(s){ return (s||"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
 // ================= ПУЛЬТ: слои, «Назад», долгое нажатие OK =================
-const LAYERS = ["#profile-menu","#ctx-menu","#pedit-overlay","#devices-overlay","#profiles-overlay","#player-overlay","#person-overlay","#gate-overlay","#rate-overlay","#detail-overlay"];
+const LAYERS = ["#pin-overlay","#settings-overlay","#profile-menu","#ctx-menu","#pedit-overlay","#devices-overlay","#profiles-overlay","#player-overlay","#person-overlay","#gate-overlay","#rate-overlay","#detail-overlay"];
 const layerOpen = sel => $(sel).classList.contains("show");
 function closeTop(){
   for (const sel of LAYERS) if (layerOpen(sel)) {
-    if (sel === "#player-overlay") closePlayer();
+    if (sel === "#player-overlay") playerBack();
     else if (sel === "#person-overlay") closePerson();
     else if (sel === "#rate-overlay") $("#rate-skip").click();
     else if (sel === "#detail-overlay") closeDetails();
+    else if (sel === "#pin-overlay") pinFinish(null);
     else if (sel === "#devices-overlay") { if (!$(sel).dataset.lock) closeDevices(); }
     else if (sel === "#profiles-overlay") { if (!$(sel).dataset.lock) $(sel).classList.remove("show"); }
     else $(sel).classList.remove("show");
@@ -1780,6 +2334,7 @@ function menuBack(){
 }
 window.TVNAV.back = () => { if (!closeTop()) menuBack(); };
 window.TVNAV.longPress = el => {
+  if (el && el.id === "pl-shield") { plFocusControls(); return; }
   const fc = el.closest(".frame-card"); if (fc) { openDetails(fc.dataset.id, false); return; }
   const c = el.closest(".card"); if (!c) return;
   const r = c.getBoundingClientRect();
@@ -1789,25 +2344,16 @@ window.TVNAV.longPress = el => {
 history.replaceState({ r: 1 }, ""); history.pushState({ s: 1 }, "");
 addEventListener("popstate", () => { if (closeTop() || menuBack()) history.pushState({ s: 1 }, ""); });
 document.addEventListener("focusin", e => { const s = e.target.closest && e.target.closest(".star"); if (s) highlightStars(Number(s.dataset.v)); });
-// плеер/трейлер в iframe любят забирать фокус, и тогда пульт «умирает» — возвращаем фокус на кнопки страницы
-let videoMode = false;
+// iframe трейлера или плеера не должен «съедать» пульт: возвращаем фокус на страницу
 function keepFocus(){
   setTimeout(() => {
-    if (videoMode) return;
     const af = document.activeElement;
     if (!af || af.tagName !== "IFRAME") return;
-    if ($("#player-overlay").classList.contains("show")) $("#close-player-btn").focus();
+    if (playerOpen()) $("#pl-shield").focus();
     else if ($("#detail-overlay").classList.contains("show")) { const b = $("#detail-play"); if (b) b.focus(); }
   }, 60);
 }
-$("#player-iframe").addEventListener("load", keepFocus);
 addEventListener("blur", keepFocus);
-addEventListener("focus", () => { videoMode = false; });
-$("#focus-video-btn").onclick = () => {
-  videoMode = true;
-  const f = $("#player-iframe"); f.focus(); try { f.contentWindow.focus(); } catch (x) {}
-  showToast("Теперь пульт управляет плеером видео. «Назад» закроет его");
-};
 
 // ================= МГНОВЕННЫЙ СТАРТ: показываем каталог из кэша, пока грузится свежий =================
 try {

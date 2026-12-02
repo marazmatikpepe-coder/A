@@ -195,6 +195,7 @@ VK Video: https://vk.com/video-12345_67890
             <div class="msg" id="movie-actors-bulk-msg"></div>
           </div>
           <div class="checkbox-row"><input type="checkbox" id="movie-kids"><label for="movie-kids">Детский контент</label></div>
+          <div class="field"><label for="movie-age">Возраст</label><select id="movie-age"><option value="0">Не указан</option><option value="6">6+</option><option value="12">12+</option><option value="16">16+</option><option value="18">18+ (нужен пин-код)</option></select></div>
           <button class="submit" type="submit">Добавить фильм</button>
           <div class="msg" id="movie-msg"></div>
         </form>
@@ -226,6 +227,7 @@ VK Video: https://vk.com/video-12345_67890
             <div class="msg" id="series-actors-bulk-msg"></div>
           </div>
           <div class="checkbox-row"><input type="checkbox" id="series-kids"><label for="series-kids">Детский контент</label></div>
+          <div class="field"><label for="series-age">Возраст</label><select id="series-age"><option value="0">Не указан</option><option value="6">6+</option><option value="12">12+</option><option value="16">16+</option><option value="18">18+ (нужен пин-код)</option></select></div>
           <button class="submit" type="submit">Добавить сериал</button>
           <div class="msg" id="series-msg"></div>
         </form>
@@ -270,6 +272,12 @@ VK Video: https://vk.com/video-12345_67890
             <div class="time-preview" id="episode-preview">Длительность: —</div>
           </div>
           <div class="field" id="episode-url-field" style="display:none;"><label>Ссылка на видео серии</label><input type="url" id="episode-url"></div>
+          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:6px;">
+            <div class="field"><label>Заставка с (по желанию)</label><input type="text" id="episode-intro-start" placeholder="00:00:30"></div>
+            <div class="field"><label>Заставка до</label><input type="text" id="episode-intro-end" placeholder="00:01:45"></div>
+            <div class="field"><label>Титры с</label><input type="text" id="episode-credits" placeholder="00:38:30"></div>
+          </div>
+          <div class="time-preview">Время указывается так же, как начало и конец серии: от начала видео. Нужно для кнопок «Пропустить заставку» и «Следующая серия».</div>
           <button class="submit" type="submit" style="margin-top:16px;">Добавить серию</button>
           <div class="msg" id="episode-msg"></div>
         </form>
@@ -308,7 +316,7 @@ VK Video: https://vk.com/video-12345_67890
         <h2>Обновить все фильмы и сериалы с TMDB</h2>
         <p style="color:var(--muted); font-size:13px; line-height:1.6; margin-bottom:14px;">
           Одна кнопка для всей базы: у каждого фильма и сериала подберётся <b>русский постер</b> (сохраняется ссылка на TMDB, ImgBB больше не нужен),
-          найдётся <b>трейлер</b> и <b>задник</b> (широкая картинка для окна фильма и главной), а там, где нет TMDB ID, он определится по названию и году (сомнительные совпадения пропускаются).
+          найдётся <b>трейлер</b>, <b>задник</b> и <b>возрастной рейтинг</b> (18+ закрывается пин-кодом) (широкая картинка для окна фильма и главной), а там, где нет TMDB ID, он определится по названию и году (сомнительные совпадения пропускаются).
           Старый постер сохраняется в поле <code>posterBackup</code>. Фильмы, серии и ссылки на видео не удаляются и не меняются.
         </p>
         <div class="checkbox-row"><input type="checkbox" id="refresh-dry"><label for="refresh-dry">Только проверить (ничего не записывать в базу)</label></div>
@@ -824,7 +832,8 @@ $("#form-movie").addEventListener("submit", async (e) => {
     poster: $("#movie-poster").value.trim(),
     videoUrl: $("#movie-video").value.trim(),
     actorIds: Array.from(selectedMovieActors),
-    forKids: $("#movie-kids").checked
+    forKids: $("#movie-kids").checked,
+    age: Number($("#movie-age").value) || 0
   };
   if (!item.title || !item.poster || !item.videoUrl) { showMsg($("#movie-msg"), "Заполните обязательные поля", false); return; }
 
@@ -872,6 +881,7 @@ $("#form-series").addEventListener("submit", async (e) => {
     genres: Array.from(selectedSeriesGenres),
     actorIds: Array.from(selectedSeriesActors),
     forKids: $("#series-kids").checked,
+    age: Number($("#series-age").value) || 0,
     ratingSum: 0, ratingCount: 0, rating: 0,
     createdAt: Date.now()
   };
@@ -953,7 +963,11 @@ $("#form-episode").addEventListener("submit", async (e) => {
     if (!url) { showMsg($("#episode-msg"), "Укажите ссылку на видео серии", false); return; }
     item.videoUrl = url;
   }
+  const iS = $("#episode-intro-start").value.trim(), iE = $("#episode-intro-end").value.trim(), cr = $("#episode-credits").value.trim();
+  if (iE) { item.introEnd = timeToSeconds(iE); if (iS) item.introStart = timeToSeconds(iS); }
+  if (cr) item.creditsStart = timeToSeconds(cr);
   await set(push(ref(db, "episodes")), item);
+  $("#episode-intro-start").value = ""; $("#episode-intro-end").value = ""; $("#episode-credits").value = "";
   $("#episode-number").value = ""; $("#episode-title").value = "";
   showMsg($("#episode-msg"), " Серия добавлена");
   await loadAll();
@@ -1176,7 +1190,7 @@ $("#import-start-btn").addEventListener("click", async () => {
         videoUrl: item.videoUrl,
         actorIds,
         forKids: genre === "Семейный" || genre === "Мультфильм" || genre === "Аниме",
-        tmdbId: result.id, tmdbType: "movie",
+        tmdbId: result.id, tmdbType: "movie", age: (await pickAge("movie", result.id)) || 0,
         backdrop: details.backdrop_path ? "https://image.tmdb.org/t/p/w1280" + details.backdrop_path : "",
         trailer: ((details.videos?.results||[]).filter(v=>v.site==="YouTube").find(v=>v.type==="Trailer") || (details.videos?.results||[]).find(v=>v.site==="YouTube"))?.key || "",
         ratingSum: 0, ratingCount: 0, rating: 0,
@@ -1268,6 +1282,7 @@ $("#refresh-btn").addEventListener("click", async () => {
           rlog(`«${t.title}» — новый постер (${p.lang})`);
         } else same++;
       } else rlog(`«${t.title}» — постеров на TMDB нет, оставляю прежний`, "#e8b74b");
+      if (t.age == null) { const ag = await pickAge(type, tid); if (ag != null) upd.age = ag; }
       const bdp = await pickBackdropPath(type, tid);
       if (bdp) { const bu = "https://image.tmdb.org/t/p/w1280" + bdp; if (bu !== t.backdrop) upd.backdrop = bu; }
       if (!t.trailer) { const k = await pickTrailerKey(type, tid); if (k) { upd.trailer = k; trailers++; } }
@@ -1288,6 +1303,29 @@ function qsLog(msg, color){
   const box = $("#qs-log"); box.style.display = "block";
   const d = document.createElement("div"); if (color) d.style.color = color; d.textContent = msg;
   box.appendChild(d); box.scrollTop = box.scrollHeight;
+}
+// возрастной рейтинг из TMDB (сначала российский, потом американский)
+function certToAge(c){
+  if (!c) return null; c = String(c).trim().toUpperCase();
+  const m = c.match(/(\d{1,2})\s*\+/); if (m) return +m[1];
+  const map = { "G": 0, "TV-Y": 0, "TV-G": 0, "PG": 6, "TV-PG": 6, "PG-13": 13, "TV-14": 14, "R": 16, "NC-17": 18, "TV-MA": 18 };
+  return c in map ? map[c] : null;
+}
+async function pickAge(type, id){
+  try {
+    if (type === "movie") {
+      const d = await tmdbFetch(`/movie/${id}/release_dates`);
+      for (const c of ["RU", "US"]) {
+        const r = (d.results || []).find(x => x.iso_3166_1 === c);
+        const cert = r && (r.release_dates || []).map(x => x.certification).find(Boolean);
+        const a = certToAge(cert); if (a != null) return a;
+      }
+    } else {
+      const d = await tmdbFetch(`/tv/${id}/content_ratings`);
+      for (const c of ["RU", "US"]) { const r = (d.results || []).find(x => x.iso_3166_1 === c); const a = certToAge(r && r.rating); if (a != null) return a; }
+    }
+  } catch (e) {}
+  return null;
 }
 async function pickBackdropPath(type, id){
   try {
@@ -1367,7 +1405,7 @@ async function quickAddSeries(sx, dry){
       type: "series", title: tv.name, altTitle: tv.original_name && tv.original_name !== tv.name ? tv.original_name : null,
       studioId, year: tvYear || sx.year || null, description: tv.overview || "",
       poster: pp ? QS_P + "w780" + pp.path : (tv.poster_path ? QS_P + "w780" + tv.poster_path : ""),
-      backdrop: bd ? QS_P + "w1280" + bd : "", genres: qsGenres(tv), actorIds, forKids: false,
+      backdrop: bd ? QS_P + "w1280" + bd : "", genres: qsGenres(tv), actorIds, forKids: false, age: (await pickAge("tv", tv.id)) || 0,
       ratingSum: 0, ratingCount: 0, createdAt: Date.now(), tmdbId: tv.id, tmdbType: "tv", trailer
     };
     qsLog(`карточка сериала: ${qsGenres(tv).join(", ")}; актёров ${actorIds.length}; трейлер ${trailer ? "есть" : "нет"}`);
@@ -1437,6 +1475,7 @@ function openEditMovieModal(movieId) {
   $('#movie-studio').value = movie.studioId || '';
   $('#movie-genre').value = movie.genre || '';
   $('#movie-kids').checked = movie.forKids || false;
+  $('#movie-age').value = String(movie.age || 0);
 
   // Заполняем выбранных актёров и перерисовываем чипы
   selectedMovieActors.clear();
