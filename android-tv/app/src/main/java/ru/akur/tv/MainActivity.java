@@ -86,7 +86,7 @@ public class MainActivity extends Activity {
         web.setVisibility(View.VISIBLE); web.requestFocus();
     }
 
-    /** «Назад» отдаём сайту (он сам закрывает окна и возвращается по меню); долгое «Назад» — выход из приложения. */
+    /** «Назад» спрашивает сайт (он закрывает окна и возвращается по меню), если закрывать нечего — выход. Долгое «Назад» — выход сразу. */
     @Override public boolean onKeyLongPress(int code, KeyEvent e) {
         if (code == KeyEvent.KEYCODE_BACK) { finish(); return true; }
         return super.onKeyLongPress(code, e);
@@ -99,8 +99,10 @@ public class MainActivity extends Activity {
         if (code == KeyEvent.KEYCODE_BACK && !e.isCanceled()) {
             if (customView != null) { hideCustom(); return true; }
             if (failed) { finish(); return true; }
-            if (web.canGoBack()) { web.goBack(); return true; }
-            finish(); return true;
+            // сначала спрашиваем сайт: он закроет окно или вернётся по меню; если закрывать нечего — выходим
+            web.evaluateJavascript("(function(){try{return !!(window.AKUR_BACK&&window.AKUR_BACK());}catch(e){return false;}})()",
+                    v -> { if (!"true".equals(v)) finish(); });
+            return true;
         }
         return super.onKeyUp(code, e);
     }

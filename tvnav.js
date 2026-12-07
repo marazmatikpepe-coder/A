@@ -5,7 +5,13 @@
   var AUTO = '.card,.nav-item,.genre-chip,.season-chip,.episode-row,.star,.ctx-item,.rate-skip,.cast-card,.pf,#user-chip,.tab,a.back,.focusable';
   var root = document.documentElement, lastKey = 0, mx = 0, my = 0, pending = null;
 
-  function setKbd(on){ root.classList.toggle('kbd', on); }
+  // Режим ТВ: приложение AKUR-TV (в User-Agent) или адрес с ?tv=1. Курсора нет, подсветка фокуса всегда включена.
+  var TV = /AKUR-TV/.test(navigator.userAgent);
+  try { if (/[?&]tv=1\b/.test(location.search)) localStorage.setItem('akur_tv', '1'); if (/[?&]tv=0\b/.test(location.search)) localStorage.removeItem('akur_tv'); if (localStorage.getItem('akur_tv') === '1') TV = true; } catch (e) {}
+  window.AKUR_TV = TV;
+  if (TV) root.classList.add('tv', 'kbd');
+
+  function setKbd(on){ if (!on && TV) return; root.classList.toggle('kbd', on); }
   addEventListener('mousemove', function (e) {
     if (Date.now() - lastKey < 500) return;
     if (Math.abs(e.screenX - mx) + Math.abs(e.screenY - my) > 8) setKbd(false);

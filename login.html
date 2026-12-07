@@ -31,6 +31,12 @@
   .card{width:100%; max-width:420px; background:rgba(8,22,16,.82); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
     border:1px solid var(--line); border-radius:var(--radius); padding:30px; box-shadow:0 30px 70px rgba(0,0,0,.55);}
   .view{display:none;} .view.active{display:block;}
+  .qr-box{background:#fff; border-radius:16px; padding:10px; width:fit-content; margin:16px auto 8px; line-height:0;}
+  .qr-box svg{width:min(300px,62vw); height:auto; display:block;}
+  .qr-code{text-align:center; font-size:26px; font-weight:800; letter-spacing:4px; margin:10px 0 2px;}
+  .qr-status{text-align:center; color:var(--muted); font-size:13.5px; min-height:20px;}
+  html.tv .card{max-width:520px;} html.tv .btn{font-size:20px; padding:16px 24px;}
+  #to-qr{display:none;} html.tv #to-qr{display:block;}
   .tabs{display:flex; gap:6px; background:#0a1810; border-radius:12px; padding:4px; margin-bottom:22px;}
   .tab{flex:1; text-align:center; padding:10px; border-radius:9px; cursor:pointer; font-weight:700; font-size:14px; color:var(--muted); outline:none;}
   .tab.active{background:var(--accent); color:#fff;}
@@ -85,6 +91,18 @@
     <p class="tagline">Фильмы и сериалы в хорошем качестве и с качественным дубляжом. Войдите, чтобы продолжить с того места, где остановились.</p>
 
     <div class="card">
+      <div class="view" id="view-qr">
+        <h1>Вход на телевизоре</h1>
+        <p class="sub">Наведите камеру телефона на QR-код и подтвердите вход в приложении.</p>
+        <div class="qr-box" id="qr-box"></div>
+        <div class="qr-code" id="qr-code">…</div>
+        <div class="qr-status" id="qr-status">Готовим код…</div>
+        <p class="hint" style="text-align:center">Нет камеры? Откройте на телефоне <b id="qr-url"></b> и введите код.</p>
+        <button class="btn btn-primary" type="button" id="qr-email">Войти по почте и паролю</button>
+        <button class="btn btn-ghost" type="button" id="qr-guest">Продолжить без регистрации</button>
+        <div class="msg" id="qr-msg"></div>
+      </div>
+
       <div class="view active" id="view-auth">
         <div class="tabs">
           <div class="tab active" data-mode="login" tabindex="0">Вход</div>
@@ -99,6 +117,7 @@
         </form>
         <div class="or">или</div>
         <button class="btn btn-ghost" type="button" id="google-btn">Войти через Google</button>
+        <button class="btn btn-ghost" type="button" id="to-qr">Войти по QR-коду с телефона</button>
         <div class="row-links">
           <span id="forgot-link" tabindex="0">Забыли пароль?</span>
           <span id="guest-link" tabindex="0">Продолжить без регистрации</span>
@@ -148,12 +167,13 @@
   <footer>AKUR</footer>
 </div>
 
+<script src="qr.js"></script>
 <script src="ui.js"></script>
 <script src="tvnav.js"></script>
 <script type="module">
 import {
   auth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail,
-  signInAnonymously, GoogleAuthProvider, signInWithPopup, db, ref, get, set, onAuthStateChanged,
+  signInAnonymously, GoogleAuthProvider, signInWithPopup, signInWithCustomToken, db, ref, get, set, remove, onValue, onAuthStateChanged,
   TMDB_KEY, PROXY_URL
 } from "./firebase-config.js";
 
@@ -196,8 +216,58 @@ const tmdbSized = (u, size) => { const m = String(u).match(/^https:\/\/image\.tm
 renderTop();
 $("#hint-ic").dataset.ic = "down";
 
+// ---- Куда идти после входа: index.html или страница, откуда пришли (?next=link.html?c=...)
+function goNext(){
+  let n = new URLSearchParams(location.search).get("next");
+  if (!n || !/^[\w.\-]+\.html(\?[\w=&%.\-]*)?$/.test(n)) n = "index.html";
+  window.location.href = n;
+}
+
+// ---- Вход по QR-коду (для ТВ): ТВ показывает код, телефон подтверждает, ТВ входит сам
+const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+function genCode(){
+  let out = "";
+  while (out.length < 10) { const b = crypto.getRandomValues(new Uint8Array(16)); for (const x of b) { if (x < 248 && out.length < 10) out += ALPHABET[x % 31]; } }
+  return out;
+}
+function showView(id){ document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === id)); }
+let qrCode = null, qrOff = null, qrTimer = null;
+function stopQr(){ if (qrOff) { try { qrOff(); } catch (e) {} qrOff = null; } clearTimeout(qrTimer); qrTimer = null; }
+function qrStatus(t, err){ const m = $("#qr-status"); m.textContent = t; m.style.color = err ? "#ff8a95" : ""; }
+async function startQr(){
+  showView("view-qr"); stopQr(); qrStatus("Готовим код…");
+  const old = qrCode; qrCode = null;
+  try {
+    if (!auth.currentUser) await signInAnonymously(auth);
+    if (old) { try { await remove(ref(db, `qr/${old}`)); } catch (e) {} }
+    const code = genCode();
+    await set(ref(db, `qr/${code}`), { created: Date.now() });
+    qrCode = code;
+    const link = new URL("link.html", location.href); link.search = "?c=" + code; link.hash = "";
+    $("#qr-box").innerHTML = AkurQR.svg(link.href, { size: 300 });
+    $("#qr-code").textContent = code.slice(0, 5) + "-" + code.slice(5);
+    $("#qr-url").textContent = link.host + link.pathname;
+    qrStatus("Ждём подтверждения на телефоне…");
+    qrOff = onValue(ref(db, `qr/${code}`), async snap => {
+      const v = snap.val();
+      if (!v || !v.token || qrCode !== code) return;
+      stopQr(); qrStatus("Входим…");
+      try { await signInWithCustomToken(auth, v.token); try { await remove(ref(db, `qr/${code}`)); } catch (e) {} goNext(); }
+      catch (e) { qrStatus("Не удалось войти. Показываем новый код…", true); setTimeout(startQr, 1500); }
+    });
+    qrTimer = setTimeout(startQr, 4.5 * 60 * 1000);   // код живёт 5 минут — обновляем заранее
+  } catch (e) {
+    qrStatus("Нет связи с сервером. Попробуем снова через 5 секунд…", true);
+    qrTimer = setTimeout(startQr, 5000);
+  }
+}
+$("#to-qr").addEventListener("click", startQr);
+$("#qr-email").addEventListener("click", () => { stopQr(); showView("view-auth"); setTimeout(() => { const e = $("#email"); if (e) e.focus(); }, 50); });
+$("#qr-guest").addEventListener("click", async () => { stopQr(); try { if (!auth.currentUser) await signInAnonymously(auth); } catch (e) {} goNext(); });
+if (window.AKUR_TV) { startQr(); setTimeout(() => { const b = $("#qr-email"); if (b && document.activeElement === document.body) b.focus(); }, 400); }
+
 // ---- Вход
-onAuthStateChanged(auth, (user) => { if (user && !user.isAnonymous) window.location.href = "index.html"; });
+onAuthStateChanged(auth, (user) => { if (user && !user.isAnonymous) goNext(); });
 
 document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
@@ -241,7 +311,7 @@ $("#auth-form").addEventListener("submit", async (e) => {
       const cred = await createUserWithEmailAndPassword(auth, email, password);
       await set(ref(db, `users/${cred.user.uid}`), { email, createdAt: Date.now(), isAdmin: false });
     }
-    window.location.href = "index.html";
+    goNext();
   } catch (err) {
     showMsg($("#auth-msg"), friendlyError(err));
     btn.disabled = false; btn.textContent = mode === "login" ? "Войти" : "Зарегистрироваться";
@@ -254,13 +324,13 @@ $("#google-btn").addEventListener("click", async () => {
     const cred = await signInWithPopup(auth, new GoogleAuthProvider());
     const r = ref(db, `users/${cred.user.uid}`);
     if (!(await get(r)).exists()) await set(r, { email: cred.user.email, createdAt: Date.now(), isAdmin: false });
-    window.location.href = "index.html";
+    goNext();
   } catch (err) { showMsg($("#auth-msg"), friendlyError(err)); btn.disabled = false; }
 });
 
 $("#guest-link").addEventListener("click", async () => {
   try { await signInAnonymously(auth); } catch (e) {}
-  window.location.href = "index.html";
+  goNext();
 });
 $("#forgot-link").addEventListener("click", () => { $("#view-auth").classList.remove("active"); $("#view-reset").classList.add("active"); });
 $("#back-to-auth").addEventListener("click", () => { $("#view-reset").classList.remove("active"); $("#view-auth").classList.add("active"); });

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Вход на телевизоре — AKUR</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+  :root{ --bg:#07120d; --panel:#0f1f17; --line:#1d3328; --text:#f2f2f4; --muted:#8fa399; --accent:#2f9e6b; --accent2:#4cc58a; }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:radial-gradient(1200px 600px at 50% -10%,#10301f,var(--bg)); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;}
+  .card{width:100%; max-width:420px; background:rgba(8,22,16,.85); border:1px solid var(--line); border-radius:18px; padding:30px 26px;}
+  .brand{display:flex; align-items:center; gap:10px; font-weight:800; font-size:22px; margin-bottom:20px;}
+  .brand img{width:34px; height:34px;}
+  h1{font-size:22px; margin-bottom:8px;}
+  p{color:var(--muted); font-size:14.5px; line-height:1.55; margin-bottom:16px;}
+  label{display:block; font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:6px;}
+  input{width:100%; padding:15px 16px; border-radius:12px; border:1.5px solid var(--line); background:#0a1810; color:var(--text); font:inherit; font-size:22px; font-weight:800; letter-spacing:3px; text-align:center; text-transform:uppercase; outline:none;}
+  input:focus{border-color:var(--accent2);}
+  .btn{display:block; width:100%; margin-top:14px; padding:15px; border:none; border-radius:12px; font:inherit; font-size:16px; font-weight:800; cursor:pointer; color:#fff; background:linear-gradient(135deg,var(--accent),var(--accent2)); text-align:center; text-decoration:none;}
+  .btn:disabled{opacity:.55; cursor:default;}
+  .btn.ghost{background:#ffffff12; border:1px solid #ffffff22;}
+  .who{background:#0a1810; border:1px solid var(--line); border-radius:12px; padding:11px 14px; font-size:14px; margin-bottom:16px; word-break:break-all;}
+  .who b{color:var(--accent2);}
+  .msg{margin-top:16px; padding:12px 14px; border-radius:10px; font-size:14px; display:none;}
+  .msg.ok{display:block; background:rgba(47,158,107,.15); color:#7cf0ab; border:1px solid rgba(47,158,107,.4);}
+  .msg.err{display:block; background:rgba(255,90,106,.12); color:#ff9aa5; border:1px solid rgba(255,90,106,.35);}
+  .hide{display:none !important;}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand"><img src="logo.png" alt="">AKUR</div>
+
+  <div id="v-load"><p>Загрузка…</p></div>
+
+  <div id="v-login" class="hide">
+    <h1>Вход на телевизоре</h1>
+    <p>Чтобы подтвердить вход на ТВ, сначала войдите в свой аккаунт на этом устройстве.</p>
+    <a class="btn" id="login-btn" href="login.html">Войти в аккаунт</a>
+  </div>
+
+  <div id="v-code" class="hide">
+    <h1>Подтвердите вход на ТВ</h1>
+    <div class="who">Вы вошли как <b id="who"></b></div>
+    <label for="code">Код с экрана телевизора</label>
+    <input id="code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX" inputmode="text">
+    <button class="btn" id="go" type="button">Войти на телевизоре</button>
+    <div class="msg" id="msg"></div>
+    <a class="btn ghost" href="index.html" id="home" style="display:none">Перейти на сайт</a>
+  </div>
+</div>
+
+<script type="module">
+import { auth, onAuthStateChanged, PROXY_URL } from "./firebase-config.js";
+const $ = s => document.querySelector(s);
+const show = id => ["v-load", "v-login", "v-code"].forEach(x => $("#" + x).classList.toggle("hide", x !== id));
+const norm = v => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const fmt = v => { v = norm(v).slice(0, 10); return v.length > 5 ? v.slice(0, 5) + "-" + v.slice(5) : v; };
+const msg = (t, ok) => { const m = $("#msg"); m.textContent = t; m.className = "msg " + (ok ? "ok" : "err"); };
+
+const qp = new URLSearchParams(location.search);
+$("#code").value = fmt(qp.get("c") || "");
+$("#code").addEventListener("input", e => { e.target.value = fmt(e.target.value); });
+
+onAuthStateChanged(auth, user => {
+  if (!user || user.isAnonymous) {
+    $("#login-btn").href = "login.html?next=" + encodeURIComponent("link.html" + (qp.get("c") ? "?c=" + norm(qp.get("c")) : ""));
+    show("v-login"); return;
+  }
+  $("#who").textContent = user.email || "ваш аккаунт";
+  show("v-code");   // даже если код пришёл из QR, ждём нажатия кнопки — чтобы не войти на чужом ТВ случайно
+});
+
+$("#go").addEventListener("click", async () => {
+  const code = norm($("#code").value);
+  if (code.length !== 10) { msg("Введите код из 10 символов с экрана ТВ", false); return; }
+  if (!PROXY_URL) { msg("Вход по QR не настроен: в firebase-config.js не указан адрес воркера (PROXY_URL).", false); return; }
+  const btn = $("#go"); btn.disabled = true; btn.textContent = "Подтверждаем…";
+  try {
+    const user = auth.currentUser; if (!user) throw new Error("Войдите в аккаунт");
+    const idToken = await user.getIdToken(true);
+    const r = await fetch(PROXY_URL.replace(/\/$/, "") + "/qr/approve", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, idToken }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.message || "Не получилось. Попробуйте ещё раз");
+    msg("Готово! Телевизор входит в аккаунт.", true);
+    btn.classList.add("hide"); $("#home").style.display = "block";
+    return;
+  } catch (e) { msg(e.message || "Ошибка. Проверьте интернет и попробуйте ещё раз", false); }
+  btn.disabled = false; btn.textContent = "Войти на телевизоре";
+});
+</script>
+</body>
+</html>

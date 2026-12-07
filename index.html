@@ -354,6 +354,8 @@ html.kids .nav-item[data-view="genres"], html.kids .nav-item[data-view="kids"]{d
 .pin-key.fn{background:transparent; border-color:transparent; color:#9db3a7;}
 .pin-key.fn:hover, .pin-key.fn:focus{color:#fff; background:rgba(255,255,255,.08);}
 #pin-extra{margin-top:16px;}
+/* ---- режим ТВ ---- */
+html.tv #admin-link{display:none !important;}
 /* ---- поддержка ---- */
 #report-overlay{z-index:650;} #support-overlay{z-index:650;}
 .report-flag{display:inline-flex; align-items:center; gap:8px; margin-top:26px; padding:9px 14px; border-radius:10px; background:none; border:1px dashed var(--line); color:var(--muted); font-weight:700; font-size:13px; cursor:pointer;}
@@ -818,7 +820,7 @@ function ensureArt(id, t){
 }
 
 // ---------- Трейлер без интерфейса YouTube: свой звук и пауза ----------
-const canHover = () => matchMedia("(hover:hover)").matches && !document.documentElement.classList.contains("kbd") && localStorage.getItem("akur_autotrailer") !== "0";
+const canHover = () => !window.AKUR_TV && matchMedia("(hover:hover)").matches && !document.documentElement.classList.contains("kbd") && localStorage.getItem("akur_autotrailer") !== "0";
 const wantSound = () => localStorage.getItem("akur_sound") !== "0" && (!navigator.userActivation || navigator.userActivation.hasBeenActive);
 let ytApiP = null;
 function loadYT(){
@@ -1329,6 +1331,9 @@ function renderSettings(){
       ${sw("set-autotrailer", "Запускать трейлер при наведении", localStorage.getItem("akur_autotrailer") !== "0")}
       ${sw("set-vkui", "Показывать собственный интерфейс VK Видео", localStorage.getItem("akur_vkui") === "1")}
     </div>
+    <div class="set-block"><div class="set-title">${ic("monitor", 18)} Вход на телевизоре</div>
+      <p class="mu">Открыли AKUR на телевизоре? Отсканируйте QR-код с экрана ТВ камерой телефона или введите код вручную — телевизор войдёт в ваш аккаунт.</p>
+      <div class="detail-actions"><a class="btn btn-secondary" href="link.html">Ввести код с ТВ</a></div></div>
     <div class="set-block"><div class="set-title">${ic("chat", 18)} Поддержка${supUnread ? '<i class="set-dot"></i>' : ""}</div>
       <p class="mu">Что-то не работает или есть вопрос? Напишите нам — можно приложить фото.</p>
       <div class="detail-actions"><button class="btn btn-secondary" data-set="support" type="button">Открыть чат</button></div></div>
@@ -2560,6 +2565,8 @@ function menuBack(){
   return goHome();
 }
 window.TVNAV.back = () => { if (!closeTop()) menuBack(); };
+// Для приложения ТВ: «Назад» на пульте. true — сайт сам закрыл окно/вернулся по меню, false — закрывать нечего (приложение выходит).
+window.AKUR_BACK = () => !!(closeTop() || menuBack());
 window.TVNAV.longPress = el => {
   if (el && el.id === "pl-shield") { plFocusControls(); return; }
   const fc = el.closest(".frame-card"); if (fc) { openDetails(fc.dataset.id, false); return; }
