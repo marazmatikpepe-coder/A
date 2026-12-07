@@ -354,6 +354,33 @@ html.kids .nav-item[data-view="genres"], html.kids .nav-item[data-view="kids"]{d
 .pin-key.fn{background:transparent; border-color:transparent; color:#9db3a7;}
 .pin-key.fn:hover, .pin-key.fn:focus{color:#fff; background:rgba(255,255,255,.08);}
 #pin-extra{margin-top:16px;}
+/* ---- поддержка ---- */
+#report-overlay{z-index:650;} #support-overlay{z-index:650;}
+.report-flag{display:inline-flex; align-items:center; gap:8px; margin-top:26px; padding:9px 14px; border-radius:10px; background:none; border:1px dashed var(--line); color:var(--muted); font-weight:700; font-size:13px; cursor:pointer;}
+.report-flag:hover, .report-flag:focus-visible{color:#fff; border-color:var(--accent2); outline:none;}
+.sup-input{width:100%; background:var(--bg2); border:1.5px solid var(--line); border-radius:12px; color:#fff; padding:12px 14px; font:inherit; font-size:14.5px; resize:none; outline:none;}
+.sup-input:focus{border-color:var(--accent2);}
+.sup-modal{max-width:560px; height:min(640px,88vh); display:flex; flex-direction:column; overflow:hidden;}
+.sup-head{display:flex; align-items:center; justify-content:space-between; padding:16px 18px; border-bottom:1px solid var(--line);}
+.sup-head b{display:flex; align-items:center; gap:9px; font-size:16px;}
+.sup-list{flex:1; overflow-y:auto; padding:16px 18px; display:flex; flex-direction:column; gap:10px;}
+.sup-empty{margin:auto; text-align:center; color:var(--muted); font-size:14px; line-height:1.6;}
+.sup-msg{max-width:82%; padding:9px 12px; border-radius:14px; font-size:14.5px; line-height:1.45; word-break:break-word; background:#162b20; align-self:flex-start;}
+.sup-msg.me{align-self:flex-end; background:linear-gradient(135deg,var(--accent),#27895c);}
+.sup-msg.sys{align-self:center; background:rgba(232,183,75,.12); border:1px solid rgba(232,183,75,.3); color:#f1d9a0; font-size:13.5px;}
+.sup-who{font-size:11.5px; font-weight:800; color:var(--accent2); margin-bottom:2px;}
+.sup-text{white-space:pre-wrap;}
+.sup-time{font-size:11px; opacity:.6; margin-top:3px; text-align:right;}
+.sup-img{display:block; max-width:100%; max-height:260px; border-radius:10px; margin-bottom:5px; background:#0b1a12;}
+.sup-bar{display:flex; align-items:flex-end; gap:8px; padding:12px 14px; border-top:1px solid var(--line);}
+.sup-bar .sup-input{max-height:120px;}
+.sup-btn{flex:none; width:44px; height:44px; border-radius:12px; border:1px solid var(--line); background:var(--bg2); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer;}
+.sup-btn:hover,.sup-btn:focus-visible{border-color:var(--accent2); outline:none;}
+.sup-go{background:linear-gradient(135deg,var(--accent),var(--accent2)); border:none;}
+.sup-btn:disabled{opacity:.5; cursor:default;}
+.sup-preview{display:flex; align-items:center; gap:10px; padding:8px 14px 0;}
+.sup-preview img{height:64px; border-radius:8px;}
+.set-dot{display:inline-block; width:9px; height:9px; border-radius:50%; background:#ff5a6a; margin-left:8px; vertical-align:middle;}
 #settings-overlay{z-index:630;}
 .set-block{padding:16px 0; border-top:1px solid var(--line);}
 .set-block:first-of-type{border-top:none;}
@@ -706,14 +733,18 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
 </div></div>
 <div class="overlay" id="settings-overlay"><div class="detail-modal" id="settings-modal"></div></div>
 <div class="overlay" id="devices-overlay"><div class="detail-modal" id="devices-modal"></div></div>
+<div class="overlay" id="report-overlay"><div class="detail-modal" id="report-modal" style="max-width:520px"></div></div>
+<div class="overlay" id="support-overlay"><div class="detail-modal sup-modal" id="support-modal"></div></div>
 <script src="search.js"></script>
 <script src="ui.js"></script>
 <script src="tvnav.js"></script>
 <script type="module">
 import {
   auth, db, ref, get, set, update, remove, onAuthStateChanged, signOut,
-  GENRES, toEmbedUrl, formatTime, TMDB_KEY, PROXY_URL, runTransaction, increment
+  GENRES, toEmbedUrl, formatTime, TMDB_KEY, PROXY_URL, runTransaction, increment,
+  push, onValue, IMGBB_KEY, UPLOAD_URL
 } from "./firebase-config.js";
+import * as SUP from "./support.js";
 
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
@@ -1298,14 +1329,19 @@ function renderSettings(){
       ${sw("set-autotrailer", "Запускать трейлер при наведении", localStorage.getItem("akur_autotrailer") !== "0")}
       ${sw("set-vkui", "Показывать собственный интерфейс VK Видео", localStorage.getItem("akur_vkui") === "1")}
     </div>
+    <div class="set-block"><div class="set-title">${ic("chat", 18)} Поддержка${supUnread ? '<i class="set-dot"></i>' : ""}</div>
+      <p class="mu">Что-то не работает или есть вопрос? Напишите нам — можно приложить фото.</p>
+      <div class="detail-actions"><button class="btn btn-secondary" data-set="support" type="button">Открыть чат</button></div></div>
     <div class="set-block"><div class="set-title">${ic("info", 18)} О нас</div>
       <div class="about"><img src="logo.png" alt=""><div><b>AKUR</b><p class="mu">Онлайн-кинотеатр: фильмы и сериалы в хорошем качестве, продолжение с того же места и профили для всей семьи.</p></div></div>
       <div class="about-stats">${(() => { const c = catalogCounts(); return `<div><b>${c.movies}</b><span>фильмов</span></div><div><b>${c.series}</b><span>сериалов</span></div><div><b>${c.episodes}</b><span>серий</span></div>`; })()}</div>
     </div></div>`;
 }
+let supUnread = false;
 function openSettings(){ renderSettings(); $("#settings-overlay").classList.add("show"); }
 $("#settings-modal").addEventListener("click", async e => {
   if (e.target.closest("#set-close")) { $("#settings-overlay").classList.remove("show"); return; }
+  if (e.target.closest("[data-set=\"support\"]")) { $("#settings-overlay").classList.remove("show"); SUP.openChat(); return; }
   const dv = e.target.closest("[data-set=\"devices\"]");
   if (dv) { $("#settings-overlay").classList.remove("show"); const list = (await get(ref(db, `users/${currentUser.uid}/devices`))).val() || {}; devicesDialog(list, false); return; }
   const b = e.target.closest("[data-pin]"); if (!b) return;
@@ -1340,6 +1376,7 @@ onAuthStateChanged(auth, async (user) => {
   currentUser = user;
   isAnon = user.isAnonymous;
   try { localStorage.setItem("akur_in", "1"); } catch (e) {}
+  if (!isAnon) { try { SUP.watchUnread(v => { supUnread = v; if ($("#settings-overlay").classList.contains("show")) renderSettings(); }); } catch (e) {} }
   const dataP = loadData();   // каталог грузится параллельно с данными пользователя
   if (!isAnon) {
     const uid = user.uid;
@@ -1817,6 +1854,7 @@ function openDetails(id, autoplay){
         ${isAdmin && t.type === "movie" ? `<button class="btn btn-secondary" id="detail-edit">${ic("edit",16)} Изменить</button>` : ""}
       </div>
       <div id="series-nav"></div>
+      <button class="report-flag focusable" id="detail-report" type="button">${ic("flag",15)} Сообщить о проблеме</button>
     </div>`;
   $("#detail-modal").innerHTML = body;
   $("#detail-overlay").classList.add("show");
@@ -1830,6 +1868,7 @@ function openDetails(id, autoplay){
   loadTmdbExtras(id, t);
   $("#detail-bookmark").onclick = () => toggleWatchlist(id);
   $("#detail-rate").onclick = () => promptRating(id);
+  $("#detail-report").onclick = () => SUP.openReport(id, t.title);
   if (isAdmin && t.type === "movie") {
     const editBtn = $("#detail-edit");
     if (editBtn) editBtn.onclick = () => { window.location.href = `admin.html?edit=movie-${id}`; };
@@ -2488,10 +2527,11 @@ function showToast(msg){
   const t = $("#toast"); t.textContent = msg; t.classList.add("show");
   setTimeout(() => t.classList.remove("show"), 2200);
 }
+SUP.initSupport({ db, ref, get, set, update, push, onValue, ic, toast: m => showToast(m), requireAuth: () => requireAuth(), user: () => currentUser, imgbbKey: IMGBB_KEY, uploadUrl: UPLOAD_URL });
 function esc(s){ return (s||"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
 // ================= ПУЛЬТ: слои, «Назад», долгое нажатие OK =================
-const LAYERS = ["#pin-overlay","#settings-overlay","#profile-menu","#ctx-menu","#pedit-overlay","#devices-overlay","#profiles-overlay","#player-overlay","#person-overlay","#gate-overlay","#rate-overlay","#detail-overlay"];
+const LAYERS = ["#pin-overlay","#report-overlay","#support-overlay","#settings-overlay","#profile-menu","#ctx-menu","#pedit-overlay","#devices-overlay","#profiles-overlay","#player-overlay","#person-overlay","#gate-overlay","#rate-overlay","#detail-overlay"];
 const layerOpen = sel => $(sel).classList.contains("show");
 function closeTop(){
   for (const sel of LAYERS) if (layerOpen(sel)) {
@@ -2500,6 +2540,7 @@ function closeTop(){
     else if (sel === "#rate-overlay") $("#rate-skip").click();
     else if (sel === "#detail-overlay") closeDetails();
     else if (sel === "#pin-overlay") pinFinish(null);
+    else if (sel === "#support-overlay") SUP.closeChat();
     else if (sel === "#devices-overlay") { if (!$(sel).dataset.lock) closeDevices(); }
     else if (sel === "#profiles-overlay") { if (!$(sel).dataset.lock) $(sel).classList.remove("show"); }
     else $(sel).classList.remove("show");

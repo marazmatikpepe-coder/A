@@ -93,3 +93,9 @@ export const TMDB_KEY = "98cbd519b7ff20634b5c93328d5e77f3";
 // "" — напрямую, а при проблемах картинки сами пойдут через публичный wsrv.nl.
 // Свой прокси: развернуть tmdb-proxy-worker.js и вписать адрес, например "https://tmdb.myname.workers.dev"
 export const PROXY_URL = "";
+
+// ===== Загрузка фото в чате поддержки (ImgBB) =====
+// UPLOAD_URL — необязательно: адрес proxy-upload.php на вашем хостинге (если ImgBB напрямую недоступен).
+// Пусто — браузер грузит в ImgBB напрямую по ключу ниже.
+export const IMGBB_KEY = "d8a9dad272290e9bd78173da55a97d77";
+export const UPLOAD_URL = "";

@@ -24,3 +24,5 @@ export const toEmbedUrl = (u,t)=> { if(/\.(mp4|webm|m3u8)/i.test(u)) return u; r
 export const PROXY_URL="";
 export class GoogleAuthProvider {}
 export const signInWithPopup = async()=>({user:{uid:"g1",email:"g@mail.ru"}});
+
+export const IMGBB_KEY="x", UPLOAD_URL="";

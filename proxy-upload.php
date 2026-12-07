@@ -18,6 +18,46 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $input = json_decode(file_get_contents('php://input'), true);
 $imageUrl = $input['imageUrl'] ?? '';
+$imageBase64 = $input['imageBase64'] ?? '';
+
+// Фото из чата поддержки приходит уже готовым (base64) — отдаём его в ImgBB без скачивания
+if (!empty($imageBase64) && empty($imageUrl)) {
+    if (strlen($imageBase64) > 14000000) {
+        http_response_code(413);
+        echo json_encode(['error' => 'Файл слишком большой']);
+        exit();
+    }
+    $raw = base64_decode($imageBase64, true);
+    if ($raw === false || $raw === '') {
+        http_response_code(400);
+        echo json_encode(['error' => 'Некорректные данные изображения']);
+        exit();
+    }
+    $f = new finfo(FILEINFO_MIME_TYPE);
+    if (strpos($f->buffer($raw), 'image/') !== 0) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Это не изображение']);
+        exit();
+    }
+    $ch = curl_init();
+    curl_setopt($ch, CURLOPT_URL, 'https://api.imgbb.com/1/upload');
+    curl_setopt($ch, CURLOPT_POST, true);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, ['key' => 'd8a9dad272290e9bd78173da55a97d77', 'image' => $imageBase64]);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+    $resp = curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $err = curl_error($ch);
+    curl_close($ch);
+    $d = json_decode($resp, true);
+    if ($resp === false || !isset($d['data']['url'])) {
+        http_response_code($code ?: 500);
+        echo json_encode(['error' => 'Ошибка ImgBB: ' . ($d['error']['message'] ?? $err ?: "HTTP $code")]);
+        exit();
+    }
+    echo json_encode(['success' => true, 'url' => $d['data']['url']]);
+    exit();
+}
 
 if (empty($imageUrl)) {
     http_response_code(400);

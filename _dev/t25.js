@@ -1,0 +1,44 @@
+const h=require('./harness');
+const MOCK=`window.VK={VideoPlayer:function(f){return {on(){},play(){},pause(){},seek(){},setVolume(){},mute(){},unmute(){}}}};`;
+(async()=>{
+  const ok=(n,c,x='')=>console.log(c?'ok  ':'FAIL',n,x);
+  const {b,page}=await h.launch({viewport:{width:1280,height:720},tmdb:true});
+  await page.addInitScript(MOCK);
+  await page.goto('http://app.local/index.html'); await page.waitForTimeout(1800);
+  await page.locator('.card').first().click(); await page.waitForTimeout(500);
+  const id=await page.evaluate(()=>document.querySelector('#detail-modal').dataset.id);
+  ok('flag button at the bottom of movie info', await page.locator('#detail-report').count()===1);
+  await page.locator('#detail-report').click(); await page.waitForTimeout(200);
+  ok('report dialog opens', await page.locator('#report-overlay.show').count()===1);
+  await page.locator('#rp-send').click(); await page.waitForTimeout(200);
+  ok('empty report is not sent', (await page.evaluate(()=>Object.keys((window.__MEM.support||{}).messages||{}).length))===0);
+  await page.locator('#rp-text').fill('Не грузится видео');
+  await page.locator('#rp-send').click(); await page.waitForTimeout(400);
+  const m=await page.evaluate(()=>JSON.stringify(window.__MEM.support));
+  console.log(m);
+  ok('report stored with thread + unreadAdmin', /Не грузится видео/.test(m) && /"unreadAdmin":true/.test(m) && new RegExp('"titleId":"'+id+'"').test(m));
+  ok('report dialog closed', await page.locator('#report-overlay.show').count()===0);
+  await page.keyboard.press('Escape'); await page.locator('#detail-close').click().catch(()=>{}); await page.waitForTimeout(200);
+  // settings -> chat
+  await page.locator('#profile-btn').click(); await page.locator('#profile-menu [data-act="settings"]').click(); await page.waitForTimeout(300);
+  ok('settings has Support block', (await page.locator('#settings-modal').innerText()).includes('Поддержка'));
+  await page.locator('[data-set="support"]').click(); await page.waitForTimeout(400);
+  ok('chat opens, settings closes', await page.locator('#support-overlay.show').count()===1 && await page.locator('#settings-overlay.show').count()===0);
+  const list=await page.locator('#sup-list').innerText();
+  ok('chat shows the earlier report as my message', list.includes('Не грузится видео'), list.slice(0,80));
+  await page.locator('#sup-text').fill('Привет, это тест'); await page.locator('#sup-send').click(); await page.waitForTimeout(400);
+  const th=await page.evaluate(()=>JSON.stringify(window.__MEM.support.threads.u1));
+  ok('chat message sent, thread updated', /Привет, это тест/.test(th) && /"lastFrom":"user"/.test(th), th);
+  ok('input cleared after send', (await page.locator('#sup-text').inputValue())==='');
+  // attach photo (mock ImgBB)
+  await page.route('https://api.imgbb.com/**', r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({data:{url:'https://i.ibb.co/test/pic.jpg'}})}));
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64');
+  await page.locator('#sup-file').setInputFiles({name:'a.png',mimeType:'image/png',buffer:png}); await page.waitForTimeout(800);
+  ok('photo preview shown after upload', await page.locator('#sup-preview img').count()===1);
+  await page.locator('#sup-send').click(); await page.waitForTimeout(400);
+  const all=await page.evaluate(()=>JSON.stringify(window.__MEM.support.messages.u1));
+  ok('photo message stored with img url', /https:\/\/i\.ibb\.co\/test\/pic\.jpg/.test(all));
+  await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  ok('Escape closes chat', await page.locator('#support-overlay.show').count()===0);
+  await b.close();
+})();

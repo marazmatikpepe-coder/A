@@ -114,7 +114,11 @@
       <div class="tab-btn" data-tab="series"> Сериалы</div>
       <div class="tab-btn" data-tab="seasons"> Сезоны и серии</div>
       <div class="tab-btn" data-tab="import"> Импорт TMDB</div>
+      <div class="tab-btn" data-tab="messages" id="tabbtn-messages"> Сообщения</div>
     </div>
+
+    <!-- СООБЩЕНИЯ (поддержка) -->
+    <div class="tab-content" id="tab-messages"></div>
 
     <!-- СТУДИИ -->
     <div class="tab-content active" id="tab-studios">
@@ -361,8 +365,9 @@ VK Video: https://vk.com/video-12345_67890
 <script type="module">
 import {
   auth, db, ref, get, set, push, update, remove, onAuthStateChanged,
-  GENRES, formatTime, timeToSeconds, PROXY_URL
+  GENRES, formatTime, timeToSeconds, PROXY_URL, onValue, IMGBB_KEY, UPLOAD_URL
 } from "./firebase-config.js";
+import { initAdminMessages } from "./admin-messages.js";
 
 const $ = s => document.querySelector(s);
 let studios = {}, actors = {}, movies = {}, series = {}, seasons = {}, episodes = {};
@@ -377,6 +382,10 @@ onAuthStateChanged(auth, async (user) => {
   if (snap.val() === true) {
     $("#app").style.display = "block";
     initGenrePickers();
+    try {
+      initAdminMessages({ db, ref, get, set, update, remove, push, onValue, host: $("#tab-messages"), tabBtn: $("#tabbtn-messages"),
+        titles: () => Object.assign({}, movies, series), imgbbKey: IMGBB_KEY, uploadUrl: UPLOAD_URL });
+    } catch (e) { console.error("messages", e); }
     await loadAll();
   } else {
     showLocked();
