@@ -83,6 +83,11 @@
   .locked p{color:var(--muted); max-width:380px;}
   .episodes-box{margin-top:16px; padding-top:16px; border-top:1px dashed var(--line);}
   .episodes-box h3{font-size:13px; margin-bottom:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em;}
+.stats-strip{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:12px; margin:0 0 22px;}
+.stats-strip .st{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 16px; animation:stIn .5s both;}
+.stats-strip .st b{display:block; font-size:26px; font-weight:800; color:var(--accent2);} .stats-strip .st span{color:var(--muted); font-size:12.5px;}
+.stats-strip .st.warn b{color:#e8b74b;}
+@keyframes stIn{from{opacity:0; transform:translateY(10px);}}
 </style>
 <link rel="icon" type="image/png" href="favicon.png">
 </head>
@@ -101,6 +106,7 @@
   </div>
 
   <div class="wrap">
+    <div class="stats-strip" id="admin-stats"></div>
     <div class="tabs">
       <div class="tab-btn active" data-tab="studios"> Студии</div>
       <div class="tab-btn" data-tab="actors"> Актёры</div>
@@ -419,6 +425,36 @@ async function loadAll(){
   renderSeriesSelects();
   renderSeasonsList();
   renderSeasonSelect();
+  renderAdminStats();
+  if (!window.__agesRan) { window.__agesRan = true; autoFillAges(); }
+}
+// счётчики каталога
+function renderAdminStats(extra){
+  const all = Object.values({ ...movies, ...series });
+  const noAge = all.filter(t => t.age == null).length;
+  const cells = [[Object.keys(movies).length, "фильмов"], [Object.keys(series).length, "сериалов"], [Object.keys(seasons).length, "сезонов"], [Object.keys(episodes).length, "серий"], [Object.keys(studios).length, "студий"], [Object.keys(actors).length, "актёров"]];
+  $("#admin-stats").innerHTML = cells.map(c => `<div class="st"><b>${c[0]}</b><span>${c[1]}</span></div>`).join("") +
+    (noAge ? `<div class="st warn"><b>${noAge}</b><span>без возрастного рейтинга${extra ? " · " + extra : ""}</span></div>` : "");
+}
+// возрастной рейтинг (18+ закрывается пин-кодом) подставляется автоматически из TMDB
+async function autoFillAges(){
+  const tried = JSON.parse(localStorage.getItem("akur_agetry") || "{}");
+  const todo = Object.entries({ ...movies, ...series }).filter(([id, t]) => t.age == null && !(tried[id] && Date.now() - tried[id] < 7 * 864e5));
+  let done = 0;
+  for (const [id, t] of todo) {
+    try {
+      const type = t.tmdbType || (t.type === "series" ? "tv" : "movie");
+      let tid = t.tmdbId; const upd = {};
+      if (!tid) { const m = await findTmdbMatch(type, t); if (m) { tid = m.id; upd.tmdbId = tid; upd.tmdbType = type; } }
+      const age = tid ? await pickAge(type, tid) : null;
+      if (age != null) { upd.age = age; t.age = age; }
+      if (Object.keys(upd).length) await update(ref(db, `titles/${id}`), upd);
+    } catch (e) {}
+    tried[id] = Date.now(); localStorage.setItem("akur_agetry", JSON.stringify(tried));
+    renderAdminStats(`проверено ${++done} из ${todo.length}`);
+    await new Promise(r => setTimeout(r, 160));
+  }
+  renderAdminStats();
 }
 
 function initGenrePickers(){
@@ -995,7 +1031,7 @@ const TMDB_GENRE_MAP = {
 
 function isLatinName(s){ return /^[\x00-\x7F\s.'\-]+$/.test(s || ""); }
 
-async function tmdbFetch(path, params){
+async function tmdbFetch(path, params = {}){
   const url = new URL(PROXY_URL ? `${PROXY_URL}/3${path}` : `https://api.themoviedb.org/3${path}`);
   url.searchParams.set("api_key", TMDB_KEY);
   // По умолчанию используем русский язык для всех запросов

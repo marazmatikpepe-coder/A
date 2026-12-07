@@ -2,7 +2,7 @@
 (function () {
   var H = window.TVNAV = window.TVNAV || {};
   var SEL = '.focusable,button,a[href],input:not([type=hidden]),select,textarea,[tabindex]:not([tabindex="-1"])';
-  var AUTO = '.card,.nav-item,.genre-chip,.season-chip,.episode-row,.star,.ctx-item,.rate-skip,.hero-dot,.hero-nav-arrow,.cast-card,.pf,#user-chip,.tab,a.back,.focusable';
+  var AUTO = '.card,.nav-item,.genre-chip,.season-chip,.episode-row,.star,.ctx-item,.rate-skip,.cast-card,.pf,#user-chip,.tab,a.back,.focusable';
   var root = document.documentElement, lastKey = 0, mx = 0, my = 0, pending = null;
 
   function setKbd(on){ root.classList.toggle('kbd', on); }
@@ -92,7 +92,7 @@
         var overlap = vertical ? gap(a.left, a.right, r.left, r.right) === 0 : gap(a.top, a.bottom, r.top, r.bottom) === 0;
         if (sameRowOnly && !overlap) return;
         if (regionOnly && reg(el) === curReg) return;
-        if (vertical && !overlap && reg(el) !== curReg) return;
+        if (vertical && !overlap && reg(el) !== curReg && !(dir === 'up' && reg(el) === 'side') && !(dir === 'down' && curReg === 'side')) return;
         var score = p + perp;
         if (score < bs) { bs = score; best = el; }
       });
@@ -105,6 +105,7 @@
         var sibs = list.filter(function (el) { return el.parentElement === row; }), i = sibs.indexOf(cur);
         if (i >= 0 && sibs.length > 1) {
           var nxt = dir === 'right' ? sibs[i + 1] : sibs[i - 1];
+          if (!nxt && dir === 'right' && H.more && H.more(row)) { sibs = cands(scope).filter(function (el) { return el.parentElement === row; }); nxt = sibs[i + 1]; }
           if (!nxt) nxt = dir === 'right' ? sibs[0] : sibs[sibs.length - 1];
           focusEl(nxt, dir); return;
         }
@@ -113,6 +114,7 @@
     var best = scan(!vertical);
     if (!best && !vertical) best = scan(false, true);   // в другую область (меню ↔ контент) можно перейти и по диагонали
     if (!best && vertical) best = scan(false);
+    if (!best && dir === 'down' && H.moreRows && H.moreRows()) { setTimeout(function () { move('down'); }, 90); return; }
     if (best) focusEl(best, dir);
     else if (vertical) { var box = scrollable(cur, 'y'); (box || window).scrollBy({ top: dir === 'down' ? 240 : -240, behavior: 'smooth' }); }
   }

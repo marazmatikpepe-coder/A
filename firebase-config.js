@@ -6,7 +6,7 @@ import {
   signOut, signInAnonymously, GoogleAuthProvider, signInWithPopup
 } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-auth.js";
 import {
-  getDatabase, ref, get, set, push, update, remove, onValue
+  getDatabase, ref, get, set, push, update, remove, onValue, runTransaction, increment
 } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-database.js";
 
 // Новый Firebase-проект пользователя (akur-3bd63)
@@ -28,7 +28,7 @@ export const db = getDatabase(app);
 export {
   onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   sendPasswordResetEmail, signOut, signInAnonymously, GoogleAuthProvider, signInWithPopup,
-  ref, get, set, push, update, remove, onValue
+  ref, get, set, push, update, remove, onValue, runTransaction, increment
 };
 
 // ===== Список жанров, единый для всего приложения =====

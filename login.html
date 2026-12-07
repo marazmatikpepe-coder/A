@@ -122,7 +122,7 @@
 
   <section class="panel-bg" id="top10">
     <div class="block">
-      <h2>Топ-10 сейчас</h2>
+      <h2>Топ-10 в AKUR</h2>
       <div class="top-row" id="top-row"></div>
     </div>
   </section>
@@ -181,18 +181,18 @@ $("#wall").innerHTML = WALL.map(f => `<div class="poster"><img loading="eager" d
 
 // ---- Топ-10: реальная подборка популярного с TMDB, а если TMDB недоступен — просто красивые постеры
 async function renderTop(){
-  const row = $("#top-row");
+  const sec = $("#top10"), row = $("#top-row");
   let items = [];
   try {
-    const base = PROXY_URL ? PROXY_URL + "/3" : "https://api.themoviedb.org/3";
-    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 7000);
-    const r = await fetch(`${base}/trending/movie/week?api_key=${TMDB_KEY}&language=ru-RU`, { signal: ctl.signal });
-    clearTimeout(to);
-    items = ((await r.json()).results || []).filter(x => x.poster_path).slice(0, 10).map(x => ({ p: x.poster_path, t: x.title, y: (x.release_date || "").slice(0, 4) }));
+    const snap = await get(ref(db, "public/top10"));
+    items = (snap.val() || []).filter(x => x && x.poster).slice(0, 10);
+    const cs = (await get(ref(db, "public/counts"))).val();
+    if (cs && (cs.movies || cs.series)) $(".tagline").textContent += ` В каталоге уже ${cs.movies} фильмов и ${cs.series} сериалов.`;
   } catch (e) {}
-  if (items.length < 10) items = WALL.slice(0, 10).map(f => ({ p: "/" + f, t: "", y: "" }));
-  row.innerHTML = items.map((x, i) => `<div class="top-item"><span class="num">${i + 1}</span><div class="pc"><img loading="lazy" src="${img(x.p, "w342")}" alt="${x.t}">${x.t ? `<div class="nm">${x.t}</div><div class="yr">${x.y}</div>` : ""}</div></div>`).join("");
+  if (!items.length) { sec.style.display = "none"; return; }
+  row.innerHTML = items.map((x, i) => `<div class="top-item"><span class="num">${i + 1}</span><div class="pc"><img loading="lazy" src="${tmdbSized(x.poster, "w342")}" alt="${x.title}"><div class="nm">${x.title}</div><div class="yr">${x.year}${x.rating ? " · " + x.rating : ""}</div></div></div>`).join("");
 }
+const tmdbSized = (u, size) => { const m = String(u).match(/^https:\/\/image\.tmdb\.org\/t\/p\/(?:w\d+|original)(\/.+)$/); return m ? img(m[1], size) : u; };
 renderTop();
 $("#hint-ic").dataset.ic = "down";
 

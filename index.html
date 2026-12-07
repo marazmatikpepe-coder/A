@@ -475,6 +475,42 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
 }
 @media (max-height:700px){ .pin-key{height:64px;} .pin-keys{grid-template-columns:repeat(3,64px); gap:10px;} .pin-card{padding:20px 18px 16px;} .pin-lock{width:52px; height:52px; margin-bottom:8px;} .pin-card p{min-height:0;} .pin-dots{margin:10px 0 14px;} }
 
+.about{display:flex; gap:14px; align-items:center; margin:6px 0 12px;} .about img{width:52px; height:52px; object-fit:contain;} .about p{font-size:13.5px; margin-top:2px;}
+.about-stats{display:flex; gap:12px;} .about-stats div{flex:1; background:#0a1810; border:1px solid var(--line); border-radius:14px; padding:12px; text-align:center;}
+.about-stats b{display:block; font-size:24px; color:var(--accent2);} .about-stats span{color:var(--muted); font-size:12.5px;}
+.rate-btn-on{color:var(--accent2);}
+
+/* ---------- ВЕРХНЕЕ МЕНЮ НА ПК И ТВ ---------- */
+@media (min-width:901px){
+  :root{--sidebar-w:0px; --topnav-h:68px;}
+  .sidebar{top:0; left:0; right:0; bottom:auto; width:auto; height:var(--topnav-h); flex-direction:row; align-items:center; padding:0 190px 0 34px; gap:38px; border:none;
+    background:linear-gradient(180deg,rgba(4,12,8,.94) 0%,rgba(4,12,8,.6) 65%,rgba(4,12,8,0) 100%); transition:background .35s, box-shadow .35s;}
+  .sidebar.solid{background:rgba(6,16,11,.95); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 10px 34px rgba(0,0,0,.45);}
+  .logo{padding:0;}
+  .nav{flex-direction:row; gap:6px; position:relative;}
+  .nav-item{position:relative; z-index:1; padding:10px 20px; border-radius:999px; background:none !important; border-color:transparent !important; color:#b7c9bf;}
+  .nav-item:hover{color:#fff; transform:translateY(-1px);}
+  .nav-item.active{color:#fff;}
+  .nav-pill{position:absolute; top:0; bottom:0; left:0; width:0; border-radius:999px; background:linear-gradient(135deg,rgba(47,158,107,.42),rgba(76,197,138,.18)); border:1px solid rgba(76,197,138,.55); box-shadow:0 0 24px rgba(76,197,138,.28); transition:left .38s cubic-bezier(.3,.9,.3,1.08), width .38s cubic-bezier(.3,.9,.3,1.08); pointer-events:none; z-index:0;}
+  .nav-spacer{flex:1;}
+  .nav-bottom{flex-direction:row; border:none; padding:0; align-items:center; gap:8px;}
+  .user-chip{display:none;}
+  #admin-link{padding:9px 16px;}
+  .main{margin-left:0;}
+  .hero{height:74vh; max-height:760px; border-radius:0 0 26px 26px;}
+  .kids-banner{margin-top:90px;}
+  #view-search .section, #view-genres .section, #view-kids .section{padding-top:98px !important;}
+  .profile-btn{top:14px; right:30px;}
+  #hero-vctl{top:84px;}
+}
+/* ---------- РЯДЫ ---------- */
+.shelf.numbered .card{margin-left:56px; overflow:visible;}
+.shelf.numbered .card:first-child{margin-left:60px;}
+.shelf.numbered .card:before{content:attr(data-rank); position:absolute; left:-56px; bottom:44px; font:800 104px/.8 'Manrope',sans-serif; color:transparent; -webkit-text-stroke:3px var(--accent); text-shadow:0 8px 24px rgba(0,0,0,.45); pointer-events:none; z-index:0;}
+.shelf.numbered .card .poster{position:relative; z-index:1;}
+.row-sec{animation:rowIn .5s both cubic-bezier(.2,.8,.3,1);}
+@keyframes rowIn{from{opacity:0; transform:translateY(24px);}}
+
 /* ---------- RESPONSIVE ---------- */
 @media (max-width:900px){
   :root{--sidebar-w:0px;}
@@ -512,6 +548,7 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
   <div class="sidebar" data-tv-region="side">
     <div class="logo"><img src="logo.png" alt="">AKUR</div>
     <div class="nav">
+      <span class="nav-pill" id="nav-pill"></span>
       <div class="nav-item active focusable" data-view="home" tabindex="0"><span class="ic" data-ic="home"></span><span>Главная</span></div>
       <div class="nav-item focusable" data-view="search" tabindex="0"><span class="ic" data-ic="search"></span><span>Поиск</span></div>
       <div class="nav-item focusable" data-view="genres" tabindex="0"><span class="ic" data-ic="grid"></span><span>Жанры</span></div>
@@ -538,10 +575,8 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
       <div class="kids-banner" id="kids-banner" style="display:none;"></div>
       <div class="hero" id="hero"></div>
       <div class="section" id="sec-history" style="display:none;"><div class="section-title"><span>История просмотра</span><button class="link-btn focusable" id="history-clear" type="button">Очистить</button></div><div class="shelf" id="shelf-history"></div></div>
-      <div class="section"><div class="section-title">На основе ваших интересов</div><div class="shelf" id="shelf-recs"></div></div>
-      <div class="section"><div class="section-title">Популярное</div><div class="shelf" id="shelf-popular"></div></div>
-      <div class="section"><div class="section-title">Новинки</div><div class="shelf" id="shelf-new"></div></div>
-      <div class="section"><div class="section-title">Хочу посмотреть</div><div class="shelf" id="shelf-watchlist"></div></div>
+      <div id="rows"></div>
+      <div id="rows-sentinel" style="height:2px;"></div>
     </div>
 
     <!-- SEARCH -->
@@ -671,12 +706,13 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
 </div></div>
 <div class="overlay" id="settings-overlay"><div class="detail-modal" id="settings-modal"></div></div>
 <div class="overlay" id="devices-overlay"><div class="detail-modal" id="devices-modal"></div></div>
+<script src="search.js"></script>
 <script src="ui.js"></script>
 <script src="tvnav.js"></script>
 <script type="module">
 import {
   auth, db, ref, get, set, update, remove, onAuthStateChanged, signOut,
-  GENRES, toEmbedUrl, formatTime, TMDB_KEY, PROXY_URL
+  GENRES, toEmbedUrl, formatTime, TMDB_KEY, PROXY_URL, runTransaction, increment
 } from "./firebase-config.js";
 
 const $ = s => document.querySelector(s);
@@ -925,6 +961,8 @@ function probeTmdb(){
   im.src = tmdbImg(first.poster, "w92") + (first.poster.includes("?") ? "&" : "?") + "p=" + Date.now();
 }
 let restLoaded = false, restP = Promise.resolve();
+let ratingAgg = {}, viewsAgg = {};
+const viewedNow = {};
 const CACHE_KEY = "akur_cache_v2";
 function loadCache(){ try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch (e) { return null; } }
 function saveCache(){
@@ -1252,15 +1290,24 @@ function renderSettings(){
         ${pinCfg && on ? `<button class="btn btn-secondary" data-pin="change">Изменить код</button><button class="btn btn-secondary" data-pin="off">Отключить</button>` : ""}
         ${pinCfg && !on ? `<button class="btn btn-primary" data-pin="on">Включить</button>` : ""}
       </div></div>
+    <div class="set-block"><div class="set-title">${ic("monitor", 18)} Устройства</div>
+      <p class="mu">Один аккаунт можно использовать на ${MAX_DEVICES} устройствах. Здесь можно посмотреть, где вы вошли, и выйти на лишних.</p>
+      <div class="detail-actions"><button class="btn btn-secondary" data-set="devices" type="button">Показать устройства</button></div></div>
     <div class="set-block"><div class="set-title">${ic("film", 18)} Трейлеры и плеер</div>
       ${sw("set-sound", "Звук в трейлерах", localStorage.getItem("akur_sound") !== "0")}
       ${sw("set-autotrailer", "Запускать трейлер при наведении", localStorage.getItem("akur_autotrailer") !== "0")}
       ${sw("set-vkui", "Показывать собственный интерфейс VK Видео", localStorage.getItem("akur_vkui") === "1")}
+    </div>
+    <div class="set-block"><div class="set-title">${ic("info", 18)} О нас</div>
+      <div class="about"><img src="logo.png" alt=""><div><b>AKUR</b><p class="mu">Онлайн-кинотеатр: фильмы и сериалы в хорошем качестве, продолжение с того же места и профили для всей семьи.</p></div></div>
+      <div class="about-stats">${(() => { const c = catalogCounts(); return `<div><b>${c.movies}</b><span>фильмов</span></div><div><b>${c.series}</b><span>сериалов</span></div><div><b>${c.episodes}</b><span>серий</span></div>`; })()}</div>
     </div></div>`;
 }
 function openSettings(){ renderSettings(); $("#settings-overlay").classList.add("show"); }
 $("#settings-modal").addEventListener("click", async e => {
   if (e.target.closest("#set-close")) { $("#settings-overlay").classList.remove("show"); return; }
+  const dv = e.target.closest("[data-set=\"devices\"]");
+  if (dv) { $("#settings-overlay").classList.remove("show"); const list = (await get(ref(db, `users/${currentUser.uid}/devices`))).val() || {}; devicesDialog(list, false); return; }
   const b = e.target.closest("[data-pin]"); if (!b) return;
   const a = b.dataset.pin;
   if (a === "create") { await createPinFlow(); }
@@ -1273,6 +1320,19 @@ $("#settings-modal").addEventListener("change", e => {
   const m = { "set-sound": ["akur_sound", v => v ? "1" : "0"], "set-autotrailer": ["akur_autotrailer", v => v ? "1" : "0"], "set-vkui": ["akur_vkui", v => v ? "1" : "0"] }[e.target.id];
   if (m) { try { localStorage.setItem(m[0], m[1](e.target.checked)); } catch (x) {} }
 });
+
+
+// публичная витрина для страницы входа: топ-10 именно нашего сервиса и счётчики каталога
+function catalogCounts(){
+  const all = Object.values(titles);
+  return { movies: all.filter(t => t.type === "movie").length, series: all.filter(t => t.type === "series").length, seasons: Object.keys(seasons).length, episodes: Object.keys(episodes).length };
+}
+async function publishPublic(){
+  if (!isAdmin || isAnon || !Object.keys(titles).length) return;
+  try { const last = +localStorage.getItem("akur_pub") || 0; if (Date.now() - last < 6 * 3600 * 1000) return; localStorage.setItem("akur_pub", String(Date.now())); } catch (e) {}
+  const top = top10Entries(true).map(([id, t]) => ({ id, title: t.title, year: t.year || "", poster: t.poster || "", rating: +getRating(t).toFixed(1) }));
+  try { await set(ref(db, "public/top10"), top); await set(ref(db, "public/counts"), { ...catalogCounts(), updated: Date.now() }); } catch (e) { console.warn("public:", e); }
+}
 
 // ================= AUTH =================
 onAuthStateChanged(auth, async (user) => {
@@ -1303,8 +1363,10 @@ onAuthStateChanged(auth, async (user) => {
     $("#profile-btn").style.display = "none";
   }
   await dataP;
+  indexTitles();
   renderAll();
   probeTmdb();
+  restP.then(publishPublic);
 });
 
 $("#user-chip").addEventListener("click", () => {
@@ -1324,27 +1386,50 @@ async function loadData(){
   studios = stSnap.val() || {};
   actors = acSnap.val() || {};
   titles = tiSnap.val() || {};
+  indexTitles();
   saveCache();
+  const safe = p => get(ref(db, p)).then(x => x.val() || {}).catch(() => ({}));
+  const [ra, vi] = await Promise.all([safe("stats/ratings"), safe("stats/views")]);
+  ratingAgg = ra; viewsAgg = vi;
 }
+function indexTitles(){ Object.entries(titles).forEach(([id, t]) => { t._id = id; }); }
 
 function getGenres(t){ return t.type === "movie" ? [t.genre] : (t.genres || []); }
-function getRating(t){ return t.ratingCount ? (t.ratingSum / t.ratingCount) : 0; }
+// средняя оценка = сумма всех оценок / количество оценок (старые оценки из карточки + новые из stats/ratings)
+function ratingStats(t){
+  const a = ratingAgg[t._id] || { sum: 0, count: 0 };
+  const sum = (t.ratingSum || 0) + (a.sum || 0), count = (t.ratingCount || 0) + (a.count || 0);
+  return { sum, count, avg: count ? sum / count : 0 };
+}
+function getRating(t){ return ratingStats(t).avg; }
+function ratingLabel(t){ const r = ratingStats(t); return r.count ? `${r.avg.toFixed(1)} (${r.count})` : "нет оценок"; }
+function popScore(id, t){ const r = ratingStats(t); return (viewsAgg[id] || 0) * 3 + r.count * 2 + r.avg * 4 + ((t.createdAt && Date.now() - t.createdAt < 30 * 864e5) ? 2 : 0); }
+function top10Entries(all){ return (all ? Object.entries(titles) : visibleTitles()).sort((a, b) => popScore(b[0], b[1]) - popScore(a[0], a[1])).slice(0, 10); }
+function countView(id){
+  if (viewedNow[id]) return; viewedNow[id] = 1; viewsAgg[id] = (viewsAgg[id] || 0) + 1;
+  update(ref(db, "stats/views"), { [id]: increment(1) }).catch(() => {});
+}
 function visibleTitles(){
   return Object.entries(titles).filter(([id, t]) => !userNotInterested[id] && (!isKids() || (t.forKids && !(t.age > 12))));
 }
 
 // ================= RENDER ALL =================
+function placePill(){
+  const pill = $("#nav-pill"), act = $(".nav-item.active"); if (!pill || !act) return;
+  if (matchMedia("(max-width:900px)").matches) { pill.style.display = "none"; return; }
+  pill.style.display = ""; pill.style.left = act.offsetLeft + "px"; pill.style.width = act.offsetWidth + "px";
+}
+addEventListener("resize", placePill); addEventListener("load", placePill);
+addEventListener("scroll", () => $(".sidebar").classList.toggle("solid", scrollY > 30), { passive: true });
 function renderAll(){
   renderHero();
   setTimeout(decorateKids, 0);
   renderHistory();
-  renderRecs();
-  renderPopular();
-  renderNew();
-  renderWatchlist();
+  renderRows();
   renderGenreChips();
   renderKids();
   bindNav();
+  placePill();
 }
 
 // ---------- HERO ----------
@@ -1403,9 +1488,9 @@ function renderHero(){
   hero.appendChild(content.firstElementChild);
   const dots = document.createElement("div");
   dots.className = "hero-dots";
-  dots.innerHTML = list.map((_, i) => `<div class="hero-dot ${i === heroIndex ? 'active' : ''}" data-i="${i}"></div>`).join("");
+  dots.innerHTML = list.map((_, i) => `<div class="hero-dot ${i === heroIndex ? 'active' : ''}" data-i="${i}" tabindex="-1"></div>`).join("");
   hero.appendChild(dots);
-  hero.insertAdjacentHTML("beforeend", `<div class="hero-nav-arrow left" id="hero-prev">${ic("left", 20)}</div><div class="hero-nav-arrow right" id="hero-next">${ic("right", 20)}</div>
+  hero.insertAdjacentHTML("beforeend", `<div class="hero-nav-arrow left" id="hero-prev" tabindex="-1">${ic("left", 20)}</div><div class="hero-nav-arrow right" id="hero-next" tabindex="-1">${ic("right", 20)}</div>
     <div class="vctl" id="hero-vctl"><button class="vbtn" data-act="pause" type="button"></button><button class="vbtn" data-act="mute" type="button"></button></div>`);
   bindVctl($("#hero-vctl"), () => heroTP);
 
@@ -1477,7 +1562,7 @@ function cardHtml(id, t, x){
   const rating = getRating(t);
   return `<div class="card focusable" tabindex="0" data-id="${id}">
     ${t.forKids ? '<span class="kids-tag">Детям</span>' : ''}
-    ${bookmarked ? '<span class="bookmark-tag">${ic("bookmarkfill",12)}</span>' : ''}
+    ${bookmarked ? `<span class="bookmark-tag">${ic("bookmarkfill",12)}</span>` : ''}
     <img class="poster" src="${tmdbImg(t.poster, "w342")}" loading="lazy" decoding="async" alt="">
     ${x && x.label ? `<div class="card-resume">${x.label === "Просмотрено" ? ic("check",11) : ic("play",10)} ${esc(x.label)}</div>` : ""}${x && x.when ? `<div class="card-when">${esc(x.when)}</div>` : ""}${x && x.pct ? `<div class="card-progress"><i style="width:${Math.round(x.pct*100)}%"></i></div>` : ""}
     <div class="card-info">
@@ -1486,12 +1571,6 @@ function cardHtml(id, t, x){
     </div>
   </div>`;
 }
-function renderShelf(elId, entries){
-  const el = $(elId);
-  if (!entries.length){ el.innerHTML = `<div class="empty-state">Пока пусто</div>`; return; }
-  el.innerHTML = entries.map(([id,t]) => cardHtml(id,t)).join("");
-  bindCards(el);
-}
 function bindCards(container){
   container.querySelectorAll(".card").forEach(card => {
     card.addEventListener("click", () => openDetails(card.dataset.id, false));
@@ -1499,30 +1578,6 @@ function bindCards(container){
   });
 }
 
-function renderRecs(){
-  const genreCounts = {};
-  Object.values(userHistory).forEach(h => (h.genres||[]).forEach(g => genreCounts[g] = (genreCounts[g]||0)+1));
-  const topGenres = Object.keys(genreCounts).sort((a,b)=>genreCounts[b]-genreCounts[a]).slice(0,3);
-  let entries;
-  if (topGenres.length){
-    entries = visibleTitles().filter(([_,t]) => getGenres(t).some(g => topGenres.includes(g)));
-  } else {
-    entries = visibleTitles().sort((a,b)=>getRating(b[1])-getRating(a[1]));
-  }
-  renderShelf("#shelf-recs", entries.slice(0,16));
-}
-function renderPopular(){
-  const entries = visibleTitles().sort((a,b)=>getRating(b[1])-getRating(a[1])).slice(0,16);
-  renderShelf("#shelf-popular", entries);
-}
-function renderNew(){
-  const entries = visibleTitles().sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0)).slice(0,10);
-  renderShelf("#shelf-new", entries);
-}
-function renderWatchlist(){
-  const entries = visibleTitles().filter(([id]) => userWatchlist[id]);
-  renderShelf("#shelf-watchlist", entries);
-}
 function renderKids(){
   const entries = visibleTitles().filter(([_,t]) => t.forKids);
   const el = $("#kids-results");
@@ -1530,6 +1585,118 @@ function renderKids(){
   el.innerHTML = entries.map(([id,t]) => cardHtml(id,t)).join("");
   bindCards(el);
 }
+
+// ================= РЯДЫ: РЕКОМЕНДАЦИИ И БЕСКОНЕЧНАЯ ЛЕНТА =================
+const ROW_FIRST = 5, ROW_BATCH = 3, ROWS_TARGET = 20, CARD_BATCH = 12, CARD_CAP = 150;
+let rowDefs = [], rowsShown = 0;
+function tasteProfile(){
+  const g = {}, a = {}, s = {}, sig = {};
+  const add = (m, k, w) => { if (k) m[k] = (m[k] || 0) + w; };
+  Object.entries(userHistory).forEach(([id, h]) => { if (titles[id]) sig[id] = (sig[id] || 0) + 1 + (h.done ? 1 : 0) + Math.min(1, (h.pos || 0) / 3600); });
+  Object.entries(userRatings).forEach(([id, v]) => { if (titles[id]) sig[id] = (sig[id] || 0) + (v - 3) * 1.2; });      // 4-5 усиливают вкус, 1-2 ослабляют
+  Object.keys(userWatchlist).forEach(id => { if (titles[id]) sig[id] = (sig[id] || 0) + 1.5; });
+  Object.entries(sig).forEach(([id, w]) => { const t = titles[id]; getGenres(t).forEach(x => add(g, x, w)); (t.actorIds || []).forEach(x => add(a, x, w * .7)); add(s, t.studioId, w * .6); });
+  return { g, a, s, sig };
+}
+function recScore(t, tp){
+  let sc = 0; getGenres(t).forEach(x => sc += tp.g[x] || 0); (t.actorIds || []).forEach(x => sc += tp.a[x] || 0); sc += tp.s[t.studioId] || 0;
+  return sc + getRating(t) * .4;
+}
+function similarity(a, b){
+  const ga = getGenres(a), gb = getGenres(b), inter = ga.filter(x => gb.includes(x)).length, uni = new Set([...ga, ...gb]).size || 1;
+  const act = (a.actorIds || []).filter(x => (b.actorIds || []).includes(x)).length;
+  return (inter / uni) * 3 + act * 1.5 + (a.studioId && a.studioId === b.studioId ? 1 : 0) + (a.type === b.type ? .4 : 0) - Math.abs((a.year || 2000) - (b.year || 2000)) / 60 + getRating(b) * .1;
+}
+function seededShuffle(arr, seed){
+  const r = arr.slice(); let x = seed || 1;
+  for (let i = r.length - 1; i > 0; i--) { x = (x * 9301 + 49297) % 233280; const j = Math.floor(x / 233280 * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
+  return r;
+}
+function buildRowDefs(){
+  const vis = visibleTitles(), defs = [], tp = tasteProfile(), taste = Object.keys(tp.sig).length > 0;
+  const add = (key, title, entries, opt = {}) => { if (entries.length >= (opt.min || 3)) defs.push({ key, title, entries, ...opt }); };
+  const byRating = e => e.slice().sort((x, y) => getRating(y[1]) - getRating(x[1]));
+  const byPop = e => e.slice().sort((x, y) => popScore(y[0], y[1]) - popScore(x[0], x[1]));
+  const day = Math.floor(Date.now() / 864e5);
+  if (taste) add("rec", "Вам понравится", vis.filter(([id]) => !userHistory[id]).map(e => [e, recScore(e[1], tp)]).filter(x => x[1] > 0).sort((x, y) => y[1] - x[1]).map(x => x[0]), { min: 1 });
+  add("pop", "Популярное сейчас", byPop(vis), { min: 1 });
+  add("top", "Топ-10 в AKUR", byPop(vis).slice(0, 10), { numbered: true, finite: true });
+  add("new", "Новинки", vis.slice().sort((x, y) => (y[1].createdAt || 0) - (x[1].createdAt || 0)), { min: 1 });
+  const last = Object.entries(userHistory).filter(([id]) => titles[id]).sort((x, y) => (y[1].timestamp || 0) - (x[1].timestamp || 0))[0];
+  if (last) add("bc", `Потому что вы смотрели «${titles[last[0]].title}»`, vis.filter(([id]) => id !== last[0]).map(e => [e, similarity(titles[last[0]], e[1])]).sort((x, y) => y[1] - x[1]).map(x => x[0]));
+  add("watch", "Хочу посмотреть", vis.filter(([id]) => userWatchlist[id]), { min: 1, finite: true });
+  add("hi", "Высоко оценённые", byRating(vis.filter(([_, t]) => ratingStats(t).count > 0)));
+  add("series", "Сериалы", byPop(vis.filter(([_, t]) => t.type === "series")));
+  add("movies", "Фильмы", byPop(vis.filter(([_, t]) => t.type === "movie")));
+  const gc = {}; vis.forEach(([_, t]) => getGenres(t).forEach(x => gc[x] = (gc[x] || 0) + 1));
+  Object.keys(gc).sort((x, y) => gc[y] - gc[x]).forEach(gn => add("g:" + gn, gn, byRating(vis.filter(([_, t]) => getGenres(t).includes(gn)))));
+  if (!isKids()) add("fam", "Для всей семьи", byRating(vis.filter(([_, t]) => t.forKids)));
+  add("short", "Короткие фильмы", vis.filter(([_, t]) => t.type === "movie" && t.duration && t.duration <= 100));
+  add("classic", "Классика", byRating(vis.filter(([_, t]) => t.year && t.year < 2000)));
+  const yr = new Date().getFullYear();
+  add("fresh", "Свежее кино", vis.filter(([_, t]) => t.year >= yr - 1));
+  const sc = {}; vis.forEach(([_, t]) => { if (t.studioId) sc[t.studioId] = (sc[t.studioId] || 0) + 1; });
+  Object.keys(sc).sort((x, y) => sc[y] - sc[x]).slice(0, 2).forEach(sid => add("st:" + sid, `Студия «${studios[sid]?.name || "—"}»`, byRating(vis.filter(([_, t]) => t.studioId === sid))));
+  const ac = {}; vis.forEach(([_, t]) => (t.actorIds || []).forEach(x => ac[x] = (ac[x] || 0) + 1));
+  Object.keys(ac).sort((x, y) => ac[y] - ac[x]).slice(0, 2).forEach(aid => add("ac:" + aid, `С участием: ${actors[aid]?.name || "—"}`, byRating(vis.filter(([_, t]) => (t.actorIds || []).includes(aid)))));
+  const extra = ["Выбор редакции", "Что посмотреть вечером", "Ещё интересное", "Из того, что вы могли пропустить", "Тихий вечер", "Смотрите всей семьёй", "Неожиданные находки"];
+  for (let k = 0; defs.length < ROWS_TARGET && k < 12; k++) add("x" + k, extra[k % extra.length] + (k >= extra.length ? " " + (Math.floor(k / extra.length) + 1) : ""), seededShuffle(vis, day * 31 + k + 7).slice(0, 18), { min: 6 });
+  return defs;
+}
+function cardForRow(def, e, n){
+  let html = cardHtml(e[0], e[1]);
+  if (def.numbered) html = html.replace('class="card ', `data-rank="${n + 1}" class="card `);
+  return html;
+}
+function appendCards(shelf, count){
+  const d = shelf._def; if (!d) return false;
+  const len = d.entries.length;
+  if (shelf._n >= CARD_CAP) return false;
+  const finite = d.finite || len < 8;
+  if (finite && shelf._n >= len) return false;
+  let html = "", added = 0;
+  for (let k = 0; k < count; k++) {
+    if (finite && shelf._n >= len) break;
+    html += cardForRow(d, d.entries[shelf._n % len], shelf._n % len); shelf._n++; added++;
+  }
+  if (!added) return false;
+  const before = shelf.children.length;
+  shelf.insertAdjacentHTML("beforeend", html);
+  Array.from(shelf.children).slice(before).forEach(card => { card.addEventListener("click", () => openDetails(card.dataset.id, false)); attachLongPress(card, card.dataset.id); });
+  return true;
+}
+function rowEl(def, cards){
+  const sec = document.createElement("div"); sec.className = "section row-sec"; sec.dataset.key = def.key;
+  sec.innerHTML = `<div class="section-title">${esc(def.title)}</div><div class="shelf${def.numbered ? " numbered" : ""}"></div>`;
+  const shelf = sec.querySelector(".shelf"); shelf._def = def; shelf._n = 0;
+  appendCards(shelf, cards || CARD_BATCH);
+  shelf.addEventListener("scroll", () => { if (shelf.scrollLeft + shelf.clientWidth >= shelf.scrollWidth - 700) appendCards(shelf, CARD_BATCH); }, { passive: true });
+  shelf.addEventListener("focusin", e => { const c = e.target.closest(".card"); if (c && shelf.children.length - Array.prototype.indexOf.call(shelf.children, c) <= 4) appendCards(shelf, CARD_BATCH); });
+  return sec;
+}
+function appendRows(n){
+  const box = $("#rows"); let did = false;
+  for (let k = 0; k < n && rowsShown < rowDefs.length; k++, rowsShown++) { box.appendChild(rowEl(rowDefs[rowsShown])); did = true; }
+  if (did) { UI.hydrate(box); if (isKids()) decorateKids(); }
+  return did;
+}
+function renderRows(){
+  const box = $("#rows"); if (!box) return;
+  const keep = {}; box.querySelectorAll(".row-sec").forEach(sec => { const sh = sec.querySelector(".shelf"); keep[sec.dataset.key] = { x: sh.scrollLeft, n: sh._n }; });
+  const wasShown = Math.max(rowsShown, ROW_FIRST);
+  rowDefs = buildRowDefs(); rowsShown = 0; box.innerHTML = "";
+  for (let k = 0; k < Math.min(wasShown, rowDefs.length); k++, rowsShown++) {
+    const d = rowDefs[k], st = keep[d.key], sec = rowEl(d, st ? Math.max(CARD_BATCH, st.n) : CARD_BATCH);
+    box.appendChild(sec);
+    if (st) { const sh = sec.querySelector(".shelf"); sh.style.scrollBehavior = "auto"; sh.scrollLeft = st.x; sh.style.scrollBehavior = ""; }
+  }
+  if (!rowDefs.length) box.innerHTML = `<div class="section"><div class="empty-state">Пока нет фильмов</div></div>`;
+  if (isKids()) decorateKids();
+}
+new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) appendRows(ROW_BATCH); }, { rootMargin: "900px 0px" }).observe($("#rows-sentinel"));
+const renderRecs = renderRows, renderPopular = () => {}, renderNew = () => {}, renderWatchlist = () => {};
+window.TVNAV.more = row => !!(row && row._def && appendCards(row, CARD_BATCH));
+window.TVNAV.moreRows = () => appendRows(2);
 
 // ---------- GENRES ----------
 function renderGenreChips(){
@@ -1577,19 +1744,15 @@ function matchScore(query, candidate){
   return -1;
 }
 function smartSearch(rawQuery){
-  const q = normalize(rawQuery);
-  if (!q) return [];
-  const variants = [q, swapLayout(q, RU_TO_EN), swapLayout(q, EN_TO_RU)];
-  const results = [];
+  if (!AkSearch.basic(rawQuery)) return [];
+  const res = [];
   visibleTitles().forEach(([id, t]) => {
-    let best = -1;
-    [t.title, t.altTitle].forEach(field => {
-      variants.forEach(v => { const s = matchScore(v, field); if (s > best) best = s; });
-    });
-    if (best >= 0) results.push([id, t, best]);
+    let sc = AkSearch.best(rawQuery, [t.title, t.altTitle]);
+    if (sc < 0) { const a = AkSearch.best(rawQuery, (t.actorIds || []).map(x => actors[x] && actors[x].name)); if (a >= 60) sc = a - 25; }   // поиск по актёрам
+    if (sc >= 0) res.push([id, t, sc]);
   });
-  results.sort((a,b) => b[2]-a[2]);
-  return results.map(r => [r[0], r[1]]).filter(([id, t]) => !isKids() || (t.forKids && !(t.age > 12)));
+  res.sort((x, y) => y[2] - x[2] || getRating(y[1]) - getRating(x[1]));
+  return res.map(r => [r[0], r[1]]);
 }
 let searchDebounce;
 $("#search-input").addEventListener("input", (e) => {
@@ -1613,6 +1776,7 @@ function switchView(view){
   $$(".nav-item[data-view]").forEach(i => i.classList.toggle("active", i.dataset.view === view));
   ["home","search","genres","kids"].forEach(v => $(`#view-${v}`).style.display = v === view ? "block" : "none");
   if (view === "search") setTimeout(()=>$("#search-input").focus(), 100);
+  placePill(); scrollTo({ top: 0 });
 }
 
 // ================= DETAILS MODAL =================
@@ -1638,7 +1802,7 @@ function openDetails(id, autoplay){
     <div class="detail-body">
       <div class="detail-title" id="detail-title"${art.logo ? ' style="display:none;"' : ""}>${esc(t.title)}</div>
       <div class="detail-meta">
-        <span class="rating">${ic("star",14)} ${rating ? rating.toFixed(1) : "нет оценок"}</span>
+        <span class="rating" id="detail-rating">${ic("star",14)} ${ratingLabel(t)}</span>
         <span>${t.year||""}</span><span>${getGenres(t).join(", ")}</span>
         ${t.duration ? `<span>${t.duration} мин</span>`:""} ${studioName ? `<span>${esc(studioName)}</span>`:""}
         ${t.age ? `<span class="age-badge">${t.age}+</span>` : ""}${t.forKids ? `<span>Детям</span>`:""}
@@ -1649,7 +1813,7 @@ function openDetails(id, autoplay){
         <button class="btn btn-primary" id="detail-play">${ic("play",15)} Смотреть</button>
         <button class="btn btn-secondary" id="detail-trailer" style="display:none;">${ic("film",16)} Трейлер</button>
         <button class="btn btn-secondary" id="detail-bookmark">${bookmarkLabel(id)}</button>
-        ${isAdmin ? `<button class="btn btn-secondary" id="detail-age">${t.age >= 18 ? "Снять 18+" : "Пометить 18+"}</button>` : ""}
+        <button class="btn btn-secondary" id="detail-rate" type="button">${ic("star",15)} ${userRatings[id] ? "Ваша оценка: " + userRatings[id] : "Оценить"}</button>
         ${isAdmin && t.type === "movie" ? `<button class="btn btn-secondary" id="detail-edit">${ic("edit",16)} Изменить</button>` : ""}
       </div>
       <div id="series-nav"></div>
@@ -1665,8 +1829,7 @@ function openDetails(id, autoplay){
   applyDetailArt(id, t, art);
   loadTmdbExtras(id, t);
   $("#detail-bookmark").onclick = () => toggleWatchlist(id);
-  const ageBtn = $("#detail-age");
-  if (ageBtn) ageBtn.onclick = async () => { const nv = t.age >= 18 ? 0 : 18; await update(ref(db, `titles/${id}`), { age: nv }); t.age = nv; saveCache(); openDetails(id, false); };
+  $("#detail-rate").onclick = () => promptRating(id);
   if (isAdmin && t.type === "movie") {
     const editBtn = $("#detail-edit");
     if (editBtn) editBtn.onclick = () => { window.location.href = `admin.html?edit=movie-${id}`; };
@@ -2110,6 +2273,15 @@ addEventListener("keydown", e => {
 }, true);
 // пульт: стрелки, пока фокус не на кнопках — перемотка и громкость
 window.TVNAV.arrow = dir => {
+  const ha = document.activeElement && document.activeElement.closest ? document.activeElement.closest(".hero-actions") : null;
+  if (ha && !playerOpen() && (dir === "left" || dir === "right") && heroList.length > 1) {
+    const btns = Array.from(ha.querySelectorAll("button")), i = btns.indexOf(document.activeElement);
+    if ((dir === "right" && i === btns.length - 1) || (dir === "left" && i === 0)) {
+      setHero((heroIndex + (dir === "right" ? 1 : -1) + heroList.length) % heroList.length);
+      const nb = $(".hero-actions button"); if (nb) nb.focus({ preventScroll: true });
+      return true;
+    }
+  }
   if (!playerOpen()) return false;
   plShowUi();
   if (P.menu) return false;
@@ -2179,6 +2351,7 @@ async function playMovie(id, t, startSec){
 }
 function playMovieNow(id, t, startSec){
   if (!requireAuth()) return;
+  countView(id);
   currentPlaying = { titleId: id, seasonId: null, episodeId: null };
   startTracker({ titleId: id, mode: "movie", base: startSec || 0, durSec: (t.duration || 0) * 60 });
   plOpen({ url: t.videoUrl, start: startSec || 0, title: t.title, subs: t.subtitles });
@@ -2194,6 +2367,7 @@ function playEpisodeNow(episodeId, seasonId, startSec){
   const ep = episodes[episodeId], season = seasons[seasonId];
   if (!ep || !season) return;
   const seriesId = season.seriesId, t = titles[seriesId];
+  countView(seriesId);
   currentPlaying = { titleId: seriesId, seasonId, episodeId };
   const timeline = season.seasonType === "timeline";
   const base = timeline ? ep.startTime + (startSec || 0) : (startSec || 0);
@@ -2228,30 +2402,42 @@ async function recordHistory(titleId, genres, extra){
 function promptRating(titleId){
   pendingRateId = titleId;
   $("#rate-title").textContent = titles[titleId]?.title || "";
-  $$(".star").forEach(s => s.classList.remove("on"));
+  highlightStars(userRatings[titleId] || 0);
   $("#rate-overlay").classList.add("show");
 }
-$$(".star").forEach(star => {
-  star.addEventListener("mouseenter", () => highlightStars(Number(star.dataset.v)));
-  star.addEventListener("click", () => submitRating(Number(star.dataset.v)));
-});
-function highlightStars(v){ $$(".star").forEach(s => s.classList.toggle("on", Number(s.dataset.v) <= v)); }
+function refreshDetailRating(){
+  const m = $("#detail-modal"), id = m && m.dataset.id; if (!id || !titles[id] || !$("#detail-overlay").classList.contains("show")) return;
+  const r = $("#detail-rating"); if (r) r.innerHTML = `${ic("star", 14)} ${ratingLabel(titles[id])}`;
+  const b = $("#detail-rate"); if (b) b.innerHTML = `${ic("star", 15)} ${userRatings[id] ? "Ваша оценка: " + userRatings[id] : "Оценить"}`;
+}
+function highlightStars(v){ $$("#rate-overlay .star").forEach(s => s.classList.toggle("on", Number(s.dataset.v) <= v)); }
+const starsBox = $("#rate-overlay .star").parentElement;
+starsBox.addEventListener("mouseover", e => { const st = e.target.closest(".star"); if (st) highlightStars(Number(st.dataset.v)); });
+starsBox.addEventListener("mouseleave", () => highlightStars(pendingRateId ? (userRatings[pendingRateId] || 0) : 0));
+starsBox.addEventListener("click", e => { const st = e.target.closest(".star"); if (st) submitRating(Number(st.dataset.v)); });
 $("#rate-skip").addEventListener("click", () => { $("#rate-overlay").classList.remove("show"); pendingRateId = null; });
 async function submitRating(v){
   if (!pendingRateId) return;
-  const id = pendingRateId;
-  const t = titles[id];
+  const id = pendingRateId, old = userRatings[id] || 0;
+  pendingRateId = null; $("#rate-overlay").classList.remove("show");
+  const a0 = ratingAgg[id] ? { ...ratingAgg[id] } : null;
+  // сразу показываем результат, запись в базу идёт в фоне
   userRatings[id] = v;
-  await set(ref(db, `${pbase()}/ratings/${id}`), v);
-  const newSum = (t.ratingSum||0) + v;
-  const newCount = (t.ratingCount||0) + 1;
-  await set(ref(db, `titles/${id}/ratingSum`), newSum);
-  await set(ref(db, `titles/${id}/ratingCount`), newCount);
-  titles[id].ratingSum = newSum; titles[id].ratingCount = newCount;
-  $("#rate-overlay").classList.remove("show");
-  pendingRateId = null;
-  showToast("Спасибо за оценку!");
-  renderAll();
+  const a = ratingAgg[id] || { sum: 0, count: 0 };
+  ratingAgg[id] = old ? { sum: a.sum - old + v, count: a.count } : { sum: a.sum + v, count: a.count + 1 };
+  showToast("Спасибо за оценку!"); renderAll(); refreshDetailRating();
+  try {
+    await set(ref(db, `${pbase()}/ratings/${id}`), v);
+    await runTransaction(ref(db, `stats/ratings/${id}`), cur => {     // без потерь при одновременных оценках
+      cur = cur || { sum: 0, count: 0 };
+      return old ? { sum: cur.sum - old + v, count: cur.count } : { sum: cur.sum + v, count: cur.count + 1 };
+    });
+  } catch (e) {
+    console.error("rating", e);
+    if (old) userRatings[id] = old; else delete userRatings[id];
+    if (a0) ratingAgg[id] = a0; else delete ratingAgg[id];
+    renderAll(); refreshDetailRating(); showToast("Не удалось сохранить оценку. Проверьте правила базы для stats/ratings");
+  }
 }
 
 // ================= WATCHLIST / NOT INTERESTED (long-press menu) =================
@@ -2361,7 +2547,7 @@ try {
   if (c && c.titles && localStorage.getItem("akur_in") === "1") {
     studios = c.studios || {}; actors = c.actors || {}; titles = c.titles || {};
     seasons = c.seasons || {}; episodes = c.episodes || {}; restLoaded = !!c.seasons;
-    renderAll();
+    indexTitles(); renderAll();
   }
 } catch (e) { console.warn("cache", e); }
 </script>
