@@ -94,7 +94,7 @@ export const TMDB_KEY = "98cbd519b7ff20634b5c93328d5e77f3";
 // Свой прокси: развернуть tmdb-proxy-worker.js и вписать адрес, например "https://tmdb.myname.workers.dev"
 // ВАЖНО для России: пока здесь пусто, баннеры, логотипы, актёры и трейлеры (данные TMDB и YouTube) НЕ загрузятся, а постеры
 // идут через запасной wsrv.nl. Впишите адрес вашего воркера Cloudflare (без слэша в конце), он же нужен для QR-входа на ТВ.
-export const PROXY_URL = "https://falling-butterfly-a495.marazmatikpepe.workers.dev/";
+export const PROXY_URL = ("https://falling-butterfly-a495.marazmatikpepe.workers.dev/").trim().replace(/\/+$/, "");   // лишний слэш в конце не страшен
 
 // ===== Загрузка фото в чате поддержки (ImgBB) =====
 // UPLOAD_URL — необязательно: адрес proxy-upload.php на вашем хостинге (если ImgBB напрямую недоступен).
