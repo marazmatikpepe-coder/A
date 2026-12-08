@@ -250,7 +250,7 @@ html.kbd .star:focus{transform:scale(1.25);}
 .vbtn{width:38px; height:38px; border-radius:50%; background:rgba(0,0,0,.55); border:1px solid rgba(255,255,255,.28); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; backdrop-filter:blur(6px);}
 .vbtn:hover{background:rgba(0,0,0,.8);}
 .vbtn[data-act="pause"]{opacity:0; transition:opacity .2s;}
-.hero:hover .vbtn[data-act="pause"], .detail-hero:hover .vbtn[data-act="pause"], .vctl:hover .vbtn[data-act="pause"], .vbtn[data-act="pause"]:focus{opacity:1;}
+.vctl.on .vbtn[data-act="pause"], .hero:hover .vbtn[data-act="pause"], .detail-hero:hover .vbtn[data-act="pause"], .vctl:hover .vbtn[data-act="pause"], .vbtn[data-act="pause"]:focus{opacity:1;}
 .detail-hero{position:relative; border-radius:18px 18px 0 0; overflow:hidden; background:#0a1810;}
 .detail-hero .detail-backdrop{display:block; position:relative; z-index:0;}
 .detail-backdrop.fb{filter:blur(18px) brightness(.55); transform:scale(1.15);}
@@ -354,6 +354,14 @@ html.kids .nav-item[data-view="genres"], html.kids .nav-item[data-view="kids"]{d
 .pin-key.fn{background:transparent; border-color:transparent; color:#9db3a7;}
 .pin-key.fn:hover, .pin-key.fn:focus{color:#fff; background:rgba(255,255,255,.08);}
 #pin-extra{margin-top:16px;}
+/* ---- режим ТВ: лёгкий интерфейс, без тяжёлых эффектов ---- */
+html.tv *, html.tv *::before, html.tv *::after{backdrop-filter:none !important; -webkit-backdrop-filter:none !important; text-shadow:none !important; scroll-behavior:auto !important; transition:none !important;}
+html.tv .card, html.tv .btn, html.tv .nav-item{transition:transform .1s !important;}
+html.tv .hero-bg.blur, html.tv .detail-backdrop.fb{filter:none !important; transform:none !important;}
+html.tv .card:focus, html.tv .card.focused{box-shadow:none !important;}
+html.tv .overlay{background:rgba(3,10,7,.94) !important;}
+html.tv :focus-visible{outline:3px solid var(--accent2) !important; outline-offset:2px;}
+html.tv .hero-slide{will-change:auto !important;}
 /* ---- режим ТВ ---- */
 html.tv #admin-link{display:none !important;}
 /* ---- поддержка ---- */
@@ -407,6 +415,9 @@ html.tv #admin-link{display:none !important;}
 .pl-stage.custom[data-kind="vk"] iframe{pointer-events:none; top:-9%; height:118%;}     /* панели VK уходят за край кадра */
 .pl-stage.ad iframe{pointer-events:auto !important; top:0 !important; height:100% !important;}
 .pl-shield{position:absolute; inset:0; z-index:2; outline:none;}
+.pl-vkmask{display:none; position:absolute; left:0; right:0; top:0; bottom:0; z-index:1; pointer-events:none;
+  background:linear-gradient(to bottom,#000 0,#000 11%,transparent 16%,transparent 66%,#000 74%,#000 100%);}
+.pl-stage.custom.paused[data-kind="vk"] .pl-vkmask{display:block;}   /* на паузе VK рисует «Смотрите похожее» — закрываем */
 .pl-stage:not(.custom) .pl-shield, .pl-stage.ad .pl-shield{pointer-events:none;}
 .pl-top{position:absolute; top:0; left:0; right:0; z-index:5; display:flex; align-items:center; gap:14px; padding:var(--pl-pad); background:linear-gradient(rgba(0,0,0,.78),transparent); transition:opacity .35s, transform .35s;}
 .pl-stage:not(.custom) .pl-top{background:none; right:auto; width:auto; padding:14px;}
@@ -644,6 +655,7 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
   <div class="pl-stage" id="pl-stage" data-kind="vk">
     <video id="pl-video" playsinline preload="auto"></video>
     <iframe id="player-iframe" tabindex="-1" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+    <div class="pl-vkmask" aria-hidden="true"></div>
     <div class="pl-shield focusable" id="pl-shield" tabindex="0" data-autofocus="1" aria-label="Видео"></div>
     <div class="pl-spin"></div>
     <div class="pl-flash" id="pl-flash"></div>
@@ -835,46 +847,78 @@ function loadYT(){
 }
 function createTrailer(host, key, onUi){
   const box = document.createElement("div"); box.className = "tr-box";
-  const target = document.createElement("div"); box.appendChild(target); host.appendChild(box);
-  const ctl = { player: null, dead: false, muted: !wantSound(), paused: false, playing: false };
-  const fit = () => {                        // видео «заполняет» окно, лишнее (заголовок и панель YouTube) обрезается
+  host.appendChild(box);
+  const ctl = { player: null, video: null, dead: false, muted: !wantSound(), paused: false, playing: false };
+  const fit = () => {                        // видео YouTube «заполняет» окно, лишнее (заголовок и панель) обрезается
     const f = box.querySelector("iframe"); if (!f) return;
     const w = host.clientWidth, h = host.clientHeight, r = 16 / 9;
     let W = w, H = w / r; if (H < h) { H = h; W = h * r; }
     f.style.width = W + "px"; f.style.height = (H * 1.3) + "px";
   };
-  loadYT().then(ok => {
-    if (!ok || ctl.dead) return;
-    try {
-      ctl.player = new YT.Player(target, {
-        videoId: key,
-        playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1, loop: 1, playlist: key, mute: 1, cc_load_policy: 0, origin: location.origin },
-        events: {
-          onReady: e => { fit(); e.target.mute(); e.target.playVideo(); },
-          onStateChange: e => {
-            if (e.data === 1) {
-              if (!ctl.playing) { ctl.playing = true; box.classList.add("on"); if (!ctl.muted) { try { e.target.unMute(); e.target.setVolume(70); } catch (x) {} } }
-              ctl.paused = false;
-            } else if (e.data === 2) ctl.paused = true;
-            onUi && onUi(ctl);
+  const gotPlaying = () => {
+    if (!ctl.playing) { ctl.playing = true; box.classList.add("on"); if (!ctl.muted) applyVol(); }
+    ctl.paused = false; onUi && onUi(ctl);
+  };
+  const applyVol = () => {
+    try { if (ctl.video) { ctl.video.muted = ctl.muted; ctl.video.volume = 0.7; } else if (ctl.player) { ctl.muted ? ctl.player.mute() : (ctl.player.unMute(), ctl.player.setVolume(70)); } } catch (x) {}
+  };
+  // 1) Обычный видеофайл через наш воркер (работает и там, где YouTube заблокирован; на ТВ — единственный вариант)
+  const startMp4 = () => {
+    const v = document.createElement("video");
+    v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.preload = "auto"; v.setAttribute("playsinline", "");
+    v.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;";
+    v.addEventListener("playing", gotPlaying);
+    v.addEventListener("pause", () => { if (!ctl.dead) { ctl.paused = true; onUi && onUi(ctl); } });
+    v.addEventListener("error", () => { if (ctl.dead || ctl.playing) return; fallback(); });
+    box.appendChild(v); ctl.video = v;
+    v.src = PROXY_URL.replace(/\/$/, "") + "/yt/" + encodeURIComponent(key);
+    const pr = v.play(); if (pr && pr.catch) pr.catch(() => {});
+  };
+  // 2) YouTube-плеер (только ПК и только если воркер не помог)
+  const startYT = () => {
+    const target = document.createElement("div"); box.appendChild(target);
+    loadYT().then(ok => {
+      if (!ok || ctl.dead) return;
+      try {
+        ctl.player = new YT.Player(target, {
+          videoId: key,
+          playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1, loop: 1, playlist: key, mute: 1, cc_load_policy: 0, origin: location.origin },
+          events: {
+            onReady: e => { fit(); e.target.mute(); e.target.playVideo(); },
+            onStateChange: e => { if (e.data === 1) gotPlaying(); else if (e.data === 2) { ctl.paused = true; onUi && onUi(ctl); } },
+            onError: () => ctl.destroy(),
           },
-          onError: () => ctl.destroy(),
-        },
-      });
-    } catch (x) { ctl.destroy(); }
-  });
-  setTimeout(() => { if (!ctl.dead && !ctl.playing) ctl.destroy(); }, 8000);   // не загрузился (например, YouTube недоступен) — остаётся задник
+        });
+      } catch (x) { ctl.destroy(); }
+    });
+  };
+  let tried = 0;
+  const fallback = () => {
+    if (ctl.dead || ctl.playing || tried++) return;
+    if (ctl.video) { try { ctl.video.removeAttribute("src"); ctl.video.load(); ctl.video.remove(); } catch (x) {} ctl.video = null; }
+    if (window.AKUR_TV) { ctl.destroy(); return; }     // на ТВ YouTube-плеер не грузим — остаётся задник
+    startYT();
+    setTimeout(() => { if (!ctl.dead && !ctl.playing) ctl.destroy(); }, 8000);
+  };
+  if (PROXY_URL) { startMp4(); setTimeout(() => { if (!ctl.dead && !ctl.playing) fallback(); }, 9000); }
+  else if (window.AKUR_TV) { setTimeout(() => ctl.destroy(), 0); }
+  else { startYT(); setTimeout(() => { if (!ctl.dead && !ctl.playing) ctl.destroy(); }, 8000); }
   addEventListener("resize", fit);
   ctl.toggleMute = () => {
-    if (!ctl.player) return; ctl.muted = !ctl.muted;
-    try { if (ctl.muted) ctl.player.mute(); else { ctl.player.unMute(); ctl.player.setVolume(70); } } catch (x) {}
+    ctl.muted = !ctl.muted; applyVol();
     try { localStorage.setItem("akur_sound", ctl.muted ? "0" : "1"); } catch (x) {}
     onUi && onUi(ctl);
   };
-  ctl.togglePause = () => { if (!ctl.player) return; try { ctl.paused ? ctl.player.playVideo() : ctl.player.pauseVideo(); } catch (x) {} };
+  ctl.togglePause = () => {
+    try {
+      if (ctl.video) { ctl.video.paused ? ctl.video.play() : ctl.video.pause(); }
+      else if (ctl.player) { ctl.paused ? ctl.player.playVideo() : ctl.player.pauseVideo(); }
+    } catch (x) {}
+  };
   ctl.destroy = () => {
     if (ctl.dead) return; ctl.dead = true; removeEventListener("resize", fit);
     try { ctl.player && ctl.player.destroy(); } catch (x) {}
+    try { if (ctl.video) { ctl.video.pause(); ctl.video.removeAttribute("src"); ctl.video.load(); } } catch (x) {}
     box.remove(); onUi && onUi(null);
   };
   return ctl;
@@ -970,7 +1014,8 @@ function setImgProxy(on){ useImgProxy = on; try { localStorage.setItem(PROXY_KEY
 function tmdbImg(u, size){
   if (!u) return u;
   const m = u.match(TMDB_IMG_RE); if (!m) return u;
-  const sz = size || m[1], p = m[2];
+  let sz = size || m[1]; const p = m[2];
+  if (window.AKUR_TV) sz = ({ w342: "w185", w500: "w342", w780: "w500", w1280: "w780", original: "w1280" })[sz] || sz;
   if (PROXY_URL) return `${PROXY_URL}/t/p/${sz}${p}`;
   if (useImgProxy) return `https://wsrv.nl/?url=${encodeURIComponent("image.tmdb.org/t/p/" + sz + p)}&output=webp&q=82`;
   return `https://image.tmdb.org/t/p/${sz}${p}`;
@@ -1329,7 +1374,6 @@ function renderSettings(){
     <div class="set-block"><div class="set-title">${ic("film", 18)} Трейлеры и плеер</div>
       ${sw("set-sound", "Звук в трейлерах", localStorage.getItem("akur_sound") !== "0")}
       ${sw("set-autotrailer", "Запускать трейлер при наведении", localStorage.getItem("akur_autotrailer") !== "0")}
-      ${sw("set-vkui", "Показывать собственный интерфейс VK Видео", localStorage.getItem("akur_vkui") === "1")}
     </div>
     <div class="set-block"><div class="set-title">${ic("monitor", 18)} Вход на телевизоре</div>
       <p class="mu">Открыли AKUR на телевизоре? Отсканируйте QR-код с экрана ТВ камерой телефона или введите код вручную — телевизор войдёт в ваш аккаунт.</p>
@@ -1358,7 +1402,7 @@ $("#settings-modal").addEventListener("click", async e => {
   renderSettings();
 });
 $("#settings-modal").addEventListener("change", e => {
-  const m = { "set-sound": ["akur_sound", v => v ? "1" : "0"], "set-autotrailer": ["akur_autotrailer", v => v ? "1" : "0"], "set-vkui": ["akur_vkui", v => v ? "1" : "0"] }[e.target.id];
+  const m = { "set-sound": ["akur_sound", v => v ? "1" : "0"], "set-autotrailer": ["akur_autotrailer", v => v ? "1" : "0"] }[e.target.id];
   if (m) { try { localStorage.setItem(m[0], m[1](e.target.checked)); } catch (x) {} }
 });
 
@@ -1540,15 +1584,15 @@ function renderHero(){
   $("#hero-prev").addEventListener("click", () => setHero((heroIndex - 1 + heroList.length) % heroList.length));
   $("#hero-next").addEventListener("click", () => setHero((heroIndex + 1) % heroList.length));
   hero.onmouseenter = () => { if (!canHover()) return; clearTimeout(heroHoverT); heroHoverT = setTimeout(startHeroTrailer, 600); };
-  hero.onmouseleave = stopHeroTrailer;
+  hero.onmouseleave = null;   // трейлер продолжается и когда курсор ушёл
   hero.onfocusin = () => { if (document.documentElement.classList.contains("kbd")) { clearTimeout(heroHoverT); heroHoverT = setTimeout(startHeroTrailer, 1500); } };
-  hero.onfocusout = e => { if (!hero.contains(e.relatedTarget)) stopHeroTrailer(); };
+  hero.onfocusout = e => { if (document.documentElement.classList.contains("kbd") && !hero.contains(e.relatedTarget)) stopHeroTrailer(); };
 
   clearInterval(heroTimer);
   heroTimer = setInterval(() => {
     if (heroTP || hero.matches(":hover") || hero.contains(document.activeElement) || document.hidden) return;
     setHero((heroIndex + 1) % heroList.length);
-  }, 7000);
+  }, window.AKUR_TV ? 12000 : 7000);
   bindHeroButtons();
 }
 function heroContentHtml(e){
@@ -1596,6 +1640,8 @@ function stopHeroTrailer(){
   updateVctl($("#hero-vctl"), null);
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) { stopHeroTrailer(); stopDetailTrailer(); } });
+// страница прокручена так, что блок с демонстрацией почти не виден — трейлер останавливается
+new IntersectionObserver(es => { const e = es[es.length - 1]; if (!e.isIntersecting || e.intersectionRatio < 0.3) stopHeroTrailer(); }, { threshold: [0, 0.3] }).observe($("#hero"));
 
 
 // ---------- SHELVES ----------
@@ -1904,13 +1950,12 @@ function applyDetailArt(id, t, art){
     hero.classList.add("has-trailer");
     if (btn) { btn.style.display = ""; btn.onclick = () => { detailTP ? stopDetailTrailer() : startDetailTrailer(); }; }
     $("#trailer-cta").onclick = () => startDetailTrailer();
-    if (hero.matches(":hover") && canHover()) startDetailTrailer();
+    if (localStorage.getItem("akur_autotrailer") !== "0") { clearTimeout(detailHoverT); detailHoverT = setTimeout(startDetailTrailer, 500); }
   }
 }
 function wireDetailHero(id, t){
   const hero = $("#detail-hero");
   hero.addEventListener("mouseenter", () => { if (!canHover() || !detailKey) return; clearTimeout(detailHoverT); detailHoverT = setTimeout(startDetailTrailer, 450); });
-  hero.addEventListener("mouseleave", stopDetailTrailer);
 }
 function startDetailTrailer(){
   if (detailTP || !detailKey || !$("#detail-overlay").classList.contains("show")) return;
@@ -2108,7 +2153,7 @@ async function plAttachVk(){
   const ok = await ensureVkApi(host);
   if (!ok || P.kind !== "vk") return;
   try { P.vk = VK.VideoPlayer(ifr); } catch (e) { return; }
-  const alive = () => { if (!P.custom && localStorage.getItem("akur_vkui") !== "1") { P.custom = true; stage.classList.add("custom"); plShowUi(); } };
+  const alive = () => { if (!P.custom) { P.custom = true; stage.classList.add("custom"); plShowUi(); } };
   const on = (ev, fn) => { try { P.vk.on(ev, fn); } catch (e) {} };
   on("inited", st => { plVkState(st); alive(); });
   on("started", st => { plVkState(st); P.paused = false; alive(); plRender(); });
@@ -2137,6 +2182,7 @@ function loadHls(){
   return new Promise(res => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"; s.onload = () => res(!!window.Hls); s.onerror = () => res(false); document.head.appendChild(s); });
 }
 async function plOpen(o){
+  stopHeroTrailer(); stopDetailTrailer();
   plReset();
   const embed = toEmbedUrl(o.url, o.start || 0);
   P.kind = isFileUrl(o.url) ? "file" : (/video_ext\.php/.test(embed) ? "vk" : "frame");

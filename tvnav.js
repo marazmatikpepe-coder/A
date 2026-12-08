@@ -20,7 +20,11 @@
   addEventListener('mousedown', function(){ setKbd(false); }, true);
   addEventListener('touchstart', function(){ setKbd(false); }, { passive: true, capture: true });
 
-  function vis(el){ return el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.disabled; }
+  var CV = typeof Element !== 'undefined' && Element.prototype.checkVisibility;
+  function vis(el){
+    if (el.disabled || el.getClientRects().length === 0) return false;
+    return CV ? el.checkVisibility({ checkVisibilityCSS: true }) : getComputedStyle(el).visibility !== 'hidden';
+  }
   function cands(scope){ return Array.prototype.filter.call(scope.querySelectorAll(SEL), function (el) { return vis(el) && el.tabIndex !== -1; }); }
 
   // Коды клавиш: буквы НЕ должны попадать сюда (например keyCode 66 — это клавиша B).
@@ -49,19 +53,20 @@
     for (var p = el; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).position === 'fixed') return true;
     return false;
   }
+  var BEH = TV ? 'auto' : 'smooth';
   function reveal(el, dir){
     var sx = scrollable(el, 'x'), sy = scrollable(el, 'y');
     if (!sx && !sy && inFixed(el)) return;           // закреплённые элементы (боковое меню) не прокручиваем
     var r = el.getBoundingClientRect();
     if (sx) {
       var s = sx.getBoundingClientRect();
-      sx.scrollTo({ left: sx.scrollLeft + (r.left + r.width / 2) - (s.left + s.width / 2), behavior: 'smooth' });
+      sx.scrollTo({ left: sx.scrollLeft + (r.left + r.width / 2) - (s.left + s.width / 2), behavior: BEH });
     }
     var view = sy ? sy.getBoundingClientRect() : { top: 0, bottom: innerHeight };
     var out = r.top < view.top + 40 || r.bottom > view.bottom - 40;
     if (dir === 'up' || dir === 'down' || out) {
       var delta = (r.top + r.height / 2) - (view.top + (view.bottom - view.top) / 2);
-      if (sy) sy.scrollBy({ top: delta, behavior: 'smooth' }); else if (!inFixed(el)) scrollBy({ top: delta, behavior: 'smooth' });
+      if (sy) sy.scrollBy({ top: delta, behavior: BEH }); else if (!inFixed(el)) scrollBy({ top: delta, behavior: BEH });
     }
   }
   function focusEl(el, dir){
@@ -76,8 +81,23 @@
   }
   function gap(a0, a1, b0, b1){ return b0 >= a1 ? b0 - a1 : (b1 <= a0 ? a0 - b1 : 0); }
 
+  function rowStep(dir, scope){
+    var cur = document.activeElement;
+    if (!cur || cur === document.body || !scope.contains(cur)) return false;
+    var row = cur.parentElement;
+    if (!row || !(row.scrollWidth > row.clientWidth + 2)) return false;
+    function sib(){ return Array.prototype.filter.call(row.children, function (el) { return el.matches(SEL) && el.tabIndex !== -1 && vis(el); }); }
+    var sibs = sib(), i = sibs.indexOf(cur);
+    if (i < 0 || sibs.length < 2) return false;
+    var nxt = dir === 'right' ? sibs[i + 1] : sibs[i - 1];
+    if (!nxt && dir === 'right' && H.more && H.more(row)) { sibs = sib(); nxt = sibs[i + 1]; }
+    if (!nxt) nxt = dir === 'right' ? sibs[0] : sibs[sibs.length - 1];
+    focusEl(nxt, dir); return true;
+  }
   function move(dir){
-    var scope = (H.scope && H.scope()) || document.body, list = cands(scope);
+    var scope = (H.scope && H.scope()) || document.body;
+    if ((dir === 'left' || dir === 'right') && rowStep(dir, scope)) return;
+    var list = cands(scope);
     if (!list.length) return;
     var cur = document.activeElement;
     if (!cur || cur === document.body || list.indexOf(cur) < 0) { focusEl(pickStart(list), dir); return; }
@@ -122,7 +142,7 @@
     if (!best && vertical) best = scan(false);
     if (!best && dir === 'down' && H.moreRows && H.moreRows()) { setTimeout(function () { move('down'); }, 90); return; }
     if (best) focusEl(best, dir);
-    else if (vertical) { var box = scrollable(cur, 'y'); (box || window).scrollBy({ top: dir === 'down' ? 240 : -240, behavior: 'smooth' }); }
+    else if (vertical) { var box = scrollable(cur, 'y'); (box || window).scrollBy({ top: dir === 'down' ? 240 : -240, behavior: BEH }); }
   }
   H.move = move; H.cands = cands;
   H.focusFirst = function (container) { var l = cands(container); if (l.length) { try { pickStart(l).focus({ preventScroll: true }); } catch (x) {} } };

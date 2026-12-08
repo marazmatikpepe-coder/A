@@ -1,6 +1,7 @@
 // Cloudflare Worker AKUR.
 //  1) Прокси TMDB: картинки (/t/p/...) и API (/3/...), кэш на месяц.
-//  2) QR-вход для ТВ: POST /qr/approve {code, idToken} — телефон подтверждает вход, воркер выдаёт ТВ «пропуск» Firebase.
+//  2) Трейлеры для РФ: GET /yt/<id ролика YouTube> отдаёт обычный видеофайл (ЭКСПЕРИМЕНТАЛЬНО, см. PROXY-README.txt).
+//  3) QR-вход для ТВ: POST /qr/approve {code, idToken} — телефон подтверждает вход, воркер выдаёт ТВ «пропуск» Firebase.
 //
 // Для QR-входа в настройках воркера (Settings -> Variables and Secrets) нужно:
 //   FIREBASE_API_KEY      (текст)  — apiKey из firebase-config.js
@@ -11,7 +12,7 @@
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, POST, OPTIONS",
-  "access-control-allow-headers": "content-type",
+  "access-control-allow-headers": "content-type, range",
 };
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { ...CORS, "content-type": "application/json; charset=utf-8" } });
 
@@ -45,6 +46,45 @@ async function dbAccessToken(sa) {
 async function customToken(uid, sa) {
   const iat = Math.floor(Date.now() / 1000);
   return signJwt({ iss: sa.client_email, sub: sa.client_email, aud: "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit", iat, exp: iat + 3600, uid }, sa);
+}
+
+// ---------- Трейлеры YouTube как обычное видео (для регионов, где YouTube недоступен) ----------
+const YT_UA = "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip";
+const ytCache = new Map();   // id -> {url, exp}
+async function ytResolve(id) {
+  const hit = ytCache.get(id);
+  if (hit && hit.exp > Date.now()) return hit.url;
+  const body = {
+    context: { client: { clientName: "ANDROID_VR", clientVersion: "1.60.19", deviceMake: "Oculus", deviceModel: "Quest 3", androidSdkVersion: 32, osName: "Android", osVersion: "12L", hl: "en", gl: "US" } },
+    videoId: id, contentCheckOk: true, racyCheckOk: true,
+  };
+  const r = await fetch("https://www.youtube.com/youtubei/v1/player?prettyPrint=false", {
+    method: "POST",
+    headers: { "content-type": "application/json", "user-agent": YT_UA, "x-youtube-client-name": "28", "x-youtube-client-version": "1.60.19" },
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => null);
+  const sd = j && j.streamingData; if (!sd) return null;
+  const mp4 = f => f.url && /^video\/mp4/.test(f.mimeType || "");
+  const prog = (sd.formats || []).filter(mp4).sort((a, b) => (b.height || 0) - (a.height || 0));
+  let pick = prog.find(f => (f.height || 0) <= 720) || prog[0];
+  if (!pick) pick = (sd.adaptiveFormats || []).filter(f => mp4(f) && /avc1/.test(f.mimeType) && (f.height || 0) <= 720).sort((a, b) => (b.height || 0) - (a.height || 0))[0];
+  if (!pick) return null;
+  ytCache.set(id, { url: pick.url, exp: Date.now() + 20 * 60 * 1000 });
+  return pick.url;
+}
+async function ytStream(req, id) {
+  if (!/^[\w-]{11}$/.test(id)) return json({ error: "bad_id" }, 400);
+  let url; try { url = await ytResolve(id); } catch (e) { url = null; }
+  if (!url) return json({ error: "no_stream", message: "Не удалось получить трейлер" }, 404);
+  const h = { "user-agent": YT_UA }; const range = req.headers.get("range"); if (range) h.range = range;
+  const up = await fetch(url, { headers: h });
+  if (!up.ok && up.status !== 206) { ytCache.delete(id); return json({ error: "upstream", status: up.status }, 502); }
+  const out = new Headers(CORS);
+  ["content-type", "content-length", "content-range", "accept-ranges"].forEach(k => { const v = up.headers.get(k); if (v) out.set(k, v); });
+  if (!out.has("accept-ranges")) out.set("accept-ranges", "bytes");
+  out.set("cache-control", "public, max-age=3600");
+  return new Response(up.body, { status: up.status, headers: out });
 }
 
 async function qrApprove(req, env) {
@@ -84,6 +124,9 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (u.pathname === "/qr/approve" && req.method === "POST") {
       try { return await qrApprove(req, env || {}); } catch (e) { return json({ error: "server", message: "Ошибка сервера: " + (e && e.message || e) }, 500); }
+    }
+    if (u.pathname.startsWith("/yt/") && req.method === "GET") {
+      try { return await ytStream(req, decodeURIComponent(u.pathname.slice(4))); } catch (e) { return json({ error: "server", message: String(e && e.message || e) }, 500); }
     }
     let target;
     if (u.pathname.startsWith("/t/p/")) target = "https://image.tmdb.org" + u.pathname;

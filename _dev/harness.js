@@ -22,7 +22,8 @@ exports.launch=async function(opts={}){
       return route.fulfill({status:404,body:''});
     }
     if(u.hostname==='vk.com'&&u.pathname==='/video_ext.php') return route.fulfill({contentType:'text/html',body:'<html><body style="background:#123"></body></html>'});
-    if(u.hostname==='api.themoviedb.org'){
+    const isW=u.hostname==='worker.test'&&u.pathname.startsWith('/3/');
+    if(u.hostname==='api.themoviedb.org'||isW){
       if(!opts.tmdb) return route.fulfill({contentType:'application/json',body:'{}'});
       const p=u.pathname; let body={};
       if(/\/search\//.test(p)) body={results:[{id:555}]};
@@ -36,7 +37,7 @@ exports.launch=async function(opts={}){
       return route.fulfill({contentType:'application/json',body:JSON.stringify(body)});
     }
     if(u.hostname==='www.youtube.com'&&u.pathname==='/iframe_api') return route.fulfill({contentType:'text/javascript',body:`window.YT={Player:function(el,o){const self=this;const f=document.createElement('iframe');f.src='about:blank';f.className='fake-yt';el.parentNode.replaceChild(f,el);window.__ytCalls=window.__ytCalls||[];window.__ytCalls.push(['create',o.videoId,JSON.stringify(o.playerVars)]);let muted=true;this.mute=()=>{muted=true;window.__ytCalls.push(['mute'])};this.unMute=()=>{muted=false;window.__ytCalls.push(['unMute'])};this.setVolume=()=>{};this.playVideo=()=>{setTimeout(()=>o.events.onStateChange({data:1,target:self}),20)};this.pauseVideo=()=>{o.events.onStateChange({data:2,target:self})};this.destroy=()=>{f.remove();window.__ytCalls.push(['destroy'])};setTimeout(()=>o.events.onReady({target:self}),40);}};setTimeout(()=>window.onYouTubeIframeAPIReady&&window.onYouTubeIframeAPIReady(),10);`});
-    if(u.hostname==='image.tmdb.org') return route.fulfill({contentType:'image/gif',body:Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7','base64')});
+    if(u.hostname==='image.tmdb.org'||(u.hostname==='worker.test'&&u.pathname.startsWith('/t/p/'))) return route.fulfill({contentType:'image/gif',body:Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7','base64')});
     return route.abort();
   });
   return {b,page};

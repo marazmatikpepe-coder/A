@@ -22,7 +22,8 @@ const short=s=>s.replace(/\s+/g,' ').slice(0,40);
   await page.locator('#hero-vctl [data-act="pause"]').click(); await page.waitForTimeout(100);
   ok('pause button toggles icon',await page.locator('#hero-vctl [data-act="pause"] svg').count()===1);
   await page.mouse.move(5,5); await page.waitForTimeout(300);
-  ok('mouse leave stops trailer',await page.locator('#hero .tr-box').count()===0);
+  ok('after pause + mouse leave the trailer box stays (paused)',await page.locator('#hero .tr-box').count()===1);
+  await page.locator('#hero-vctl [data-act="pause"]').click(); await page.waitForTimeout(100);  // снова играет
   // detail
   await page.locator('.card[data-id="m3"]').first().click(); await page.waitForTimeout(900);
   const d=await page.evaluate(()=>({logo:getComputedStyle(document.querySelector('#detail-logo')).display,title:getComputedStyle(document.querySelector('#detail-title')).display,cast:document.querySelectorAll('.cast-card').length,fb:document.querySelector('#detail-bd').classList.contains('fb'),src:document.querySelector('#detail-bd').src.slice(-24)}));
@@ -30,10 +31,10 @@ const short=s=>s.replace(/\s+/g,' ').slice(0,40);
   ok('detail: logo shown, text title hidden',d.logo!=='none'&&d.title==='none');
   ok('detail: backdrop real (not blurred poster)',!d.fb);
   ok('detail: 16 cast cards',d.cast===16);
-  await page.locator('#detail-hero').hover(); await page.waitForTimeout(1000);
-  ok('detail hover starts trailer',await page.locator('#detail-hero .tr-box.on').count()===1);
-  await page.mouse.move(5,5); await page.waitForTimeout(300);
-  ok('detail leave stops trailer',await page.locator('#detail-hero .tr-box').count()===0);
+  await page.waitForTimeout(900);
+  ok('detail: trailer starts by itself (no hover needed)',await page.locator('#detail-hero .tr-box.on').count()===1);
+  await page.mouse.move(5,5); await page.waitForTimeout(400);
+  ok('detail: trailer keeps playing after mouse leaves',await page.locator('#detail-hero .tr-box').count()===1);
   // remote nav in detail
   await page.evaluate(()=>document.querySelector('#detail-play').focus());
   const seq=async(k,n)=>{const o=[];for(let i=0;i<n;i++){await page.keyboard.press(k);await page.waitForTimeout(300);o.push(short(await h.active(page)))}return o};
