@@ -46,6 +46,8 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setUseWideViewPort(true);          // страница сама задаёт ширину раскладки (width=1600), на любом ТВ
+        s.setLoadWithOverviewMode(true);
         s.setSupportMultipleWindows(false);
         s.setLoadsImagesAutomatically(true);
         s.setMediaPlaybackRequiresUserGesture(false);

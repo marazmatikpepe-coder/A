@@ -11,6 +11,19 @@
   window.AKUR_TV = TV;
   if (TV) root.classList.add('tv', 'kbd');
 
+  // Диагностика на ТВ: ошибки и старый WebView показываются внизу экрана (можно сфотографировать и прислать)
+  if (TV) {
+    var cm = /Chrome\/(\d+)/.exec(navigator.userAgent), chromeVer = cm ? +cm[1] : 0;
+    var banner = function (text, ms) {
+      var d = document.getElementById('akur-diag');
+      if (!d) { d = document.createElement('div'); d.id = 'akur-diag'; d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:rgba(120,20,30,.94);color:#fff;font:16px sans-serif;padding:10px 14px;border-radius:10px;pointer-events:none;white-space:pre-wrap'; (document.body || root).appendChild(d); }
+      d.textContent = text; clearTimeout(d._t); d._t = setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, ms || 15000);
+    };
+    window.addEventListener('error', function (e) { if (e.target && e.target !== window) return; banner('Ошибка: ' + (e.message || '?') + ' (' + String(e.filename || '').split('/').pop() + ':' + e.lineno + ')\nWebView: Chrome ' + chromeVer); });
+    window.addEventListener('unhandledrejection', function (e) { banner('Ошибка: ' + String(e.reason && e.reason.message || e.reason) + '\nWebView: Chrome ' + chromeVer); });
+    if (chromeVer && chromeVer < 90) setTimeout(function () { banner('Старый WebView (Chrome ' + chromeVer + '). Обновите «Android System WebView» в Google Play — иначе возможны сбои.', 20000); }, 3000);
+  }
+
   function setKbd(on){ if (!on && TV) return; root.classList.toggle('kbd', on); }
   addEventListener('mousemove', function (e) {
     if (Date.now() - lastKey < 500) return;

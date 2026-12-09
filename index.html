@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script>(function(){try{var tv=/AKUR-TV/.test(navigator.userAgent)||/[?&]tv=1\b/.test(location.search)||localStorage.getItem('akur_tv')==='1';if(tv&&!/[?&]tv=0\b/.test(location.search)){document.querySelector('meta[name=viewport]').setAttribute('content','width=1600');}}catch(e){}})();</script>
+<script>(function(){try{var d=document.documentElement,tv=/AKUR-TV/.test(navigator.userAgent)||/[?&]tv=1\b/.test(location.search)||localStorage.getItem('akur_tv')==='1';if(tv&&!/[?&]tv=0\b/.test(location.search)){document.querySelector('meta[name=viewport]').setAttribute('content','width=1600');}
+var l=localStorage.getItem('akur_lite'),weak=(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||(navigator.deviceMemory&&navigator.deviceMemory<=4);if(l==='1'||(l!=='0'&&weak))d.classList.add('lite');}catch(e){}})();</script>
 <title>AKUR — стриминг</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://image.tmdb.org">
@@ -65,11 +66,11 @@ button{font-family:inherit;}
 /* ---------- HERO ---------- */
 .hero{position:relative; height:64vh; min-height:420px; max-height:640px; overflow:hidden; border-radius:0 0 22px 22px;}
 .hero-slide{
-  position:absolute; inset:0; opacity:0; transition:opacity .7s ease; background-size:cover; background-position:center top;
+  position:absolute; top:0; right:0; bottom:0; left:0; opacity:0; transition:opacity .7s ease; background-size:cover; background-position:center top;
 }
 .hero-slide.active{opacity:1;}
 .hero-slide::after{
-  content:""; position:absolute; inset:0;
+  content:""; position:absolute; top:0; right:0; bottom:0; left:0;
   background:
     linear-gradient(90deg, rgba(10,10,12,.96) 8%, rgba(10,10,12,.55) 45%, rgba(10,10,12,.05) 75%),
     linear-gradient(0deg, var(--bg) 0%, rgba(10,10,12,.05) 38%, rgba(10,10,12,.25) 100%);
@@ -132,7 +133,7 @@ button{font-family:inherit;}
 .empty-state{color:var(--muted); text-align:center; padding:60px 20px; font-size:14.5px;}
 
 /* ---------- MODALS / OVERLAYS ---------- */
-.overlay{position:fixed; inset:0; background:rgba(3,10,7,.78); backdrop-filter:blur(6px); z-index:500; display:none; align-items:center; justify-content:center; padding:20px;}
+.overlay{position:fixed; top:0; right:0; bottom:0; left:0; background:rgba(3,10,7,.78); backdrop-filter:blur(6px); z-index:500; display:none; align-items:center; justify-content:center; padding:20px;}
 .overlay.show{display:flex;}
 .detail-modal{
   width:100%; max-width:760px; max-height:88vh; overflow-y:auto; background:var(--panel); border:1px solid var(--line);
@@ -208,7 +209,7 @@ html.kbd .btn:hover, html.kbd .nav-item:hover{filter:none;}
 html.kbd .star:focus{transform:scale(1.25);}
 
 /* ---------- SPLASH / HISTORY / TRAILER ---------- */
-#splash{position:fixed; inset:0; z-index:9999; background:var(--bg); display:grid; place-items:center; pointer-events:none; animation:splashOut .3s ease-out forwards;}
+#splash{position:fixed; top:0; right:0; bottom:0; left:0; z-index:9999; background:var(--bg); display:grid; place-items:center; pointer-events:none; animation:splashOut .3s ease-out forwards;}
 #splash img{width:84px; height:84px; object-fit:contain; animation:splashPop .3s ease-out;}
 @keyframes splashOut{0%,60%{opacity:1; visibility:visible;} 100%{opacity:0; visibility:hidden;}}
 @keyframes splashPop{from{transform:scale(.7); opacity:0;} to{transform:scale(1); opacity:1;}}
@@ -237,13 +238,13 @@ html.kbd .star:focus{transform:scale(1.25);}
 .hero-nav-arrow{display:flex; align-items:center; justify-content:center;}
 
 /* ---------- ВИДЕО В ШАПКЕ, ЛОГО, ЗАДНИК ---------- */
-.hero-bg{position:absolute; inset:0; background-size:cover; background-position:center top; background-repeat:no-repeat;}
+.hero-bg{position:absolute; top:0; right:0; bottom:0; left:0; background-size:cover; background-position:center top; background-repeat:no-repeat;}
 .hero-bg.blur{filter:blur(22px) brightness(.55); transform:scale(1.15);}
-.hero-video, .hero-video .tr-box{position:absolute; inset:0; overflow:hidden; pointer-events:none;}
+.hero-video, .hero-video .tr-box{position:absolute; top:0; right:0; bottom:0; left:0; overflow:hidden; pointer-events:none;}
 .tr-box{opacity:0; transition:opacity .7s; background:#000;}
 .tr-box.on{opacity:1;}
 .tr-box iframe{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); border:0; pointer-events:none;}
-.hero-slide{position:absolute; inset:0; opacity:0; transition:opacity .6s;}
+.hero-slide{position:absolute; top:0; right:0; bottom:0; left:0; opacity:0; transition:opacity .6s;}
 .hero-slide.active{opacity:1;}
 .title-logo{display:block; max-width:min(440px,62vw); max-height:130px; object-fit:contain; object-position:left bottom; filter:drop-shadow(0 4px 18px rgba(0,0,0,.65)); margin-bottom:14px;}
 .vctl{position:absolute; top:16px; right:16px; z-index:6; display:flex; gap:8px; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .2s;}
@@ -256,7 +257,7 @@ html.kbd .star:focus{transform:scale(1.25);}
 .detail-hero .detail-backdrop{display:block; position:relative; z-index:0;}
 .detail-backdrop.fb{filter:blur(18px) brightness(.55); transform:scale(1.15);}
 .detail-hero .hero-video{z-index:1;}
-.detail-hero-shade{position:absolute; inset:0; z-index:2; pointer-events:none; background:linear-gradient(0deg,var(--panel) 0%,rgba(15,31,23,.1) 45%,rgba(0,0,0,.25) 100%);}
+.detail-hero-shade{position:absolute; top:0; right:0; bottom:0; left:0; z-index:2; pointer-events:none; background:linear-gradient(0deg,var(--panel) 0%,rgba(15,31,23,.1) 45%,rgba(0,0,0,.25) 100%);}
 .hero-logo{position:absolute; left:30px; bottom:20px; z-index:3; margin:0; max-height:110px; max-width:min(380px,55%);}
 #detail-vctl{right:62px; top:16px; z-index:7;}
 .trailer-cta{position:absolute; z-index:4; right:16px; bottom:16px; width:54px; height:54px; border-radius:50%; background:var(--accent); border:none; color:#fff; display:none; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 8px 24px rgba(47,158,107,.5);}
@@ -307,7 +308,7 @@ html.kbd .star:focus{transform:scale(1.25);}
 .frame-card:hover, .frame-card:focus{transform:translateY(-4px);}
 .frame-img{position:relative; aspect-ratio:16/9; border-radius:12px; background-size:cover; background-position:center; background-color:#12251b; overflow:hidden; box-shadow:0 10px 24px rgba(0,0,0,.4);}
 .frame-img.fb{box-shadow:inset 0 0 0 999px rgba(7,18,13,.45), 0 10px 24px rgba(0,0,0,.4);}
-.frame-play{position:absolute; inset:0; margin:auto; width:54px; height:54px; border-radius:50%; background:rgba(0,0,0,.62); border:2px solid #fff; color:#fff; display:flex; align-items:center; justify-content:center; opacity:0; transform:scale(.85); transition:.15s;}
+.frame-play{position:absolute; top:0; right:0; bottom:0; left:0; margin:auto; width:54px; height:54px; border-radius:50%; background:rgba(0,0,0,.62); border:2px solid #fff; color:#fff; display:flex; align-items:center; justify-content:center; opacity:0; transform:scale(.85); transition:.15s;}
 .frame-card:hover .frame-play, .frame-card:focus .frame-play{opacity:1; transform:none;}
 .frame-info{position:absolute; top:8px; right:8px; width:30px; height:30px; border-radius:50%; background:rgba(0,0,0,.65); border:none; color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; opacity:0; padding:0;}
 .frame-card:hover .frame-info, .frame-card:focus-within .frame-info{opacity:1;}
@@ -355,14 +356,21 @@ html.kids .nav-item[data-view="genres"], html.kids .nav-item[data-view="kids"]{d
 .pin-key.fn{background:transparent; border-color:transparent; color:#9db3a7;}
 .pin-key.fn:hover, .pin-key.fn:focus{color:#fff; background:rgba(255,255,255,.08);}
 #pin-extra{margin-top:16px;}
-/* ---- режим ТВ: лёгкий интерфейс, без тяжёлых эффектов ---- */
-html.tv *, html.tv *::before, html.tv *::after{backdrop-filter:none !important; -webkit-backdrop-filter:none !important; text-shadow:none !important; scroll-behavior:auto !important; transition:none !important;}
-html.tv .card, html.tv .btn, html.tv .nav-item{transition:transform .1s !important;}
-html.tv .hero-bg.blur, html.tv .detail-backdrop.fb{filter:none !important; transform:none !important;}
-html.tv .card:focus, html.tv .card.focused{box-shadow:none !important;}
-html.tv .overlay{background:rgba(3,10,7,.94) !important;}
+/* ---- лёгкий режим (ТВ и слабые ПК): без тяжёлых эффектов ---- */
+html.tv *, html.tv *::before, html.tv *::after, html.lite *, html.lite *::before, html.lite *::after{backdrop-filter:none !important; -webkit-backdrop-filter:none !important; text-shadow:none !important; scroll-behavior:auto !important; transition:none !important;}
+html.tv .card, html.tv .btn, html.tv .nav-item, html.lite .card, html.lite .btn, html.lite .nav-item{transition:transform .1s !important;}
+html.tv .hero-bg.blur, html.tv .detail-backdrop.fb, html.lite .hero-bg.blur, html.lite .detail-backdrop.fb{filter:none !important; transform:none !important;}
+html.tv .card, html.tv .frame-img, html.lite .card, html.lite .frame-img{box-shadow:none !important;}
+html.tv .overlay, html.lite .overlay{background:rgba(3,10,7,.94) !important;}
 html.tv :focus-visible{outline:3px solid var(--accent2) !important; outline-offset:2px;}
-html.tv .hero-slide{will-change:auto !important;}
+html.tv .hero-slide, html.lite .hero-slide{will-change:auto !important;}
+/* запасные размеры для старых браузеров/ТВ без aspect-ratio (иначе постеры «схлопываются» наполовину) */
+@supports not (aspect-ratio:1/1){
+  .card .poster{height:249px;}
+  .frame-img{height:163px;}
+  .detail-backdrop{height:38vw; max-height:380px;}
+  .pf img{height:150px;}
+}
 /* ---- режим ТВ ---- */
 html.tv #admin-link{display:none !important;}
 /* ---- поддержка ---- */
@@ -406,19 +414,20 @@ html.tv #admin-link{display:none !important;}
 .age-badge{display:inline-block; border:1.5px solid rgba(255,255,255,.55); border-radius:6px; padding:0 7px; font-weight:800; font-size:12px; line-height:20px;}
 
 /* ---------- ПЛЕЕР ---------- */
-.player-overlay{position:fixed; inset:0; background:#000; z-index:900; display:none;}
+.player-overlay{position:fixed; top:0; right:0; bottom:0; left:0; background:#000; z-index:900; display:none;}
 .player-overlay.show{display:block; animation:plIn .32s ease-out;}
 @keyframes plIn{from{opacity:0; transform:scale(1.02);}}
-.pl-stage{position:absolute; inset:0; background:#000; overflow:hidden; user-select:none; -webkit-user-select:none; --pl-pad:22px;}
+.pl-stage{position:absolute; top:0; right:0; bottom:0; left:0; background:#000; overflow:hidden; user-select:none; -webkit-user-select:none; --pl-pad:22px;}
 .pl-stage video, .pl-stage iframe{position:absolute; left:0; top:0; width:100%; height:100%; border:0; background:#000;}
 .pl-stage[data-kind="file"] iframe{display:none;}
 .pl-stage:not([data-kind="file"]) video{display:none;}
-.pl-stage.custom[data-kind="vk"] iframe{pointer-events:none; top:-9%; height:118%;}     /* панели VK уходят за край кадра */
+.pl-stage.custom[data-kind="vk"] iframe{pointer-events:none; top:-18%; height:136%;}     /* панели VK уходят за край кадра */
 .pl-stage.ad iframe{pointer-events:auto !important; top:0 !important; height:100% !important;}
-.pl-shield{position:absolute; inset:0; z-index:2; outline:none;}
-.pl-vkmask{display:none; position:absolute; left:0; right:0; top:0; bottom:0; z-index:1; pointer-events:none;
-  background:linear-gradient(to bottom,#000 0,#000 11%,transparent 16%,transparent 66%,#000 74%,#000 100%);}
-.pl-stage.custom.paused[data-kind="vk"] .pl-vkmask{display:block;}   /* на паузе VK рисует «Смотрите похожее» — закрываем */
+.pl-shield{position:absolute; top:0; right:0; bottom:0; left:0; z-index:2; outline:none;}
+.pl-vkmask{display:none; position:absolute; left:0; right:0; top:0; bottom:0; z-index:1; pointer-events:none;}
+.pl-stage.custom[data-kind="vk"] .pl-vkmask{display:block;}
+.pl-vkmask::after{content:""; position:absolute; right:0; bottom:0; width:320px; height:96px; background:linear-gradient(to left,#000 62%,transparent);}   /* значок «VK Видео» в углу */
+.pl-stage.custom.paused[data-kind="vk"] .pl-vkmask{background:linear-gradient(to bottom,#000 0,#000 11%,transparent 16%,transparent 66%,#000 74%,#000 100%);}   /* на паузе VK рисует «Смотрите похожее» — закрываем */
 .pl-stage:not(.custom) .pl-shield, .pl-stage.ad .pl-shield{pointer-events:none;}
 .pl-top{position:absolute; top:0; left:0; right:0; z-index:5; display:flex; align-items:center; gap:14px; padding:var(--pl-pad); background:linear-gradient(rgba(0,0,0,.78),transparent); transition:opacity .35s, transform .35s;}
 .pl-stage:not(.custom) .pl-top{background:none; right:auto; width:auto; padding:14px;}
@@ -833,7 +842,8 @@ function ensureArt(id, t){
 }
 
 // ---------- Трейлер без интерфейса YouTube: свой звук и пауза ----------
-const canHover = () => !window.AKUR_TV && matchMedia("(hover:hover)").matches && !document.documentElement.classList.contains("kbd") && localStorage.getItem("akur_autotrailer") !== "0";
+const autoTrailerOn = () => { const v = localStorage.getItem("akur_autotrailer"); return v === "1" || (v !== "0" && !document.documentElement.classList.contains("lite")); };
+const canHover = () => !window.AKUR_TV && matchMedia("(hover:hover)").matches && !document.documentElement.classList.contains("kbd") && autoTrailerOn();
 const wantSound = () => localStorage.getItem("akur_sound") !== "0" && (!navigator.userActivation || navigator.userActivation.hasBeenActive);
 let ytApiP = null;
 function loadYT(){
@@ -867,7 +877,7 @@ function createTrailer(host, key, onUi){
   const startMp4 = () => {
     const v = document.createElement("video");
     v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.preload = "auto"; v.setAttribute("playsinline", "");
-    v.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;";
+    v.style.cssText = "position:absolute;top:0; right:0; bottom:0; left:0;width:100%;height:100%;object-fit:cover;";
     v.addEventListener("playing", gotPlaying);
     v.addEventListener("pause", () => { if (!ctl.dead) { ctl.paused = true; onUi && onUi(ctl); } });
     v.addEventListener("error", () => { if (ctl.dead || ctl.playing) return; fallback(); });
@@ -947,7 +957,7 @@ async function loadTmdbExtras(id, t){
   try {
     const d = tmdbCache[id] || (tmdbCache[id] = await tmdbGet(`/${tmdbTypeOf(t)}/${tid}`, { append_to_response: "credits" }));
     if ($("#detail-modal").dataset.id !== id) return;
-    const cast = (d.credits?.cast || []).slice(0, 16);
+    const cast = ((d.credits && d.credits.cast) || []).slice(0, 16);
     const box = $("#detail-cast-box");
     if (cast.length && box) {
       box.innerHTML = castHtml(cast);
@@ -967,7 +977,7 @@ async function openPerson(pid){
     let bio = d.biography;
     if (!bio) { try { bio = (await tmdbGet(`/person/${pid}`, { language: "en-US" })).biography; } catch {} }
     const seen = new Set();
-    const films = (d.combined_credits?.cast || []).filter(c => c.poster_path).sort((a, b) => b.popularity - a.popularity)
+    const films = ((d.combined_credits && d.combined_credits.cast) || []).filter(c => c.poster_path).sort((a, b) => b.popularity - a.popularity)
       .filter(c => { const k = c.media_type + c.id; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 18);
     const lib = c => Object.entries(titles).find(([_, t]) => t.tmdbId === c.id && tmdbTypeOf(t) === (c.media_type === "tv" ? "tv" : "movie"));
     m.innerHTML = `<button class="detail-close" id="person-close">${ic("close",16)}</button>
@@ -1146,7 +1156,7 @@ function pickProfile(pid){
 }
 async function switchProfile(pid){
   if (pid === activeProfile) return;
-  await activateProfile(pid, true); renderAll(); showToast("Профиль: " + (profiles[pid]?.name || ""));
+  await activateProfile(pid, true); renderAll(); showToast("Профиль: " + ((profiles[pid] && profiles[pid].name) || ""));
 }
 async function activateProfile(pid, fresh){
   activeProfile = pid; rememberProfile(pid, !fresh);
@@ -1245,7 +1255,7 @@ $("#pedit-modal").addEventListener("click", async e => {
     if (!d.name) { showToast("Введите имя профиля"); return; }
     const pid = editing.id || newPid();
     if (!editing.id && Object.keys(profiles).length >= MAX_PROFILES) { showToast(`Не больше ${MAX_PROFILES} профилей`); return; }
-    profiles[pid] = { ...d, createdAt: profiles[pid]?.createdAt || Date.now() };
+    profiles[pid] = { ...d, createdAt: (profiles[pid] && profiles[pid].createdAt) || Date.now() };
     await saveMeta(pid);
     $("#pedit-overlay").classList.remove("show");
     if (pid === activeProfile) { applyProfileUi(); renderAll(); }
@@ -1381,7 +1391,8 @@ function renderSettings(){
       <div class="detail-actions"><button class="btn btn-secondary" data-set="devices" type="button">Показать устройства</button></div></div>
     <div class="set-block"><div class="set-title">${ic("film", 18)} Трейлеры и плеер</div>
       ${sw("set-sound", "Звук в трейлерах", localStorage.getItem("akur_sound") !== "0")}
-      ${sw("set-autotrailer", "Запускать трейлер при наведении", localStorage.getItem("akur_autotrailer") !== "0")}
+      ${sw("set-autotrailer", "Запускать трейлеры (в блоке с фильмами и в информации о фильме)", autoTrailerOn())}
+      ${sw("set-lite", "Лёгкий режим (для слабых компьютеров: без размытия и анимаций)", document.documentElement.classList.contains("lite"))}
     </div>
     <div class="set-block"><div class="set-title">${ic("monitor", 18)} Вход на телевизоре</div>
       <p class="mu">Открыли AKUR на телевизоре? Отсканируйте QR-код с экрана ТВ камерой телефона или введите код вручную — телевизор войдёт в ваш аккаунт.</p>
@@ -1410,8 +1421,9 @@ $("#settings-modal").addEventListener("click", async e => {
   renderSettings();
 });
 $("#settings-modal").addEventListener("change", e => {
-  const m = { "set-sound": ["akur_sound", v => v ? "1" : "0"], "set-autotrailer": ["akur_autotrailer", v => v ? "1" : "0"] }[e.target.id];
+  const m = { "set-sound": ["akur_sound", v => v ? "1" : "0"], "set-autotrailer": ["akur_autotrailer", v => v ? "1" : "0"], "set-lite": ["akur_lite", v => v ? "1" : "0"] }[e.target.id];
   if (m) { try { localStorage.setItem(m[0], m[1](e.target.checked)); } catch (x) {} }
+  if (e.target.id === "set-lite") { document.documentElement.classList.toggle("lite", e.target.checked); if (e.target.checked) { stopHeroTrailer(); stopDetailTrailer(); } }
 });
 
 
@@ -1638,7 +1650,7 @@ function bindHeroButtons(){
 function startHeroTrailer(){
   const e = heroList[heroIndex]; if (!e || heroTP || $("#detail-overlay").classList.contains("show")) return;
   const key = artOf(e.id, e.t).trailer; if (!key) return;
-  const host = $$(".hero-slide")[heroIndex]?.querySelector(".hero-video"); if (!host) return;
+  const host = ($$(".hero-slide")[heroIndex] || document.createElement("i")).querySelector(".hero-video"); if (!host) return;
   const c = createTrailer(host, key, ctl => { updateVctl($("#hero-vctl"), ctl); if (!ctl && heroTP === c) heroTP = null; });
   heroTP = c;
 }
@@ -1732,9 +1744,9 @@ function buildRowDefs(){
   const yr = new Date().getFullYear();
   add("fresh", "Свежее кино", vis.filter(([_, t]) => t.year >= yr - 1));
   const sc = {}; vis.forEach(([_, t]) => { if (t.studioId) sc[t.studioId] = (sc[t.studioId] || 0) + 1; });
-  Object.keys(sc).sort((x, y) => sc[y] - sc[x]).slice(0, 2).forEach(sid => add("st:" + sid, `Студия «${studios[sid]?.name || "—"}»`, byRating(vis.filter(([_, t]) => t.studioId === sid))));
+  Object.keys(sc).sort((x, y) => sc[y] - sc[x]).slice(0, 2).forEach(sid => add("st:" + sid, `Студия «${(studios[sid] && studios[sid].name) || "—"}»`, byRating(vis.filter(([_, t]) => t.studioId === sid))));
   const ac = {}; vis.forEach(([_, t]) => (t.actorIds || []).forEach(x => ac[x] = (ac[x] || 0) + 1));
-  Object.keys(ac).sort((x, y) => ac[y] - ac[x]).slice(0, 2).forEach(aid => add("ac:" + aid, `С участием: ${actors[aid]?.name || "—"}`, byRating(vis.filter(([_, t]) => (t.actorIds || []).includes(aid)))));
+  Object.keys(ac).sort((x, y) => ac[y] - ac[x]).slice(0, 2).forEach(aid => add("ac:" + aid, `С участием: ${(actors[aid] && actors[aid].name) || "—"}`, byRating(vis.filter(([_, t]) => (t.actorIds || []).includes(aid)))));
   const extra = ["Выбор редакции", "Что посмотреть вечером", "Ещё интересное", "Из того, что вы могли пропустить", "Тихий вечер", "Смотрите всей семьёй", "Неожиданные находки"];
   for (let k = 0; defs.length < ROWS_TARGET && k < 12; k++) add("x" + k, extra[k % extra.length] + (k >= extra.length ? " " + (Math.floor(k / extra.length) + 1) : ""), seededShuffle(vis, day * 31 + k + 7).slice(0, 18), { min: 6 });
   return defs;
@@ -1880,8 +1892,8 @@ function openDetails(id, autoplay){
   const t = titles[id];
   if (!t) return;
   stopHeroTrailer(); stopDetailTrailer();
-  const studioName = studios[t.studioId]?.name || "";
-  const actorNames = (t.actorIds||[]).map(aid => actors[aid]?.name).filter(Boolean).join(", ");
+  const studioName = (studios[t.studioId] && studios[t.studioId].name) || "";
+  const actorNames = (t.actorIds||[]).map(aid => actors[aid] && actors[aid].name).filter(Boolean).join(", ");
   const rating = getRating(t);
   const art = artOf(id, t);
 
@@ -1958,7 +1970,7 @@ function applyDetailArt(id, t, art){
     hero.classList.add("has-trailer");
     if (btn) { btn.style.display = ""; btn.onclick = () => { detailTP ? stopDetailTrailer() : startDetailTrailer(); }; }
     $("#trailer-cta").onclick = () => startDetailTrailer();
-    if (localStorage.getItem("akur_autotrailer") !== "0") { clearTimeout(detailHoverT); detailHoverT = setTimeout(startDetailTrailer, 500); }
+    if (autoTrailerOn()) { clearTimeout(detailHoverT); detailHoverT = setTimeout(startDetailTrailer, 500); }
   }
 }
 function wireDetailHero(id, t){
@@ -2499,7 +2511,7 @@ async function recordHistory(titleId, genres, extra){
 // ================= RATING =================
 function promptRating(titleId){
   pendingRateId = titleId;
-  $("#rate-title").textContent = titles[titleId]?.title || "";
+  $("#rate-title").textContent = (titles[titleId] && titles[titleId].title) || "";
   highlightStars(userRatings[titleId] || 0);
   $("#rate-overlay").classList.add("show");
 }

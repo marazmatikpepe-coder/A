@@ -5,6 +5,8 @@ exports.launch=async function(opts={}){
   const b=await chromium.launch();
   const ctx=await b.newContext({viewport:opts.viewport||{width:1280,height:720}});
   const page=await ctx.newPage();
+  // по умолчанию тестовый «компьютер» мощный (иначе включится лёгкий режим); слабый — opts.weak или свой initScript
+  if(!opts.weak) await ctx.addInitScript(()=>{ try{ Object.defineProperty(navigator,'hardwareConcurrency',{value:8,configurable:true}); Object.defineProperty(navigator,'deviceMemory',{value:8,configurable:true}); }catch(e){} });
   page.on('pageerror',e=>console.log('PAGEERROR',e.message));
   page.on('console',m=>{ if(m.type()==='error') console.log('CONSOLE.ERR',m.text().slice(0,200)); });
   await page.route('**/*',async route=>{

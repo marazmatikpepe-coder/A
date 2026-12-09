@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script>(function(){try{var tv=/AKUR-TV/.test(navigator.userAgent)||/[?&]tv=1\b/.test(location.search)||localStorage.getItem('akur_tv')==='1';if(tv&&!/[?&]tv=0\b/.test(location.search)){document.querySelector('meta[name=viewport]').setAttribute('content','width=1600');}}catch(e){}})();</script>
+<script>(function(){try{var d=document.documentElement,tv=/AKUR-TV/.test(navigator.userAgent)||/[?&]tv=1\b/.test(location.search)||localStorage.getItem('akur_tv')==='1';if(tv&&!/[?&]tv=0\b/.test(location.search)){document.querySelector('meta[name=viewport]').setAttribute('content','width=1600');}
+var l=localStorage.getItem('akur_lite'),weak=(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||(navigator.deviceMemory&&navigator.deviceMemory<=4);if(l==='1'||(l!=='0'&&weak))d.classList.add('lite');}catch(e){}})();</script>
 <title>Вход — AKUR</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,12 +15,16 @@
   *{margin:0; padding:0; box-sizing:border-box;}
   html{scroll-behavior:smooth;}
   body{font-family:'Manrope',sans-serif; color:var(--text); background:#06251f; min-height:100vh;}
-  .wall{position:fixed; inset:-8vh -5vw; display:grid; grid-template-columns:repeat(10,1fr); grid-auto-rows:33vh; gap:12px; transform:rotate(-2deg) scale(1.05); z-index:0;}
+  .wall{position:fixed; top:-8vh; right:-5vw; bottom:-8vh; left:-5vw; display:grid; grid-template-columns:repeat(10,1fr); grid-auto-rows:33vh; gap:12px; transform:rotate(-2deg) scale(1.05); z-index:0;}
   .poster{overflow:hidden; border-radius:4px; background:#0b3329; box-shadow:0 12px 28px #00140f88;}
   .poster img{width:100%; height:100%; object-fit:cover; display:block; filter:saturate(.88) brightness(.7);}
   .poster:nth-child(5n+1){grid-row:span 2;} .poster:nth-child(7n+2){grid-column:span 2;}
   .poster:nth-child(11n+3){grid-row:span 2;} .poster:nth-child(13n+4){grid-column:span 2;}
-  .shade{position:fixed; inset:0; z-index:1; pointer-events:none;
+  html.lite .wall, html.tv .wall{transform:none;} html.lite .poster, html.tv .poster{box-shadow:none;}
+  html.lite .poster img, html.tv .poster img{filter:none;}
+  html.lite *, html.tv *{backdrop-filter:none !important; -webkit-backdrop-filter:none !important; transition:none !important;}
+  @supports not (aspect-ratio:1/1){ .top-item img{height:225px;} }
+  .shade{position:fixed; top:0; right:0; bottom:0; left:0; z-index:1; pointer-events:none;
     background:linear-gradient(180deg,#03251d66 0%,#021b1877 30%,#031410cc 72%,#010b0af2 100%),linear-gradient(90deg,#063a2b44,#00151277);}
   @media(max-width:900px){.wall{grid-template-columns:repeat(7,1fr); grid-auto-rows:28vh;}}
   @media(max-width:600px){.wall{grid-template-columns:repeat(5,1fr); grid-auto-rows:25vh; gap:6px;}}
@@ -184,21 +189,38 @@ let mode = "login";
 // ---- Картинки TMDB: напрямую, а при проблемах через запасной путь (как на главной)
 let useProxy = false;
 try { const v = JSON.parse(localStorage.getItem("akur_imgproxy") || "null"); useProxy = !!(v && v.on && Date.now() - v.at < 12 * 3600 * 1000); } catch (e) {}
+const LITE = document.documentElement.classList.contains("lite") || document.documentElement.classList.contains("tv");
 const img = (p, size) => {
-  if (PROXY_URL) return `${PROXY_URL}/t/p/${size}${p}`;
+  if (LITE && size === "w342") size = "w185";   // слабым устройствам — картинки поменьше
   return useProxy ? `https://wsrv.nl/?url=${encodeURIComponent("image.tmdb.org/t/p/" + size + p)}&output=webp&q=80` : `https://image.tmdb.org/t/p/${size}${p}`;
 };
+// цепочка: напрямую -> wsrv.nl -> наш воркер (последний запасной путь, он медленнее)
 document.addEventListener("error", e => {
   const el = e.target;
-  if (!el || el.tagName !== "IMG" || PROXY_URL || el.dataset.fb || !el.src.startsWith("https://image.tmdb.org")) return;
-  el.dataset.fb = "1"; useProxy = true;
-  try { localStorage.setItem("akur_imgproxy", JSON.stringify({ on: true, at: Date.now() })); } catch (x) {}
-  el.src = el.src.replace("https://image.tmdb.org/t/p/", "").replace(/^(\w+)(\/.*)$/, (m, s, p) => img(p, s));
+  if (!el || el.tagName !== "IMG") return;
+  const src = el.src, wm = src.match(/^https:\/\/wsrv\.nl\/\?url=([^&]+)/);
+  if (wm) {
+    if (!PROXY_URL || el.dataset.fb2) return;
+    const m = decodeURIComponent(wm[1]).match(/image\.tmdb\.org\/t\/p\/(w\d+|original)(\/.+)$/);
+    if (m) { el.dataset.fb2 = "1"; el.src = `${PROXY_URL}/t/p/${m[1]}${m[2]}`; }
+  } else if (src.startsWith("https://image.tmdb.org") && !el.dataset.fb) {
+    el.dataset.fb = "1"; useProxy = true;
+    try { localStorage.setItem("akur_imgproxy", JSON.stringify({ on: true, at: Date.now() })); } catch (x) {}
+    el.src = el.src.replace("https://image.tmdb.org/t/p/", "").replace(/^(\w+)(\/.*)$/, (m, sz, pp) => img(pp, sz));
+  }
 }, true);
+// зависание (не ошибка, а «молчит»): через 3 с после старта проверяем первую картинку и при необходимости включаем запасной путь
+if (!useProxy) {
+  const probe = new Image(); let done = false;
+  const t = setTimeout(() => { if (!done) { done = true; useProxy = true; try { localStorage.setItem("akur_imgproxy", JSON.stringify({ on: true, at: Date.now() })); } catch (x) {} document.querySelectorAll("#wall img,#top-row img").forEach(i => { if (i.src.startsWith("https://image.tmdb.org")) { i.dataset.fb = "1"; i.src = i.src.replace("https://image.tmdb.org/t/p/", "").replace(/^(\w+)(\/.*)$/, (m, sz, pp) => img(pp, sz)); } }); } }, 3000);
+  probe.onload = () => { done = true; clearTimeout(t); };
+  probe.onerror = () => { clearTimeout(t); done = true; };
+  probe.src = "https://image.tmdb.org/t/p/w92/3hbXNclcHaj5KiF6kK41GBMjyFr.jpg?p=" + Date.now();
+}
 
 // ---- Стена из постеров
 const WALL = ["3hbXNclcHaj5KiF6kK41GBMjyFr.jpg", "tM3xcPo8UNuJFCXO0CkmchBjPvd.jpg", "sqHQhhjsfZ0UAu67RiIaUkabZZD.jpg", "8Gyl0fknqiZeCLm9XitxCXQmEL9.jpg", "jofendfLiFRv1nX8We7BtPEjyy7.jpg", "5hbTuc8Lbw7N8RwMOc9bjAcSjuw.jpg", "jp03RHaZqd264DZBqLfooPDnlBE.jpg", "vsuaNfpWHM3dCJy3wLqJp2Xkyce.jpg", "uI0Fz7vMAcYWnhdDEbNSDl90AaZ.jpg", "xMTu94081P6HL9pDEVHBEF0QUIC.jpg", "khIspz4hW7RyEJag16UKYxI9fuP.jpg", "33Wj3LSyoAqtqkeh7YXcVMvTQzc.jpg", "jgJI2PjGa4NsYg7enSw8sek1I2v.jpg", "wAKZudQn0HEXqLvaGN6BEripHbv.jpg", "Z2CbhtMtbVaBEvhqBKMNB0p0ko.jpg", "poeJCzst1kXqaCnIdsmpqH06MJ2.jpg", "5LYjyQT4IP7oM5ibawHXyDzT2Pp.jpg", "hqB2fdUok8xuQT8arqjI0Ajsl2g.jpg", "oPshT72tJbKpvUTRNNSDMoivSL1.jpg", "kPoZpTILr3eP8gfp7UfLNzDRq1S.jpg", "yg0J8HxfMRPSqanWOEzaNr7WHaZ.jpg", "3qG3t8UrWZ26N4mFm0K6KMQVYaQ.jpg", "gSpDY5e5VCohH0PaSEWEI0FdEzC.jpg", "mncDize7FLO9RBovXKZ7LefUkbu.jpg", "XKVcCa1rh9Lk3EM1MuiGrb036x.jpg", "dq99MpZPTpHOFaZCGvYz3o2uwQk.jpg", "oQvAlVSjYsJZPg9raiQRYE0aVrv.jpg", "1FZuRgUP3fPG5CD9sTNHaWK62qb.jpg", "dSzAu90Q3u1EsbFQMhHybb0RA0G.jpg", "yKq6LErlgWizCtl3DcdYv86xn2e.jpg"];
-$("#wall").innerHTML = WALL.map(f => `<div class="poster"><img loading="eager" decoding="async" src="${img("/" + f, "w342")}" alt=""></div>`).join("");
+$("#wall").innerHTML = (LITE ? WALL.slice(0, 18) : WALL).map(f => `<div class="poster"><img loading="eager" decoding="async" src="${img("/" + f, "w342")}" alt=""></div>`).join("");
 
 // ---- Топ-10: реальная подборка популярного с TMDB, а если TMDB недоступен — просто красивые постеры
 async function renderTop(){

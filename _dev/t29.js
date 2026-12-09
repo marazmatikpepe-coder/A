@@ -46,7 +46,7 @@ const fs=require('fs');
   ok('TV: backdrop-filter removed by TV css',await page.evaluate(()=>{const o=document.querySelector('.overlay'); return getComputedStyle(o).backdropFilter==='none';}));
   ok('TV: smooth scroll off',await page.evaluate(()=>getComputedStyle(document.querySelector('.shelf')).scrollBehavior==='auto'));
   const bg=await page.evaluate(()=>document.querySelector('.hero-slide.active .hero-bg').style.backgroundImage);
-  ok('TV: banner goes through proxy at reduced size (w780 instead of w1280)',/worker\.test\/t\/p\/w780\//.test(bg),bg);
+  ok('TV: banner loads directly (not via worker) at reduced size w780',/image\.tmdb\.org\/t\/p\/w780\//.test(bg),bg);
   await page.locator('.card[data-id="m3"]').first().click(); await page.waitForTimeout(1800);
   ok('TV: info trailer is a <video> from the worker',await page.locator('#detail-hero video').count()===1 && ytReq>=1, 'worker requests: '+ytReq);
   ok('TV: YouTube player never loaded',ytIframe===0, 'yt requests: '+ytIframe);
