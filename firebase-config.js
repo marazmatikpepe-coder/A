@@ -40,6 +40,12 @@ export const GENRES = [
 
 // ===== Вспомогательные утилиты, общие для index/admin =====
 
+// Качество VK Видео: hd=4 — 1080p. Если у ролика нет 1080p, VK сам берёт лучшее из имеющихся (например 720p).
+export const VK_MAX_HD = 4;
+function withMaxQuality(u) {
+  return /[?&]hd=\d+/.test(u) ? u.replace(/([?&])hd=\d+/, "$1hd=" + VK_MAX_HD) : u + (u.includes("?") ? "&" : "?") + "hd=" + VK_MAX_HD;
+}
+
 // Превращает произвольную ссылку (в т.ч. на VK Видео) в embed-ссылку для iframe
 export function toEmbedUrl(url, startSeconds) {
   if (!url) return "";
@@ -47,7 +53,7 @@ export function toEmbedUrl(url, startSeconds) {
   let embed = url;
   // Уже готовая embed-ссылка VK
   if (/vk\.com\/video_ext\.php/.test(url)) {
-    embed = url;
+    embed = withMaxQuality(url);
   } else {
     // https://vk.com/video-123456_789012 или https://vk.com/video123_456
     const m = url.match(/video(-?\d+)_(\d+)(?:\?.*hash=([\w]+))?/);
@@ -55,7 +61,7 @@ export function toEmbedUrl(url, startSeconds) {
       const oid = m[1];
       const id = m[2];
       const hash = m[3] ? `&hash=${m[3]}` : "";
-      embed = `https://vk.com/video_ext.php?oid=${oid}&id=${id}&hd=2${hash}`;
+      embed = `https://vk.com/video_ext.php?oid=${oid}&id=${id}&hd=${VK_MAX_HD}${hash}`;
     } else if (/youtu\.?be/.test(url)) {
       const yt = url.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/);
       if (yt) embed = `https://www.youtube.com/embed/${yt[1]}`;

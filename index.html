@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>(function(){try{var tv=/AKUR-TV/.test(navigator.userAgent)||/[?&]tv=1\b/.test(location.search)||localStorage.getItem('akur_tv')==='1';if(tv&&!/[?&]tv=0\b/.test(location.search)){document.querySelector('meta[name=viewport]').setAttribute('content','width=1600');}}catch(e){}})();</script>
 <title>AKUR — стриминг</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://image.tmdb.org">
@@ -1016,19 +1017,26 @@ function tmdbImg(u, size){
   const m = u.match(TMDB_IMG_RE); if (!m) return u;
   let sz = size || m[1]; const p = m[2];
   if (window.AKUR_TV) sz = ({ w342: "w185", w500: "w342", w780: "w500", w1280: "w780", original: "w1280" })[sz] || sz;
-  if (PROXY_URL) return `${PROXY_URL}/t/p/${sz}${p}`;
   if (useImgProxy) return `https://wsrv.nl/?url=${encodeURIComponent("image.tmdb.org/t/p/" + sz + p)}&output=webp&q=82`;
   return `https://image.tmdb.org/t/p/${sz}${p}`;
 }
 // если картинка не загрузилась напрямую — один раз повторяем через прокси и запоминаем это
+// цепочка: напрямую -> wsrv.nl -> наш воркер (последний запасной путь, он медленнее)
 document.addEventListener("error", e => {
   const img = e.target;
-  if (!img || img.tagName !== "IMG" || PROXY_URL || img.dataset.fb) return;
-  if (TMDB_IMG_RE.test(img.src)) { img.dataset.fb = "1"; if (!useImgProxy) setImgProxy(true); img.src = tmdbImg(img.src); }
+  if (!img || img.tagName !== "IMG") return;
+  const src = img.src, wm = src.match(/^https:\/\/wsrv\.nl\/\?url=([^&]+)/);
+  if (wm) {
+    if (!PROXY_URL || img.dataset.fb2) return;
+    const m = decodeURIComponent(wm[1]).match(/image\.tmdb\.org\/t\/p\/(w\d+|original)(\/.+)$/);
+    if (m) { img.dataset.fb2 = "1"; img.src = `${PROXY_URL}/t/p/${m[1]}${m[2]}`; }
+  } else if (TMDB_IMG_RE.test(src) && !img.dataset.fb) {
+    img.dataset.fb = "1"; if (!useImgProxy) setImgProxy(true); img.src = tmdbImg(src);
+  }
 }, true);
 // при медленной сети (не ошибка, а «висит») — проверка первой картинкой, через 3 секунды включаем прокси
 function probeTmdb(){
-  if (PROXY_URL || useImgProxy) return;
+  if (useImgProxy) return;
   const first = Object.values(titles).find(t => t.poster && TMDB_IMG_RE.test(t.poster));
   if (!first) return;
   let done = false;

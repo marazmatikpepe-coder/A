@@ -67,7 +67,7 @@ async function ytResolve(id) {
   const sd = j && j.streamingData; if (!sd) return null;
   const mp4 = f => f.url && /^video\/mp4/.test(f.mimeType || "");
   const prog = (sd.formats || []).filter(mp4).sort((a, b) => (b.height || 0) - (a.height || 0));
-  let pick = prog.find(f => (f.height || 0) <= 720) || prog[0];
+  let pick = prog.find(f => (f.height || 0) <= 480) || prog[prog.length - 1];   // лёгкий ролик: быстрый старт, меньше трафика
   if (!pick) pick = (sd.adaptiveFormats || []).filter(f => mp4(f) && /avc1/.test(f.mimeType) && (f.height || 0) <= 720).sort((a, b) => (b.height || 0) - (a.height || 0))[0];
   if (!pick) return null;
   ytCache.set(id, { url: pick.url, exp: Date.now() + 20 * 60 * 1000 });
@@ -121,6 +121,7 @@ async function qrApprove(req, env) {
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
+    u.pathname = u.pathname.replace(/\/{2,}/g, "/");   // «//t/p/...» (лишний слэш в адресе) считаем как «/t/p/...»
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (u.pathname === "/qr/approve" && req.method === "POST") {
       try { return await qrApprove(req, env || {}); } catch (e) { return json({ error: "server", message: "Ошибка сервера: " + (e && e.message || e) }, 500); }

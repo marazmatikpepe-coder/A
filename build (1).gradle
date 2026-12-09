@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'ru.akur.tv'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'ru.akur.tv'
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+        def url = (project.findProperty('siteUrl') ?: 'https://CHANGE-ME.example').toString().trim()
+        buildConfigField 'String', 'SITE_URL', '"' + url.replace('"', '') + '"'
+    }
+    buildFeatures { buildConfig true }
+    buildTypes {
+        // подпись отладочная — для личной установки на свой ТВ этого достаточно
+        release { minifyEnabled false; signingConfig signingConfigs.debug }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
