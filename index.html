@@ -2221,6 +2221,9 @@ async function plOpen(o){
     ifr.src = P.kind === "vk" ? withApi(embed) : embed;
     if (P.kind === "vk") {
       ifr.onload = () => plAttachVk();
+      // если за 15 с плеер VK не ожил — подсказываем причину (чаще всего старый Android System WebView на ТВ)
+      const vkSrc = ifr.src;
+      setTimeout(() => { if (playerOpen() && P.kind === "vk" && ifr.src === vkSrc && !P.custom) showToast("VK Видео не запустилось. На ТВ обновите «Android System WebView» в Google Play и перезапустите приложение."); }, 15000);
       // если API недоступен (например, VK заблокирован), остаётся родной интерфейс VK — просмотр не ломается
     }
   }

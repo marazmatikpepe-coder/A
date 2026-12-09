@@ -42,8 +42,14 @@ export const GENRES = [
 
 // Качество VK Видео: hd=4 — 1080p. Если у ролика нет 1080p, VK сам берёт лучшее из имеющихся (например 720p).
 export const VK_MAX_HD = 4;
+// На ТВ и в лёгком режиме берём 720p (hd=3): 1080p на слабых приставках стартует очень долго
+function vkHd() {
+  try { if (window.AKUR_TV || document.documentElement.classList.contains("tv") || document.documentElement.classList.contains("lite")) return Math.min(VK_MAX_HD, 3); } catch (e) {}
+  return VK_MAX_HD;
+}
 function withMaxQuality(u) {
-  return /[?&]hd=\d+/.test(u) ? u.replace(/([?&])hd=\d+/, "$1hd=" + VK_MAX_HD) : u + (u.includes("?") ? "&" : "?") + "hd=" + VK_MAX_HD;
+  const q = vkHd();
+  return /[?&]hd=\d+/.test(u) ? u.replace(/([?&])hd=\d+/, "$1hd=" + q) : u + (u.includes("?") ? "&" : "?") + "hd=" + q;
 }
 
 // Превращает произвольную ссылку (в т.ч. на VK Видео) в embed-ссылку для iframe
@@ -61,7 +67,7 @@ export function toEmbedUrl(url, startSeconds) {
       const oid = m[1];
       const id = m[2];
       const hash = m[3] ? `&hash=${m[3]}` : "";
-      embed = `https://vk.com/video_ext.php?oid=${oid}&id=${id}&hd=${VK_MAX_HD}${hash}`;
+      embed = `https://vk.com/video_ext.php?oid=${oid}&id=${id}&hd=${vkHd()}${hash}`;
     } else if (/youtu\.?be/.test(url)) {
       const yt = url.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/);
       if (yt) embed = `https://www.youtube.com/embed/${yt[1]}`;
