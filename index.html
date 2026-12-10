@@ -434,20 +434,8 @@ html.tv #admin-link{display:none !important;}
 .pl-vkmask{display:none; position:absolute; left:0; right:0; top:0; bottom:0; z-index:1; pointer-events:none;}
 .pl-stage.custom[data-kind="vk"] .pl-vkmask{display:block;}
 .pl-vkmask::after{content:""; position:absolute; right:0; bottom:0; width:320px; height:96px; background:linear-gradient(to left,#000 62%,transparent);}   /* значок «VK Видео» в углу */
-/* пауза VK: вместо интерфейса VK («Смотрите также») — баннер фильма из TMDB с лёгким размытием, медленным зумом и подписью справа */
-.pl-vkcover{position:absolute; top:0; right:0; bottom:0; left:0; z-index:1; overflow:hidden; background:#06080b; pointer-events:none; opacity:0; visibility:hidden; transition:opacity .4s ease, visibility 0s linear .4s;}
-.pl-stage.custom.paused[data-kind="vk"]:not(.ad) .pl-vkcover{opacity:1; visibility:visible; transition:opacity .4s ease, visibility 0s;}
-.pl-cv-img{position:absolute; left:0; top:0; width:100%; height:100%; object-fit:cover; filter:blur(3px) brightness(.72) saturate(1.08); transform:scale(1.06); transform-origin:60% 50%; animation:plKen 16s ease-in-out infinite alternate;}
-.pl-cv-img.fb{filter:blur(18px) brightness(.5); transform:scale(1.2); animation:none;}
-@keyframes plKen{from{transform:scale(1.06) translate3d(0,0,0);} to{transform:scale(1.2) translate3d(-1.5%,-1%,0);}}
-.pl-cv-shade{position:absolute; top:0; right:0; bottom:0; left:0; background:linear-gradient(to left,rgba(0,0,0,.88) 0,rgba(0,0,0,.55) 42%,rgba(0,0,0,.08) 78%), linear-gradient(to top,rgba(0,0,0,.7) 0,transparent 38%), linear-gradient(to bottom,rgba(0,0,0,.55) 0,transparent 26%);}
-.pl-cv-info{position:absolute; right:clamp(16px,5vw,64px); bottom:clamp(86px,22%,180px); max-width:min(60%,520px); text-align:right; color:#fff; text-shadow:0 2px 14px rgba(0,0,0,.65);}
-.pl-cv-lbl{font-size:clamp(10px,1.1vw,13px); letter-spacing:.2em; text-transform:uppercase; opacity:.7; margin-bottom:8px;}
-.pl-cv-title{font-weight:800; line-height:1.08; font-size:clamp(22px,3.6vw,46px); letter-spacing:-.01em; overflow-wrap:anywhere;}
-.pl-cv-meta{display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:6px 12px; margin-top:12px; font-size:clamp(12px,1.4vw,16px); font-weight:600; opacity:.92;}
-.pl-cv-meta .age-badge{font-size:12px;}
-html.lite .pl-cv-img, html.tv .pl-cv-img{animation:none; filter:brightness(.7); transform:scale(1.04);}
-html.lite .pl-cv-img.fb, html.tv .pl-cv-img.fb{filter:brightness(.5);}
+.pl-stage.custom.paused[data-kind="vk"] .pl-vkmask{background:linear-gradient(to bottom,#000 0,#000 11%,transparent 16%,transparent 66%,#000 74%,#000 100%);}   /* на паузе VK рисует «Смотрите похожее» — закрываем */
+@media (pointer:coarse), (max-width:900px){ .pl-stage.custom.paused[data-kind="vk"] .pl-vkmask{background:#000 !important;} }   /* телефон: на паузе полностью закрываем интерфейс VK */
 .pl-stage:not(.custom) .pl-shield, .pl-stage.ad .pl-shield{pointer-events:none;}
 .pl-top{position:absolute; top:0; left:0; right:0; z-index:5; display:flex; align-items:center; gap:14px; padding:var(--pl-pad); background:linear-gradient(rgba(0,0,0,.78),transparent); transition:opacity .35s, transform .35s;}
 .pl-stage:not(.custom) .pl-top{background:none; right:auto; width:auto; padding:14px;}
@@ -781,7 +769,6 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
     <video id="pl-video" playsinline preload="auto"></video>
     <iframe id="player-iframe" tabindex="-1" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
     <div class="pl-vkmask" aria-hidden="true"></div>
-    <div class="pl-vkcover" id="pl-vkcover" aria-hidden="true"></div>
     <div class="pl-shield focusable" id="pl-shield" tabindex="0" data-autofocus="1" aria-label="Видео"></div>
     <div class="pl-spin"></div>
     <div class="pl-flash" id="pl-flash"></div>
@@ -2525,22 +2512,6 @@ function warmTitle(id){
   if (t.type === "movie") u = t.videoUrl; else { const h = userHistory[id], ep = h && episodes[h.episodeId]; u = ep && ep.videoUrl; }
   if (u) warmVk(u);
 }
-function plCover(id){
-  const box = $("#pl-vkcover"); if (!box) return;
-  const t = id && titles[id];
-  if (!t) { box.innerHTML = ""; box.dataset.id = ""; return; }
-  const set = art => {
-    const src = art.backdrop ? tmdbImg(art.backdrop, "w1280") : tmdbImg(t.poster, "w342");
-    const genres = getGenres(t).filter(Boolean).join(", ");
-    box.dataset.id = id; box.dataset.bd = art.backdrop ? "1" : "";
-    box.innerHTML = `<img class="pl-cv-img${art.backdrop ? "" : " fb"}" src="${src}" alt="">`
-      + `<div class="pl-cv-shade"></div>`
-      + `<div class="pl-cv-info"><div class="pl-cv-lbl">Вы смотрите</div><div class="pl-cv-title">${esc(t.title)}</div>`
-      + `<div class="pl-cv-meta">${t.year ? `<span>${esc(String(t.year))}</span>` : ""}${genres ? `<span>${esc(genres)}</span>` : ""}${t.age ? `<span class="age-badge">${t.age}+</span>` : ""}</div></div>`;
-  };
-  set(artOf(id, t));
-  if (!artOf(id, t).backdrop) ensureArt(id, t).then(a => { if (a && a.backdrop && box.dataset.id === id && !box.dataset.bd) set(a); }).catch(() => {});
-}
 async function plOpen(o){
   unwarmVk();
   stopHeroTrailer(); stopDetailTrailer();
@@ -2548,7 +2519,6 @@ async function plOpen(o){
   const embed = toEmbedUrl(o.url, o.start || 0);
   P.kind = isFileUrl(o.url) ? "file" : (/video_ext\.php/.test(embed) ? "vk" : "frame");
   stage.dataset.kind = P.kind;
-  plCover(P.kind === "vk" ? o.titleId : null);
   $("#pl-title").textContent = o.title || ""; $("#player-now").textContent = "";
   $("#player-overlay").classList.add("show");
   plShowUi();
@@ -2811,7 +2781,7 @@ function playMovieNow(id, t, startSec){
   countView(id);
   currentPlaying = { titleId: id, seasonId: null, episodeId: null };
   startTracker({ titleId: id, mode: "movie", base: startSec || 0, durSec: (t.duration || 0) * 60 });
-  plOpen({ url: t.videoUrl, start: startSec || 0, title: t.title, titleId: id, subs: t.subtitles });
+  plOpen({ url: t.videoUrl, start: startSec || 0, title: t.title, subs: t.subtitles });
   recordHistory(id, getGenres(t), { seasonId: null, episodeId: null, pos: startSec || 0, done: false });
 }
 async function playEpisode(episodeId, seasonId, startSec){
@@ -2832,7 +2802,7 @@ function playEpisodeNow(episodeId, seasonId, startSec){
   startTracker({ titleId: seriesId, mode: timeline ? "timeline" : "episode", seasonId, episodeId, flat,
     seasonEps: flat.filter(x => x.seasonId === seasonId).sort((a, b) => a.ep.startTime - b.ep.startTime),
     base, durSec: epDurSec(season, ep) });
-  plOpen({ url: timeline ? season.videoUrl : ep.videoUrl, start: base, title: t.title, titleId: seriesId, subs: ep.subtitles || t.subtitles });
+  plOpen({ url: timeline ? season.videoUrl : ep.videoUrl, start: base, title: t.title, subs: ep.subtitles || t.subtitles });
   recordHistory(seriesId, getGenres(t), { seasonId, episodeId, pos: startSec || 0, done: false });
 }
 $("#close-player-btn").addEventListener("click", closePlayer);
