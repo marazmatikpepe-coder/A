@@ -7,6 +7,11 @@
 var l=localStorage.getItem('akur_lite'),weak=(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||(navigator.deviceMemory&&navigator.deviceMemory<=4);if(l==='1'||(l!=='0'&&weak))d.classList.add('lite');}catch(e){}})();</script>
 <link rel="preconnect" href="https://vk.com" crossorigin><link rel="dns-prefetch" href="https://vk.com">
 <title>AKUR — стриминг</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AKUR"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#07120d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://image.tmdb.org">
 <link rel="preconnect" href="https://wsrv.nl">
@@ -590,6 +595,100 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
 @media (min-width:1400px){
   .card{width:190px;}
 }
+/* ---------- ФИЛЬТРЫ, ГОЛОС ---------- */
+.search-box input{padding-right:104px;}
+.sb-btn{width:38px; height:38px; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; border:1px solid var(--line); background:rgba(255,255,255,.05); color:#cfe3d8; cursor:pointer; padding:0;}
+.search-box .sb-btn{position:absolute; top:50%; transform:translateY(-50%);}
+.search-box .sb-btn.flt{right:8px;} .search-box .sb-btn.mic{right:52px;}
+.sb-btn.on{background:var(--accent); color:#04130c; border-color:var(--accent);}
+.sb-btn.rec{background:#c0392b; color:#fff; border-color:#c0392b;}
+.flt-bar{display:flex; justify-content:flex-end; margin-bottom:10px;}
+.flt-overlay{position:fixed; inset:0; z-index:700; background:rgba(0,0,0,.6); display:none; align-items:flex-end; justify-content:center;}
+.flt-overlay.show{display:flex;}
+.flt-sheet{width:100%; max-width:420px; background:var(--bg2,#0d1f18); border:1px solid var(--line); border-radius:24px 24px 0 0; padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));}
+.flt-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; font-size:18px;}
+.flt-row{display:flex; justify-content:space-between; align-items:center; padding:12px 4px; font-weight:700; cursor:pointer;}
+.flt-row input{display:none;}
+.flt-sw{width:46px; height:26px; border-radius:20px; background:#2a3a33; position:relative; transition:.2s;}
+.flt-sw:after{content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:.2s;}
+.flt-row input:checked + .flt-sw{background:var(--accent);} .flt-row input:checked + .flt-sw:after{left:23px;}
+.flt-wheels{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:8px 0 16px;}
+.flt-lbl{font-size:12px; color:var(--muted); text-align:center; margin-bottom:4px; font-weight:700;}
+.wheel{height:132px; overflow-y:auto; scroll-snap-type:y mandatory; scroll-padding:44px 0; padding:44px 0; scrollbar-width:none; border-radius:14px; background:linear-gradient(transparent 33%, rgba(76,197,138,.14) 33%, rgba(76,197,138,.14) 67%, transparent 67%); -webkit-mask-image:linear-gradient(transparent, #000 28%, #000 72%, transparent); mask-image:linear-gradient(transparent, #000 28%, #000 72%, transparent);}
+.wheel::-webkit-scrollbar{display:none;}
+.wh-i{height:44px; line-height:44px; scroll-snap-align:start; text-align:center; color:var(--muted); font-weight:700; font-size:14px; cursor:pointer;}
+.wh-i.on{color:#fff; font-size:16px;}
+.flt-btns{display:flex; gap:12px;}
+.flt-x, .flt-ok{flex:1; height:50px; border-radius:16px; border:1px solid var(--line); background:rgba(255,255,255,.06); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer;}
+.flt-ok{background:var(--accent); color:#04130c; border-color:var(--accent);}
+/* ---------- ТЕЛЕФОН: компактный дизайн ---------- */
+@media (max-width:700px){
+  .card{width:calc((100vw - 63px)/2.9);}
+  .grid-view{grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px 10px;}
+  .grid-view .card{width:auto;}
+  .profile-btn{padding:3px; top:10px; right:12px;}
+  .profile-btn .pb-name{display:none;}
+  .hero{height:60vh; min-height:360px;}
+  .detail-actions{flex-wrap:nowrap; justify-content:center; gap:18px; padding:8px 0 4px;}
+  .detail-actions .btn{font-size:0; gap:0; width:56px; height:56px; padding:0; border-radius:50%; justify-content:center; flex:none;}
+  .detail-actions .btn.btn-primary{width:68px; height:68px;}
+  .detail-actions .btn svg{width:24px; height:24px;}
+  .cast-card{flex:0 0 78px;}
+}
+/* ---------- ЭКРАН АККАУНТА ---------- */
+.acc-screen{position:fixed; inset:0; z-index:450; background:var(--bg,#07120d); display:none; flex-direction:column; overflow-y:auto; padding:0 18px calc(24px + env(safe-area-inset-bottom,0px));}
+.acc-screen.show{display:flex;}
+.acc-top{display:flex; align-items:center; justify-content:space-between; height:56px; flex:none; font-size:17px;}
+.acc-ib{width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:rgba(255,255,255,.05); color:#fff; display:inline-flex; align-items:center; justify-content:center; cursor:pointer;}
+.acc-user{display:flex; flex-direction:column; align-items:center; padding:18px 0 22px; gap:6px;}
+.acc-av img, .acc-av span, .acc-av svg{border-radius:50%;}
+.acc-name{font-size:22px; font-weight:800; margin-top:8px;} .acc-mail{color:var(--muted); font-size:14px;}
+.acc-sec{color:var(--muted); font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; margin:6px 2px 10px;}
+.acc-profiles{display:flex; gap:14px; overflow-x:auto; padding:2px 2px 18px;}
+.acc-pf{flex:none; width:74px; display:flex; flex-direction:column; align-items:center; gap:7px; background:none; border:none; color:#fff; font:inherit; font-size:12px; font-weight:700; cursor:pointer;}
+.acc-pf.cur img, .acc-pf.cur .av-txt, .acc-pf.cur svg{outline:3px solid var(--accent); outline-offset:2px; border-radius:50%;}
+.acc-plus{width:56px; height:56px; border-radius:50%; border:1px dashed var(--line); display:flex; align-items:center; justify-content:center; color:var(--muted);}
+.acc-list{display:flex; flex-direction:column; gap:10px;}
+.acc-list button{display:flex; align-items:center; gap:14px; height:56px; padding:0 18px; border-radius:16px; border:1px solid var(--line); background:rgba(255,255,255,.05); color:#fff; font:inherit; font-weight:700; font-size:15px; cursor:pointer; text-align:left;}
+#acc-out{color:#ff8e8e;}
+/* ---------- СКАНЕР QR ---------- */
+.qr-scan{position:fixed; inset:0; z-index:800; background:#000; display:none;}
+.qr-scan.show{display:block;}
+.qr-scan video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover;}
+.qs-frame{position:absolute; left:50%; top:38%; width:64vmin; height:64vmin; transform:translate(-50%,-50%); border:3px solid var(--accent2,#4cc58a); border-radius:24px; box-shadow:0 0 0 100vmax rgba(0,0,0,.55);}
+.qs-msg{position:absolute; left:20px; right:20px; bottom:calc(120px + env(safe-area-inset-bottom,0px)); text-align:center; font-weight:700; line-height:1.4; text-shadow:0 2px 10px #000;}
+.qs-btns{position:absolute; left:20px; right:20px; bottom:calc(40px + env(safe-area-inset-bottom,0px)); display:flex; gap:12px; justify-content:center;}
+.qs-b{flex:1; max-width:200px; height:48px; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,.12); color:#fff; font:inherit; font-weight:800; cursor:pointer;}
+.qs-b.main{background:var(--accent); color:#04130c; border-color:var(--accent);}
+.qs-close{position:absolute; top:calc(14px + env(safe-area-inset-top,0px)); right:16px; width:42px; height:42px; border-radius:50%; border:none; background:rgba(0,0,0,.55); color:#fff; font-size:18px; cursor:pointer;}
+.d-head, .d-watch{display:none;}
+/* ---------- ТЕЛЕФОН: главная и карточка фильма как на эскизе ---------- */
+@media (max-width:700px){
+  .topbar-mobile{position:fixed; left:0; right:0; top:0; padding:12px 16px; background:linear-gradient(180deg,rgba(4,12,8,.85),transparent); backdrop-filter:none;}
+  .profile-btn{top:8px; z-index:260;}
+  .hero{height:66vh; min-height:380px; border-radius:0;}
+  .hero-content{padding:0 16px 40px; max-width:none;}
+  .hero-desc{display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; font-size:13px; line-height:1.45; max-width:none;}
+  .hero-meta{font-size:12px;}
+  .hero-actions{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;}
+  .hero-actions .btn{height:46px; justify-content:center; border-radius:14px;}
+  .hero-nav-arrow, #hero-vctl{display:none !important;}
+  .hero-dots{left:50%; right:auto; transform:translateX(-50%); bottom:14px;}
+  .sidebar{background:rgba(7,18,13,.94); backdrop-filter:blur(14px); height:calc(66px + env(safe-area-inset-bottom,0px)); padding-bottom:env(safe-area-inset-bottom,0px);}
+  .main{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px));}
+  /* карточка фильма: шапка с «назад», трейлер, кнопка «смотреть фильм», описание, актёры, значки */
+  #detail-overlay{padding:0; align-items:stretch;}
+  .detail-modal{max-width:none; max-height:none; height:100%; border-radius:0; border:none;}
+  .detail-close{position:sticky; top:8px; display:flex; align-items:center; justify-content:center; margin:8px 0 -44px 12px; z-index:6; right:auto; left:auto; background:rgba(0,0,0,.5);}
+  .d-head{display:block; position:sticky; top:0; z-index:5; height:52px; line-height:52px; padding:0 16px 0 60px; font-weight:800; font-size:17px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:linear-gradient(180deg,rgba(5,14,10,.96),rgba(5,14,10,.7));}
+  .detail-hero{border-radius:0; margin-top:0;}
+  .detail-backdrop{border-radius:0; aspect-ratio:16/10;}
+  .detail-hero .trailer-cta{display:none;}
+  .detail-hero.has-trailer:after{content:"Трейлер"; position:absolute; left:14px; bottom:14px; padding:5px 12px; border-radius:20px; background:rgba(0,0,0,.55); font-size:12px; font-weight:800; pointer-events:none; z-index:3;}
+  .d-watch{display:flex; position:absolute; right:14px; bottom:14px; width:58px; height:58px; border-radius:50%; align-items:center; justify-content:center; background:var(--accent); color:#04130c; border:none; z-index:4; box-shadow:0 6px 20px rgba(0,0,0,.5);}
+  .detail-title{display:none;}
+  #detail-trailer{display:none !important;}
+}
 </style>
 <link rel="icon" type="image/png" href="favicon.png">
 </head>
@@ -635,7 +734,7 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
     <!-- SEARCH -->
     <div id="view-search" class="view-panel" style="display:none;">
       <div class="section" style="padding-top:34px;">
-        <div class="search-box"><span class="ic" data-ic="search" data-size="18"></span><input id="search-input" data-tvnav-enter="down" placeholder="Название фильма или сериала…" autocomplete="off"></div>
+        <div class="search-box"><span class="ic" data-ic="search" data-size="18"></span><input id="search-input" data-tvnav-enter="down" placeholder="Название фильма или сериала…" autocomplete="off"><button class="sb-btn mic" id="voice-btn" type="button" aria-label="Голосовой ввод" style="display:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="sb-btn flt focusable" id="flt-btn" type="button" aria-label="Фильтры"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button></div>
         <div class="grid-view" id="search-results"></div>
       </div>
     </div>
@@ -643,6 +742,7 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
     <!-- GENRES -->
     <div id="view-genres" class="view-panel" style="display:none;">
       <div class="section" style="padding-top:34px;">
+        <div class="flt-bar"><button class="sb-btn flt focusable" id="flt-btn2" type="button" aria-label="Фильтры"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button></div>
         <div class="genre-chips" id="genre-chips"></div>
         <div class="grid-view" id="genre-results"></div>
       </div>
@@ -740,6 +840,20 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
 <div class="toast" id="toast"></div>
 
 <button class="profile-btn focusable" id="profile-btn" type="button" style="display:none;" aria-label="Профили"></button>
+<div class="acc-screen" id="acc-screen"></div>
+<div class="qr-scan" id="qr-scan">
+  <video id="qs-video" playsinline muted></video>
+  <div class="qs-frame"></div>
+  <div class="qs-msg" id="qs-msg"></div>
+  <div class="qs-btns" id="qs-btns"></div>
+  <button class="qs-close" id="qs-close" type="button" aria-label="Закрыть">&#10005;</button>
+</div>
+<div class="flt-overlay" id="flt-overlay"><div class="flt-sheet">
+  <div class="flt-head"><b>Фильтры</b><button class="link-btn focusable" id="flt-clear" type="button">Очистить</button></div>
+  <label class="flt-row"><span>Детям</span><input type="checkbox" id="flt-kids"><i class="flt-sw"></i></label>
+  <div class="flt-wheels"><div><div class="flt-lbl">Год</div><div class="wheel" id="wh-year"></div></div><div><div class="flt-lbl">Оценка</div><div class="wheel" id="wh-rate"></div></div></div>
+  <div class="flt-btns"><button class="flt-x focusable" id="flt-x" type="button" aria-label="Закрыть"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="flt-ok focusable" id="flt-ok" type="button" aria-label="Применить"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M5 13l4 4L19 7"/></svg></button></div>
+</div></div>
 <div class="ctx-menu" id="profile-menu"></div>
 <div class="overlay" id="profiles-overlay"><div class="pf-wrap"><h1 id="pf-title">Кто смотрит?</h1><div class="pf-grid" id="pf-grid"></div><button class="btn btn-secondary" id="pf-manage" type="button">Управление профилями</button></div></div>
 <div class="overlay" id="pedit-overlay"><div class="detail-modal" id="pedit-modal"></div></div>
@@ -1199,15 +1313,17 @@ function openProfileMenu(){
     <div class="ctx-item focusable" tabindex="0" data-act="manage">${ic("settings", 16)}<span>Управление профилями</span></div>
     <div class="ctx-item focusable" tabindex="0" data-act="settings">${ic("settings", 16)}<span>Настройки</span></div>
     <div class="ctx-item focusable" tabindex="0" data-act="devices">${ic("monitor", 16)}<span>Устройства</span></div>
+    <div class="ctx-item focusable" tabindex="0" data-act="tvlink">${ic("monitor", 16)}<span>Войти на ТВ (QR)</span></div>
     <div class="ctx-item focusable" tabindex="0" data-act="logout">${ic("logout", 16)}<span>Выйти из аккаунта</span></div>`;
   m.classList.add("show");
 }
-$("#profile-btn").addEventListener("click", e => { e.stopPropagation(); const m = $("#profile-menu"); m.classList.contains("show") ? m.classList.remove("show") : openProfileMenu(); });
+$("#profile-btn").addEventListener("click", e => { e.stopPropagation(); if (window.innerWidth <= 700 && !isAnon) { openAccount(); return; } const m = $("#profile-menu"); m.classList.contains("show") ? m.classList.remove("show") : openProfileMenu(); });
 $("#profile-menu").addEventListener("click", async e => {
   const it = e.target.closest(".ctx-item"); if (!it) return;
   $("#profile-menu").classList.remove("show");
   if (it.dataset.pid) return switchProfile(it.dataset.pid);
   if (it.dataset.act === "manage") { chooserResolve = null; manageMode = true; renderChooser(); $("#profiles-overlay").dataset.lock = ""; $("#profiles-overlay").classList.add("show"); }
+  if (it.dataset.act === "tvlink") { window.location.href = "link.html"; return; }
   if (it.dataset.act === "settings") openSettings();
   if (it.dataset.act === "devices") { const list = (await get(ref(db, `users/${currentUser.uid}/devices`))).val() || {}; devicesDialog(list, false); }
   if (it.dataset.act === "logout") { signOut(auth).then(() => window.location.href = "login.html"); }
@@ -1840,8 +1956,10 @@ function renderGenreChips(){
   }));
   filterByGenre("");
 }
+let curGenre = "";
 function filterByGenre(g){
-  const entries = visibleTitles().filter(([_,t]) => !g || getGenres(t).includes(g));
+  curGenre = g;
+  const entries = visibleTitles().filter(([id,t]) => (!g || getGenres(t).includes(g)) && passFlt(id, t));
   const el = $("#genre-results");
   if (!entries.length){ el.innerHTML = `<div class="empty-state">Ничего не найдено в этом жанре</div>`; return; }
   el.innerHTML = entries.map(([id,t]) => cardHtml(id,t)).join("");
@@ -1886,18 +2004,161 @@ function smartSearch(rawQuery){
   return res.map(r => [r[0], r[1]]);
 }
 let searchDebounce;
-$("#search-input").addEventListener("input", (e) => {
-  clearTimeout(searchDebounce);
-  searchDebounce = setTimeout(() => {
-    const q = e.target.value;
-    const el = $("#search-results");
-    if (!q.trim()){ el.innerHTML = `<div class="empty-state">Начните вводить название…</div>`; return; }
-    const results = smartSearch(q);
-    if (!results.length){ el.innerHTML = `<div class="empty-state">Ничего не найдено по запросу «${esc(q)}»</div>`; return; }
-    el.innerHTML = results.map(([id,t]) => cardHtml(id,t)).join("");
-    bindCards(el);
-  }, 180);
-});
+function runSearch(){
+  const q = $("#search-input").value, el = $("#search-results");
+  let results;
+  if (!q.trim()){
+    if (!fltActive()){ el.innerHTML = `<div class="empty-state">Начните вводить название…</div>`; return; }
+    results = visibleTitles().filter(([id, t]) => passFlt(id, t));
+  } else results = smartSearch(q).filter(([id, t]) => passFlt(id, t));
+  if (!results.length){ el.innerHTML = `<div class="empty-state">Ничего не найдено</div>`; return; }
+  el.innerHTML = results.map(([id,t]) => cardHtml(id,t)).join("");
+  bindCards(el);
+}
+$("#search-input").addEventListener("input", () => { clearTimeout(searchDebounce); searchDebounce = setTimeout(runSearch, 180); });
+
+// ================= ФИЛЬТРЫ (детям, год, оценка) + голосовой ввод =================
+const flt = { kids: false, year: "", rate: "" };
+const fltActive = () => flt.kids || !!flt.year || !!flt.rate;
+function passFlt(id, t){
+  if (flt.kids && !t.forKids) return false;
+  if (flt.year && String(t.year) !== flt.year) return false;
+  if (flt.rate === "none") return ratingStats(t).count === 0;
+  if (flt.rate && !(getRating(t) >= parseFloat(flt.rate))) return false;
+  return true;
+}
+function makeWheel(box, items, cur){
+  box.innerHTML = items.map(i => `<div class="wh-i" data-v="${i.v}">${i.l}</div>`).join("");
+  const mark = () => { const k = Math.round(box.scrollTop / 44); box.querySelectorAll(".wh-i").forEach((e, j) => e.classList.toggle("on", j === k)); };
+  box.getVal = () => items[Math.min(items.length - 1, Math.max(0, Math.round(box.scrollTop / 44)))].v;
+  box.onscroll = mark;
+  box.onclick = e => { const it = e.target.closest(".wh-i"); if (it) box.scrollTo({ top: Array.from(box.children).indexOf(it) * 44, behavior: "smooth" }); };
+  setTimeout(() => { box.scrollTop = Math.max(0, items.findIndex(i => i.v === cur)) * 44; mark(); }, 30);
+}
+function openFlt(){
+  const years = Array.from(new Set(Object.values(titles).map(t => t.year).filter(Boolean))).sort((a, b) => b - a);
+  $("#flt-kids").checked = flt.kids;
+  $("#flt-overlay").classList.add("show");
+  makeWheel($("#wh-year"), [{ v: "", l: "Любой" }, ...years.map(y => ({ v: String(y), l: String(y) }))], flt.year);
+  makeWheel($("#wh-rate"), [{ v: "", l: "Не выбрано" }, { v: "4.5", l: "4.5 и выше" }, { v: "3.0", l: "3.0 и выше" }, { v: "none", l: "Только без оценки" }], flt.rate);
+  const ok = $("#flt-ok"); if (ok) ok.focus();
+}
+function closeFlt(){ $("#flt-overlay").classList.remove("show"); }
+function applyFlt(){
+  flt.kids = $("#flt-kids").checked; flt.year = $("#wh-year").getVal(); flt.rate = $("#wh-rate").getVal();
+  closeFlt(); markFlt(); filterByGenre(curGenre); runSearch();
+}
+function markFlt(){ ["#flt-btn", "#flt-btn2"].forEach(s => $(s).classList.toggle("on", fltActive())); }
+["#flt-btn", "#flt-btn2"].forEach(s => $(s).addEventListener("click", openFlt));
+$("#flt-ok").addEventListener("click", applyFlt); $("#flt-x").addEventListener("click", closeFlt);
+$("#flt-overlay").addEventListener("click", e => { if (e.target.id === "flt-overlay") closeFlt(); });
+$("#flt-clear").addEventListener("click", () => { flt.kids = false; flt.year = ""; flt.rate = ""; closeFlt(); markFlt(); filterByGenre(curGenre); runSearch(); });
+(function(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, b = $("#voice-btn");
+  if (!SR || window.AKUR_TV) return;
+  b.style.display = "";
+  b.addEventListener("click", () => {
+    try {
+      const r = new SR(); r.lang = "ru-RU"; r.interimResults = false; b.classList.add("rec");
+      r.onresult = e => { $("#search-input").value = e.results[0][0].transcript; runSearch(); };
+      r.onend = r.onerror = () => b.classList.remove("rec");
+      r.start();
+    } catch (e) { b.classList.remove("rec"); }
+  });
+})();
+// iOS: подсказка про установку на экран «Домой» (один раз)
+try { if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone && !localStorage.getItem("akur_a2hs")) { localStorage.setItem("akur_a2hs", "1"); setTimeout(() => showToast("Установка: «Поделиться» → «На экран Домой»"), 6000); } } catch (e) {}
+
+
+// ================= ЭКРАН АККАУНТА (телефон) =================
+function openAccount(){
+  const el = $("#acc-screen"), p = profiles[activeProfile] || {};
+  const ids = Object.keys(profiles);
+  el.innerHTML = `<div class="acc-top"><button class="acc-ib" id="acc-back" type="button" aria-label="Назад">${ic("left", 20)}</button><b>Аккаунт</b><button class="acc-ib" id="acc-set" type="button" aria-label="Настройки">${ic("settings", 20)}</button></div>
+    <div class="acc-user"><div class="acc-av">${avatarHtml(p.avatar, 92)}</div><div class="acc-name">${esc(p.name || "")}</div><div class="acc-mail">${esc((currentUser && currentUser.email) || "")}</div></div>
+    <div class="acc-sec">Профили</div>
+    <div class="acc-profiles">${ids.map(id => `<button class="acc-pf${id === activeProfile ? " cur" : ""}" data-pid="${id}" type="button">${avatarHtml(profiles[id].avatar, 56)}<span>${esc(profiles[id].name || "")}</span></button>`).join("")}<button class="acc-pf" id="acc-manage" type="button"><span class="acc-plus">${ic("settings", 22)}</span><span>Управление</span></button></div>
+    <div class="acc-list">
+      <button id="acc-qr" type="button">${ic("monitor", 20)}<span>Сканировать QR с ТВ</span></button>
+      <button id="acc-code" type="button">${ic("monitor", 20)}<span>Ввести код с ТВ</span></button>
+      <button id="acc-dev" type="button">${ic("monitor", 20)}<span>Устройства</span></button>
+      <button id="acc-out" type="button">${ic("logout", 20)}<span>Выйти из аккаунта</span></button>
+    </div>`;
+  el.classList.add("show");
+  const close = () => el.classList.remove("show");
+  $("#acc-back").onclick = close;
+  $("#acc-set").onclick = () => openSettings();
+  el.querySelectorAll(".acc-pf[data-pid]").forEach(b => b.onclick = () => { close(); switchProfile(b.dataset.pid); });
+  $("#acc-manage").onclick = () => { close(); chooserResolve = null; manageMode = true; renderChooser(); $("#profiles-overlay").dataset.lock = ""; $("#profiles-overlay").classList.add("show"); };
+  $("#acc-qr").onclick = openScanner;
+  $("#acc-code").onclick = () => { window.location.href = "link.html"; };
+  $("#acc-dev").onclick = async () => { const list = (await get(ref(db, `users/${currentUser.uid}/devices`))).val() || {}; devicesDialog(list, false); };
+  $("#acc-out").onclick = () => { signOut(auth).then(() => window.location.href = "login.html"); };
+}
+
+// ================= СКАНЕР QR С ТВ (камера в приложении) =================
+let scanStream = null, scanTimer = 0, scanBusy = false;
+function qrCodeFrom(txt){
+  let c = null; try { c = new URL(txt).searchParams.get("c"); } catch (e) {}
+  const n = String(c || txt).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return n.length === 10 ? n : null;
+}
+function loadJsQR(){
+  if (window.jsQR) return Promise.resolve();
+  return new Promise(res => { const x = document.createElement("script"); x.src = "https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"; x.onload = x.onerror = () => res(); document.head.appendChild(x); });
+}
+function scanMsg(t, btns){ $("#qs-msg").textContent = t; $("#qs-btns").innerHTML = (btns || []).map((b, i) => `<button type="button" class="qs-b${b.main ? " main" : ""}" data-i="${i}">${b.label}</button>`).join(""); $("#qs-btns").querySelectorAll(".qs-b").forEach((e, i) => e.onclick = btns[i].act); }
+function stopScan(){ clearTimeout(scanTimer); scanBusy = false; if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; } const v = $("#qs-video"); if (v) v.srcObject = null; }
+function closeScanner(){ stopScan(); $("#qr-scan").classList.remove("show"); }
+async function openScanner(){
+  if (isAnon || !currentUser) { showToast("Войдите в аккаунт"); return; }
+  $("#qr-scan").classList.add("show"); scanMsg("Наведите камеру на QR-код на экране ТВ");
+  try {
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+    const v = $("#qs-video"); v.srcObject = scanStream; v.muted = true; await v.play();
+    scanLoop();
+  } catch (e) { scanMsg("Нет доступа к камере. Разрешите камеру для сайта или введите код вручную.", [{ label: "Ввести код", main: true, act: () => { window.location.href = "link.html"; } }]); }
+}
+async function scanLoop(){
+  const v = $("#qs-video"), cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+  let det = null; if (window.BarcodeDetector) { try { det = new BarcodeDetector({ formats: ["qr_code"] }); } catch (e) {} }
+  if (!det) await loadJsQR();
+  const tick = async () => {
+    if (!scanStream) return;
+    if (!scanBusy && v.readyState >= 2 && v.videoWidth) {
+      scanBusy = true;
+      try {
+        let txt = null;
+        if (det) { const r = await det.detect(v); if (r[0]) txt = r[0].rawValue; }
+        else if (window.jsQR) { const sc = Math.min(1, 640 / v.videoWidth); cv.width = Math.round(v.videoWidth * sc); cv.height = Math.round(v.videoHeight * sc); cx.drawImage(v, 0, 0, cv.width, cv.height); const q = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height); if (q) txt = q.data; }
+        const code = txt && qrCodeFrom(txt);
+        if (code) { stopScan(); confirmTv(code); return; }
+      } catch (e) {}
+      scanBusy = false;
+    }
+    scanTimer = setTimeout(tick, 200);
+  };
+  tick();
+}
+// как и на странице link.html: вход на ТВ только после явного подтверждения (защита от чужого QR)
+function confirmTv(code){
+  const shown = code.slice(0, 5) + "-" + code.slice(5);
+  scanMsg("Войти на телевизоре с кодом " + shown + "? Подтверждайте, только если этот код сейчас на вашем ТВ.", [
+    { label: "Войти на ТВ", main: true, act: () => approveTv(code) },
+    { label: "Отмена", act: closeScanner }]);
+}
+async function approveTv(code){
+  scanMsg("Подтверждаем…");
+  try {
+    if (!PROXY_URL) throw new Error("Вход по QR не настроен (нет адреса воркера)");
+    const idToken = await currentUser.getIdToken(true);
+    const r = await fetch(PROXY_URL.replace(/\/$/, "") + "/qr/approve", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, idToken }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.message || "Не получилось. Попробуйте ещё раз");
+    scanMsg("Готово! Телевизор входит в аккаунт."); setTimeout(closeScanner, 1600);
+  } catch (e) { scanMsg((e && e.message) || "Ошибка", [{ label: "Сканировать снова", main: true, act: openScanner }, { label: "Закрыть", act: closeScanner }]); }
+}
+$("#qs-close").addEventListener("click", closeScanner);
 
 // ================= NAVIGATION (sidebar tabs) =================
 function bindNav(){
@@ -1921,12 +2182,14 @@ function openDetails(id, autoplay){
   const art = artOf(id, t);
 
   let body = `
-    <button class="detail-close" id="detail-close">${ic("close",16)}</button>
+    <button class="detail-close" id="detail-close" aria-label="Назад">${ic(window.innerWidth <= 700 ? "left" : "close",16)}</button>
+    <div class="d-head">${esc(t.title)}</div>
     <div class="detail-hero" id="detail-hero">
       <img class="detail-backdrop${art.backdrop ? "" : " fb"}" id="detail-bd" src="${art.backdrop ? tmdbImg(art.backdrop, "w1280") : tmdbImg(t.poster, "w342")}" alt="">
       <div class="hero-video" id="detail-video"></div>
       <div class="detail-hero-shade"></div>
       <img class="title-logo hero-logo" id="detail-logo" alt="${esc(t.title)}" ${art.logo ? `src="${tmdbImg(art.logo, "w500")}"` : 'style="display:none;"'}>
+      <button class="d-watch" id="d-watch" type="button" aria-label="Смотреть фильм">${ic("play", 26)}</button>
       <button class="trailer-cta" id="trailer-cta" type="button" aria-label="Смотреть трейлер">${ic("play", 26)}</button>
       <div class="vctl" id="detail-vctl"><button class="vbtn" data-act="pause" type="button"></button><button class="vbtn" data-act="mute" type="button"></button></div>
     </div>
@@ -1976,7 +2239,9 @@ function openDetails(id, autoplay){
     else if (rs) { closeDetails(); playEpisode(rs.episodeId, rs.seasonId, rs.pos); }
     else renderSeasonPicker(id);
   };
-  $("#detail-play").onclick = startPlay;
+  $("#detail-play").onclick = startPlay; $("#d-watch").onclick = startPlay;
+  $("#detail-play").setAttribute("aria-label", "Смотреть"); $("#detail-bookmark").setAttribute("aria-label", "В закладки"); $("#detail-rate").setAttribute("aria-label", "Оценить");
+  $("#detail-hero").addEventListener("click", e => { if (window.innerWidth > 700 || e.target.closest("#d-watch,.vctl") || !detailKey) return; detailTP ? stopDetailTrailer() : startDetailTrailer(); });
   $("#detail-play").addEventListener("focus", () => warmTitle(id)); warmTitle(id);
   if (t.type !== "movie") renderSeasonPicker(id, true);
   if (autoplay) setTimeout(startPlay, 0);

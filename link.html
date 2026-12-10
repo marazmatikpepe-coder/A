@@ -6,6 +6,11 @@
 <script>(function(){try{var d=document.documentElement,tv=/AKUR-TV/.test(navigator.userAgent)||/[?&]tv=1\b/.test(location.search)||localStorage.getItem('akur_tv')==='1';if(tv&&!/[?&]tv=0\b/.test(location.search)){document.querySelector('meta[name=viewport]').setAttribute('content','width=1280');}
 var l=localStorage.getItem('akur_lite'),weak=(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||(navigator.deviceMemory&&navigator.deviceMemory<=4);if(l==='1'||(l!=='0'&&weak))d.classList.add('lite');}catch(e){}})();</script>
 <title>Вход на телевизоре — AKUR</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AKUR"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#07120d">
 <link rel="icon" type="image/png" href="favicon.png">
 <style>
   :root{ --bg:#07120d; --panel:#0f1f17; --line:#1d3328; --text:#f2f2f4; --muted:#8fa399; --accent:#2f9e6b; --accent2:#4cc58a; }
