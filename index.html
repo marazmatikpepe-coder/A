@@ -433,9 +433,9 @@ html.tv #admin-link{display:none !important;}
 .pl-shield{position:absolute; top:0; right:0; bottom:0; left:0; z-index:2; outline:none;}
 .pl-vkmask{display:none; position:absolute; left:0; right:0; top:0; bottom:0; z-index:1; pointer-events:none;}
 .pl-stage.custom[data-kind="vk"] .pl-vkmask{display:block;}
-@media (pointer:coarse), (max-width:900px){ .pl-stage.custom.paused[data-kind="vk"] .pl-vkmask{background:#000;} }
 .pl-vkmask::after{content:""; position:absolute; right:0; bottom:0; width:320px; height:96px; background:linear-gradient(to left,#000 62%,transparent);}   /* значок «VK Видео» в углу */
 .pl-stage.custom.paused[data-kind="vk"] .pl-vkmask{background:linear-gradient(to bottom,#000 0,#000 11%,transparent 16%,transparent 66%,#000 74%,#000 100%);}   /* на паузе VK рисует «Смотрите похожее» — закрываем */
+@media (pointer:coarse), (max-width:900px){ .pl-stage.custom.paused[data-kind="vk"] .pl-vkmask{background:#000 !important;} }   /* телефон: на паузе полностью закрываем интерфейс VK */
 .pl-stage:not(.custom) .pl-shield, .pl-stage.ad .pl-shield{pointer-events:none;}
 .pl-top{position:absolute; top:0; left:0; right:0; z-index:5; display:flex; align-items:center; gap:14px; padding:var(--pl-pad); background:linear-gradient(rgba(0,0,0,.78),transparent); transition:opacity .35s, transform .35s;}
 .pl-stage:not(.custom) .pl-top{background:none; right:auto; width:auto; padding:14px;}
