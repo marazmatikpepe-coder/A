@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script>(function(){try{var d=document.documentElement,tv=/AKUR-TV/.test(navigator.userAgent)||/[?&]tv=1\b/.test(location.search)||localStorage.getItem('akur_tv')==='1';if(tv&&!/[?&]tv=0\b/.test(location.search)){document.querySelector('meta[name=viewport]').setAttribute('content','width=1280');}
 var l=localStorage.getItem('akur_lite'),weak=(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||(navigator.deviceMemory&&navigator.deviceMemory<=4);if(l==='1'||(l!=='0'&&weak))d.classList.add('lite');}catch(e){}})();</script>
+<link rel="preconnect" href="https://vk.com" crossorigin><link rel="dns-prefetch" href="https://vk.com">
 <title>AKUR — стриминг</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://image.tmdb.org">
@@ -1620,7 +1621,7 @@ function renderHero(){
   hero.onmouseenter = () => { if (!canHover()) return; clearTimeout(heroHoverT); heroHoverT = setTimeout(startHeroTrailer, 600); };
   hero.onmouseleave = null;   // трейлер продолжается и когда курсор ушёл
   hero.onfocusin = () => {
-    if (window.AKUR_TV) { clearTimeout(heroHoverT); if (heroTP && heroTP.video && heroTP.video.paused) { try { heroTP.video.play(); } catch (e) {} } else if (!heroTP) heroHoverT = setTimeout(startHeroTrailer, 150); return; }
+    if (window.AKUR_TV) { try { warmTitle(heroList[heroIndex].id); } catch (x) {} clearTimeout(heroHoverT); if (heroTP && heroTP.video && heroTP.video.paused) { try { heroTP.video.play(); } catch (e) {} } else if (!heroTP) heroHoverT = setTimeout(startHeroTrailer, 150); return; }
     if (document.documentElement.classList.contains("kbd")) { clearTimeout(heroHoverT); heroHoverT = setTimeout(startHeroTrailer, 1500); }
   };
   hero.onfocusout = e => {
@@ -1975,6 +1976,7 @@ function openDetails(id, autoplay){
     else renderSeasonPicker(id);
   };
   $("#detail-play").onclick = startPlay;
+  $("#detail-play").addEventListener("focus", () => warmTitle(id)); warmTitle(id);
   if (t.type !== "movie") renderSeasonPicker(id, true);
   if (autoplay) setTimeout(startPlay, 0);
 }
@@ -2011,7 +2013,7 @@ function stopDetailTrailer(){
 }
 
 function bookmarkLabel(id){ return userWatchlist[id] ? `${ic("check",16)} В закладках` : `${ic("bookmark",16)} В закладки`; }
-function closeDetails(){ stopDetailTrailer(); $("#detail-overlay").classList.remove("show"); }
+function closeDetails(){ unwarmVk(); stopDetailTrailer(); $("#detail-overlay").classList.remove("show"); }
 $("#detail-overlay").addEventListener("click", (e) => { if (e.target.id === "detail-overlay") closeDetails(); });
 
 function renderSeasonPicker(seriesId, silent){
@@ -2222,7 +2224,30 @@ function loadHls(){
   if (window.Hls) return Promise.resolve(true);
   return new Promise(res => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"; s.onload = () => res(!!window.Hls); s.onerror = () => res(false); document.head.appendChild(s); });
 }
+// ---- ТВ: прогрев плеера VK, пока фокус на «Смотреть» (скрытое окно, без звука и без автозапуска) ----
+let warmFrame = null, warmUrl = "", warmT = null;
+function unwarmVk(){ clearTimeout(warmT); if (warmFrame) { try { warmFrame.src = "about:blank"; warmFrame.remove(); } catch (e) {} } warmFrame = null; warmUrl = ""; }
+function warmVk(url){
+  try {
+    if (!window.AKUR_TV || !url || isFileUrl(url) || playerOpen()) return;
+    const e = toEmbedUrl(url, 0); if (!/video_ext\.php/.test(e) || (warmFrame && warmUrl === e)) return;
+    unwarmVk();
+    const f = document.createElement("iframe");
+    f.setAttribute("aria-hidden", "true"); f.tabIndex = -1;
+    f.style.cssText = "position:fixed;left:-9999px;top:0;width:320px;height:180px;border:0;opacity:0;pointer-events:none;";
+    f.src = e; document.body.appendChild(f); warmFrame = f; warmUrl = e;
+    warmT = setTimeout(unwarmVk, 30000);
+  } catch (e) {}
+}
+function warmTitle(id){
+  if (!window.AKUR_TV) return;
+  const t = titles[id]; if (!t) return;
+  let u = null;
+  if (t.type === "movie") u = t.videoUrl; else { const h = userHistory[id], ep = h && episodes[h.episodeId]; u = ep && ep.videoUrl; }
+  if (u) warmVk(u);
+}
 async function plOpen(o){
+  unwarmVk();
   stopHeroTrailer(); stopDetailTrailer();
   plReset();
   const embed = toEmbedUrl(o.url, o.start || 0);
