@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script>(function(){try{var d=document.documentElement,tv=/AKUR-TV/.test(navigator.userAgent)||/[?&]tv=1\b/.test(location.search)||localStorage.getItem('akur_tv')==='1';if(tv&&!/[?&]tv=0\b/.test(location.search)){document.querySelector('meta[name=viewport]').setAttribute('content','width=1600');}
+<script>(function(){try{var d=document.documentElement,tv=/AKUR-TV/.test(navigator.userAgent)||/[?&]tv=1\b/.test(location.search)||localStorage.getItem('akur_tv')==='1';if(tv&&!/[?&]tv=0\b/.test(location.search)){document.querySelector('meta[name=viewport]').setAttribute('content','width=1280');}
 var l=localStorage.getItem('akur_lite'),weak=(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||(navigator.deviceMemory&&navigator.deviceMemory<=4);if(l==='1'||(l!=='0'&&weak))d.classList.add('lite');}catch(e){}})();</script>
 <title>AKUR — стриминг</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -356,6 +356,7 @@ html.kids .nav-item[data-view="genres"], html.kids .nav-item[data-view="kids"]{d
 .pin-key.fn{background:transparent; border-color:transparent; color:#9db3a7;}
 .pin-key.fn:hover, .pin-key.fn:focus{color:#fff; background:rgba(255,255,255,.08);}
 #pin-extra{margin-top:16px;}
+html.tv .hero{height:80vh !important; max-height:none !important; min-height:0 !important;}
 /* ---- лёгкий режим (ТВ и слабые ПК): без тяжёлых эффектов ---- */
 html.tv *, html.tv *::before, html.tv *::after, html.lite *, html.lite *::before, html.lite *::after{backdrop-filter:none !important; -webkit-backdrop-filter:none !important; text-shadow:none !important; scroll-behavior:auto !important; transition:none !important;}
 html.tv .card, html.tv .btn, html.tv .nav-item, html.lite .card, html.lite .btn, html.lite .nav-item{transition:transform .1s !important;}
@@ -1092,7 +1093,7 @@ function avatarHtml(av, size = 40){
   return UI.face(av.n || 0, size);
 }
 const newPid = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-async function saveMeta(pid){ await set(ref(db, `users/${currentUser.uid}/profilesMeta/${pid}`), profiles[pid]); }
+async function saveMeta(pid){ await set(ref(db, `users/${currentUser.uid}/profilesMeta/${pid}`), profiles[pid]); cachePM(); }
 
 // ---- устройства (до 15 на аккаунт) ----
 const deviceId = (() => { let d = null; try { d = localStorage.getItem("akur_device"); } catch (e) {} if (!d) { d = "d" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); try { localStorage.setItem("akur_device", d); } catch (e) {} } return d; })();
@@ -1439,6 +1440,17 @@ async function publishPublic(){
   try { await set(ref(db, "public/top10"), top); await set(ref(db, "public/counts"), { ...catalogCounts(), updated: Date.now() }); } catch (e) { console.warn("public:", e); }
 }
 
+// ---- мгновенный выбор профиля: профили хранятся на устройстве, Firebase догоняет в фоне ----
+let earlyChoice = null, earlyUid = null;
+function cachePM(){ try { if (currentUser && !isAnon) { localStorage.setItem("akur_pm_" + currentUser.uid, JSON.stringify(profiles)); localStorage.setItem("akur_last_uid", currentUser.uid); } } catch (e) {} }
+try {
+  const u = localStorage.getItem("akur_last_uid"), pm = u && JSON.parse(localStorage.getItem("akur_pm_" + u) || "null");
+  if (localStorage.getItem("akur_in") === "1" && pm && Object.keys(pm).length > 1) {
+    const v = JSON.parse(localStorage.getItem("akur_profile_" + u) || "null");
+    if (!(v && pm[v.id] && Date.now() - v.at < PROFILE_TTL)) { profiles = pm; earlyUid = u; earlyChoice = showChooser(true); }
+  }
+} catch (e) { console.warn("early chooser", e); }
+
 // ================= AUTH =================
 onAuthStateChanged(auth, async (user) => {
   if (!user) { try { localStorage.removeItem("akur_in"); } catch (e) {} window.location.href = "login.html"; return; }
@@ -1453,13 +1465,15 @@ onAuthStateChanged(auth, async (user) => {
     isAdmin = adminSnap.val() === true;
     pinCfg = pinSnap.val() || null;
     profiles = metaSnap.val() || {};
+    cachePM();
     if (!profiles.main) { profiles.main = { name: (user.email || "Я").split("@")[0], avatar: { t: "face", n: 0 }, kids: false, createdAt: Date.now() }; saveMeta("main").catch(() => {}); }
     await registerDevice();
     let pid = savedProfile(), fresh = false;
     if (!pid) {
       fresh = true;
       if (Object.keys(profiles).length === 1) pid = Object.keys(profiles)[0];
-      else { await dataP; pid = await showChooser(true); }
+      else if (earlyChoice && earlyUid === user.uid) { pid = await earlyChoice; if (!profiles[pid]) pid = Object.keys(profiles)[0]; }
+      else { if (earlyChoice) { $("#profiles-overlay").classList.remove("show"); chooserResolve = null; } await dataP; pid = await showChooser(true); }
     }
     await activateProfile(pid, fresh);
   } else {
@@ -1605,12 +1619,19 @@ function renderHero(){
   $("#hero-next").addEventListener("click", () => setHero((heroIndex + 1) % heroList.length));
   hero.onmouseenter = () => { if (!canHover()) return; clearTimeout(heroHoverT); heroHoverT = setTimeout(startHeroTrailer, 600); };
   hero.onmouseleave = null;   // трейлер продолжается и когда курсор ушёл
-  hero.onfocusin = () => { if (document.documentElement.classList.contains("kbd")) { clearTimeout(heroHoverT); heroHoverT = setTimeout(startHeroTrailer, 1500); } };
-  hero.onfocusout = e => { if (document.documentElement.classList.contains("kbd") && !hero.contains(e.relatedTarget)) stopHeroTrailer(); };
+  hero.onfocusin = () => {
+    if (window.AKUR_TV) { clearTimeout(heroHoverT); if (heroTP && heroTP.video && heroTP.video.paused) { try { heroTP.video.play(); } catch (e) {} } else if (!heroTP) heroHoverT = setTimeout(startHeroTrailer, 150); return; }
+    if (document.documentElement.classList.contains("kbd")) { clearTimeout(heroHoverT); heroHoverT = setTimeout(startHeroTrailer, 1500); }
+  };
+  hero.onfocusout = e => {
+    if (hero.contains(e.relatedTarget)) return;
+    if (window.AKUR_TV) { clearTimeout(heroHoverT); if (heroTP && heroTP.video) { try { heroTP.video.pause(); } catch (x) {} } return; }
+    if (document.documentElement.classList.contains("kbd")) stopHeroTrailer();
+  };
 
   clearInterval(heroTimer);
   heroTimer = setInterval(() => {
-    if (heroTP || hero.matches(":hover") || hero.contains(document.activeElement) || document.hidden) return;
+    if (heroTP || hero.matches(":hover") || hero.contains(document.activeElement) || document.hidden || playerOpen() || $("#detail-overlay").classList.contains("show")) return;
     setHero((heroIndex + 1) % heroList.length);
   }, window.AKUR_TV ? 12000 : 7000);
   bindHeroButtons();
@@ -2140,7 +2161,7 @@ $("#history-clear").addEventListener("click", async () => {
 });
 
 // ================= ПЛЕЕР: СВОЙ ИНТЕРФЕЙС ПОВЕРХ VK ВИДЕО И ОБЫЧНЫХ ФАЙЛОВ =================
-document.documentElement.classList.add("intro"); setTimeout(() => document.documentElement.classList.remove("intro"), 3200);
+document.documentElement.classList.add("intro"); setTimeout(() => document.documentElement.classList.remove("intro"), (window.AKUR_TV || document.documentElement.classList.contains("lite")) ? 400 : 3200);
 const stage = $("#pl-stage"), vid = $("#pl-video"), ifr = $("#player-iframe");
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const P = { kind: null, vk: null, hls: null, t: 0, dur: 0, paused: true, muted: false, vol: 1, rate: 1, ad: false, custom: false, uiT: null, menu: null, next: null, subIdx: -1, subs: [], vkTimer: null };
@@ -2414,7 +2435,7 @@ let tracker = null;
 function startTracker(info){
   stopTracker();
   tracker = { ...info, acc: 0, last: Date.now(), visible: !document.hidden, vk: null, ticks: 0 };
-  tracker.timer = setInterval(() => { plSync(); if (++tracker.ticks % 7 === 0) saveProgress(); }, 1500);
+  tracker.timer = setInterval(() => { plSync(); if (++tracker.ticks % ((window.AKUR_TV || document.documentElement.classList.contains("lite")) ? 20 : 7) === 0) saveProgress(); }, 1500);
 }
 function curAbs(){
   if (!tracker) return 0;
