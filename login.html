@@ -198,6 +198,7 @@ const img = (p, size) => {
 document.addEventListener("error", e => {
   const el = e.target;
   if (!el || el.tagName !== "IMG") return;
+  if (el.dataset.wall && !el.dataset.wallfb) { el.dataset.wallfb = "1"; el.src = img("/" + el.dataset.wall, "w342"); return; }
   const src = el.src, wm = src.match(/^https:\/\/wsrv\.nl\/\?url=([^&]+)/);
   if (wm) {
     if (!PROXY_URL || el.dataset.fb2) return;
@@ -220,7 +221,7 @@ if (!useProxy) {
 
 // ---- Стена из постеров
 const WALL = ["3hbXNclcHaj5KiF6kK41GBMjyFr.jpg", "tM3xcPo8UNuJFCXO0CkmchBjPvd.jpg", "sqHQhhjsfZ0UAu67RiIaUkabZZD.jpg", "8Gyl0fknqiZeCLm9XitxCXQmEL9.jpg", "jofendfLiFRv1nX8We7BtPEjyy7.jpg", "5hbTuc8Lbw7N8RwMOc9bjAcSjuw.jpg", "jp03RHaZqd264DZBqLfooPDnlBE.jpg", "vsuaNfpWHM3dCJy3wLqJp2Xkyce.jpg", "uI0Fz7vMAcYWnhdDEbNSDl90AaZ.jpg", "xMTu94081P6HL9pDEVHBEF0QUIC.jpg", "khIspz4hW7RyEJag16UKYxI9fuP.jpg", "33Wj3LSyoAqtqkeh7YXcVMvTQzc.jpg", "jgJI2PjGa4NsYg7enSw8sek1I2v.jpg", "wAKZudQn0HEXqLvaGN6BEripHbv.jpg", "Z2CbhtMtbVaBEvhqBKMNB0p0ko.jpg", "poeJCzst1kXqaCnIdsmpqH06MJ2.jpg", "5LYjyQT4IP7oM5ibawHXyDzT2Pp.jpg", "hqB2fdUok8xuQT8arqjI0Ajsl2g.jpg", "oPshT72tJbKpvUTRNNSDMoivSL1.jpg", "kPoZpTILr3eP8gfp7UfLNzDRq1S.jpg", "yg0J8HxfMRPSqanWOEzaNr7WHaZ.jpg", "3qG3t8UrWZ26N4mFm0K6KMQVYaQ.jpg", "gSpDY5e5VCohH0PaSEWEI0FdEzC.jpg", "mncDize7FLO9RBovXKZ7LefUkbu.jpg", "XKVcCa1rh9Lk3EM1MuiGrb036x.jpg", "dq99MpZPTpHOFaZCGvYz3o2uwQk.jpg", "oQvAlVSjYsJZPg9raiQRYE0aVrv.jpg", "1FZuRgUP3fPG5CD9sTNHaWK62qb.jpg", "dSzAu90Q3u1EsbFQMhHybb0RA0G.jpg", "yKq6LErlgWizCtl3DcdYv86xn2e.jpg"];
-$("#wall").innerHTML = (LITE ? WALL.slice(0, 18) : WALL).map(f => `<div class="poster"><img loading="eager" decoding="async" src="${img("/" + f, "w342")}" alt=""></div>`).join("");
+$("#wall").innerHTML = (LITE ? WALL.slice(0, 18) : WALL).map(f => `<div class="poster"><img loading="eager" decoding="async" data-wall="${f}" src="wall/${f}" alt=""></div>`).join("");
 
 // ---- Топ-10: реальная подборка популярного с TMDB, а если TMDB недоступен — просто красивые постеры
 async function renderTop(){
@@ -319,6 +320,7 @@ function friendlyError(err){
     "auth/popup-blocked": "Браузер заблокировал окно входа. Разрешите всплывающие окна",
     "auth/unauthorized-domain": "Этот адрес сайта не добавлен в Firebase: Authentication, Settings, Authorized domains",
     "auth/network-request-failed": "Нет связи с сервером входа. Проверьте интернет",
+    "auth/operation-not-allowed": "Этот способ входа не включён в Firebase: Authentication, Sign-in method, включите Google (и «Почта/пароль»)",
   };
   return map[err.code] || err.message;
 }

@@ -428,6 +428,7 @@ html.tv #admin-link{display:none !important;}
 .pl-shield{position:absolute; top:0; right:0; bottom:0; left:0; z-index:2; outline:none;}
 .pl-vkmask{display:none; position:absolute; left:0; right:0; top:0; bottom:0; z-index:1; pointer-events:none;}
 .pl-stage.custom[data-kind="vk"] .pl-vkmask{display:block;}
+@media (pointer:coarse), (max-width:900px){ .pl-stage.custom.paused[data-kind="vk"] .pl-vkmask{background:#000;} }
 .pl-vkmask::after{content:""; position:absolute; right:0; bottom:0; width:320px; height:96px; background:linear-gradient(to left,#000 62%,transparent);}   /* значок «VK Видео» в углу */
 .pl-stage.custom.paused[data-kind="vk"] .pl-vkmask{background:linear-gradient(to bottom,#000 0,#000 11%,transparent 16%,transparent 66%,#000 74%,#000 100%);}   /* на паузе VK рисует «Смотрите похожее» — закрываем */
 .pl-stage:not(.custom) .pl-shield, .pl-stage.ad .pl-shield{pointer-events:none;}
@@ -950,7 +951,7 @@ function bindVctl(el, get){
 }
 
 // ---------- Данные TMDB для окна фильма: актёры и логотип ----------
-async function loadTmdbExtras(id, t){
+async function loadTmdbExtras(id, t, retried){
   const art = await ensureArt(id, t);
   if ($("#detail-modal").dataset.id !== id) return;
   applyDetailArt(id, t, art);
@@ -965,7 +966,7 @@ async function loadTmdbExtras(id, t){
       box.innerHTML = castHtml(cast);
       box.querySelectorAll(".cast-card").forEach(c => c.onclick = () => openPerson(c.dataset.pid));
     }
-  } catch (e) { console.warn("TMDB:", e); }
+  } catch (e) { console.warn("TMDB:", e); if (!retried) setTimeout(() => loadTmdbExtras(id, t, true), 2500); }
 }
 
 
@@ -1938,7 +1939,7 @@ function openDetails(id, autoplay){
         ${t.age ? `<span class="age-badge">${t.age}+</span>` : ""}${t.forKids ? `<span>Детям</span>`:""}
       </div>
       <div class="detail-desc focusable" tabindex="0">${esc(t.description||"Без описания")}</div>
-      <div id="detail-cast-box">${actorNames ? `<div class="detail-actors">В ролях: ${esc(actorNames)}</div>` : ""}</div>
+      <div id="detail-cast-box">${actorNames ? `<div class="cast-title">В ролях</div><div class="cast-row">${actorNames.split(", ").map(n => `<div class="cast-card"><div class="cast-ph">${esc(n[0] || "?")}</div><b>${esc(n)}</b></div>`).join("")}</div>` : ""}</div>
       <div class="detail-actions">
         <button class="btn btn-primary" id="detail-play">${ic("play",15)} Смотреть</button>
         <button class="btn btn-secondary" id="detail-trailer" style="display:none;">${ic("film",16)} Трейлер</button>
@@ -2402,9 +2403,11 @@ function playerBack(){
 }
 
 // ---- события интерфейса ----
+let tapWasHidden = false;   // состояние панели ДО касания (pointerdown сам показывает панель)
+$("#pl-shield").addEventListener("pointerdown", () => { tapWasHidden = stage.classList.contains("ui-hidden"); });
 $("#pl-shield").addEventListener("pointerup", e => {
   if (!stage.classList.contains("custom") || P.ad) return;
-  if (e.pointerType === "touch" || e.pointerType === "pen") { stage.classList.contains("ui-hidden") ? plShowUi() : (plToggle(), plShowUi()); }
+  if (e.pointerType === "touch" || e.pointerType === "pen") { tapWasHidden ? plShowUi() : (plToggle(), plShowUi()); tapWasHidden = false; }
   else plToggle();
 });
 $("#pl-shield").addEventListener("dblclick", plFullscreen);
