@@ -368,6 +368,7 @@ import {
   auth, db, ref, get, set, push, update, remove, onAuthStateChanged,
   GENRES, formatTime, timeToSeconds, PROXY_URL, onValue, IMGBB_KEY, UPLOAD_URL
 } from "./firebase-config.js";
+import { tmdbApi } from "./tmdb-net.js";
 import { initAdminMessages } from "./admin-messages.js";
 
 const $ = s => document.querySelector(s);
@@ -1041,17 +1042,9 @@ const TMDB_GENRE_MAP = {
 
 function isLatinName(s){ return /^[\x00-\x7F\s.'\-]+$/.test(s || ""); }
 
+// воркер -> api.tmdb.org -> api.themoviedb.org (запасные пути, см. tmdb-net.js); язык по умолчанию русский
 async function tmdbFetch(path, params = {}){
-  const url = new URL(PROXY_URL ? `${PROXY_URL}/3${path}` : `https://api.themoviedb.org/3${path}`);
-  url.searchParams.set("api_key", TMDB_KEY);
-  // По умолчанию используем русский язык для всех запросов
-  if (!params.language && !url.searchParams.has('language')) {
-    url.searchParams.set("language", "ru-RU");
-  }
-  Object.entries(params||{}).forEach(([k,v]) => url.searchParams.set(k, v));
-  const res = await fetch(url.toString());
-  if (!res.ok) throw new Error(`TMDB ${res.status}`);
-  return res.json();
+  return tmdbApi(path, params || {});
 }
 
 // Функция для получения постера с русским языком (в приоритете — с русским текстом,

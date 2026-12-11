@@ -11,7 +11,8 @@
         android:banner="@drawable/banner"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false"
-        android:hardwareAccelerated="true">
+        android:hardwareAccelerated="true"
+        android:largeHeap="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"

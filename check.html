@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AKUR — проверка связи</title>
+<style>
+body{margin:0; background:#07120d; color:#f2f2f4; font:16px/1.5 system-ui,sans-serif; padding:20px;}
+h1{font-size:22px; margin:0 0 4px;} p{color:#9db3a7; margin:0 0 16px;}
+table{border-collapse:collapse; width:100%; max-width:900px;}
+td{padding:9px 10px; border-bottom:1px solid #1d3328; vertical-align:top;}
+td:nth-child(2){white-space:nowrap; font-weight:700;} .ok{color:#4cc58a;} .bad{color:#ff8a95;} .wait{color:#e8b74b;}
+small{color:#8f8f97;} button{font:700 16px sans-serif; padding:12px 22px; border-radius:10px; border:0; background:#2f9e6b; color:#fff; margin-top:16px;}
+button:focus{outline:3px solid #4cc58a; outline-offset:2px;}
+</style>
+</head>
+<body>
+<h1>Проверка связи AKUR</h1>
+<p>Откройте эту страницу там, где не грузятся логотипы/актёры/трейлеры, дождитесь конца и сфотографируйте экран.</p>
+<table id="t"></table>
+<button id="again" autofocus>Проверить ещё раз</button>
+<script type="module">
+import { PROXY_URL, TMDB_KEY } from "./firebase-config.js";
+const T = document.getElementById("t");
+const MOVIE = 27205;   // «Начало» — есть и логотипы, и трейлер
+function row(name){ const tr = document.createElement("tr"); tr.innerHTML = `<td>${name}</td><td class="wait">…</td><td><small></small></td>`; T.appendChild(tr); return tr; }
+function done(tr, ok, txt, note){ const c = tr.children; c[1].className = ok ? "ok" : "bad"; c[1].textContent = (ok ? "✔ " : "✘ ") + txt; c[2].firstChild.textContent = note || ""; }
+async function timed(url, opt = {}, ms = 12000){
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms), t0 = performance.now();
+  try {
+    const r = await fetch(url, { ...opt, signal: ctl.signal, cache: "no-store" });
+    const buf = await r.arrayBuffer();
+    return { ok: r.ok || r.status === 206, status: r.status, ms: Math.round(performance.now() - t0), size: buf.byteLength, type: r.headers.get("content-type") || "", buf };
+  } catch (e) { return { ok: false, status: 0, ms: Math.round(performance.now() - t0), err: e.name === "AbortError" ? "таймаут " + ms / 1000 + " с" : (e.message || String(e)) }; }
+  finally { clearTimeout(to); }
+}
+const kb = n => (n / 1024).toFixed(1) + " КБ";
+async function test(name, url, opt, check){
+  const tr = row(name); const r = await timed(url, opt);
+  if (!r.ok) { done(tr, false, r.err || ("ошибка " + r.status), r.ms + " мс"); return r; }
+  const extra = check ? check(r) : ""; done(tr, extra !== false, r.ms + " мс", kb(r.size) + (extra ? " · " + extra : "")); return r;
+}
+function img(name, url){
+  return new Promise(res => { const tr = row(name), t0 = performance.now(), im = new Image(); const to = setTimeout(() => { im.src = ""; done(tr, false, "таймаут 12 с"); res(); }, 12000);
+    im.onload = () => { clearTimeout(to); done(tr, true, Math.round(performance.now() - t0) + " мс", im.naturalWidth + "×" + im.naturalHeight); res(); };
+    im.onerror = () => { clearTimeout(to); done(tr, false, "не загрузилась"); res(); }; im.src = url + (url.includes("?") ? "&" : "?") + "nc=" + Date.now(); });
+}
+async function run(){
+  T.innerHTML = "";
+  const k = "api_key=" + TMDB_KEY;
+  row("Адрес воркера (PROXY_URL)").children[1].textContent = PROXY_URL || "не указан";
+  let trailer = "", pic = "";
+  if (PROXY_URL) {
+    await test("Воркер: отвечает (новая версия)", PROXY_URL + "/ping", {}, r => { try { return "версия " + JSON.parse(new TextDecoder().decode(r.buf)).v; } catch (e) { return "старая версия воркера — вставьте новый код"; } });
+    const a = await test("Воркер: короткий ответ /art (логотип, актёры)", `${PROXY_URL}/art/movie?id=${MOVIE}&${k}`, {}, r => { try { const j = JSON.parse(new TextDecoder().decode(r.buf)); trailer = j.v || ""; pic = j.b || ""; return (j.l ? "логотип есть" : "логотипа нет") + ", актёров " + ((j.cast || []).length); } catch (e) { return false; } });
+    await test("Воркер: обычный запрос TMDB", `${PROXY_URL}/3/configuration?${k}`);
+    await test("Воркер: БОЛЬШОЙ ответ TMDB (≈100+ КБ)", `${PROXY_URL}/3/movie/${MOVIE}/images?${k}`);
+    if (pic) await img("Воркер: картинка", `${PROXY_URL}/t/p/w300${pic}`);
+    if (trailer) await test("Воркер: трейлер /yt/ (первые 300 КБ)", `${PROXY_URL}/yt/${trailer}`, { headers: { range: "bytes=0-300000" } }, r => /video/.test(r.type) ? "видео идёт" : false);
+    else row("Воркер: трейлер").children[1].textContent = "нет ключа трейлера";
+  }
+  await test("Напрямую: api.tmdb.org", `https://api.tmdb.org/3/movie/${MOVIE}?${k}`, {}, r => { try { pic = pic || JSON.parse(new TextDecoder().decode(r.buf)).poster_path || ""; } catch (e) {} return ""; });
+  await test("Напрямую: api.themoviedb.org", `https://api.themoviedb.org/3/movie/${MOVIE}?${k}`, {}, r => { try { pic = pic || JSON.parse(new TextDecoder().decode(r.buf)).poster_path || ""; } catch (e) {} return ""; });
+  if (pic) {
+    await img("Напрямую: image.tmdb.org", "https://image.tmdb.org/t/p/w300" + pic);
+    await img("Запасной: wsrv.nl", "https://wsrv.nl/?url=" + encodeURIComponent("image.tmdb.org/t/p/w300" + pic) + "&output=webp");
+  }
+  const tr = row("Итог"); const bad = T.querySelectorAll(".bad").length;
+  tr.children[1].textContent = bad ? "есть проблемы: " + bad : "всё в порядке"; tr.children[1].className = bad ? "bad" : "ok";
+  tr.children[2].firstChild.textContent = navigator.userAgent;
+}
+document.getElementById("again").onclick = run;
+run();
+</script>
+</body>
+</html>
