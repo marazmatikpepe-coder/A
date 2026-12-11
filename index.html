@@ -371,6 +371,13 @@ html.tv .card, html.tv .frame-img, html.lite .card, html.lite .frame-img{box-sha
 html.tv .overlay, html.lite .overlay{background:rgba(3,10,7,.94) !important;}
 html.tv :focus-visible{outline:3px solid var(--accent2) !important; outline-offset:2px;}
 html.tv .hero-slide, html.lite .hero-slide{will-change:auto !important;}
+/* ТВ: никакой постоянной анимации — слабая приставка тратила всё время на перерисовку экрана (отсюда лаги пульта) */
+html.tv *:not(.pl-spin), html.tv *::before, html.tv *::after{animation:none !important; transition:none !important;}
+html.tv .title-logo{filter:none !important;}
+html.tv .hero-slide{transition:none !important;}
+html.tv .hero-slide:not(.active){display:none !important;}
+html.tv.pl-on .main, html.tv.pl-on .sidebar, html.lite.pl-on .main{visibility:hidden !important;}
+html.tv .card:focus, html.tv .card:focus-visible, html.tv .card.focused{transform:scale(1.05) !important; box-shadow:none !important;}
 /* запасные размеры для старых браузеров/ТВ без aspect-ratio (иначе постеры «схлопываются» наполовину) */
 @supports not (aspect-ratio:1/1){
   .card .poster{height:249px;}
@@ -886,6 +893,7 @@ import {
   push, onValue, IMGBB_KEY, UPLOAD_URL
 } from "./firebase-config.js";
 import * as SUP from "./support.js";
+import { tmdbApi, workerJson } from "./tmdb-net.js";
 
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
@@ -893,14 +901,8 @@ const $$ = s => Array.from(document.querySelectorAll(s));
 // ================= TMDB: АКТЁРЫ, ТРЕЙЛЕРЫ =================
 const TMDB_P = "https://image.tmdb.org/t/p/w185";
 const tmdbCache = {};
-async function tmdbGet(path, params = {}){
-  const u = new URL((PROXY_URL ? PROXY_URL + "/3" : "https://api.themoviedb.org/3") + path);
-  u.searchParams.set("api_key", TMDB_KEY); u.searchParams.set("language", "ru-RU");
-  Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v));
-  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 8000);
-  try { const r = await fetch(u, { signal: ctl.signal }); if (!r.ok) throw new Error("TMDB " + r.status); return await r.json(); }
-  finally { clearTimeout(to); }
-}
+// воркер -> api.tmdb.org -> api.themoviedb.org (см. tmdb-net.js)
+const tmdbGet = (path, params = {}) => tmdbApi(path, { language: "ru-RU", ...params });
 const tmdbTypeOf = t => t.tmdbType || (t.type === "series" ? "tv" : "movie");
 function castHtml(cast){
   return `<div class="cast-title">В ролях</div><div class="cast-row">` + cast.map(c => `
@@ -926,6 +928,21 @@ function ensureArt(id, t){
   if (artBusy[id]) return artBusy[id];
   return artBusy[id] = (async () => {
     const rec = artCache[id] || {};
+    // 1) один короткий запрос к воркеру: задник, логотип, трейлер и актёры сразу (маленький ответ проходит и при замедлении)
+    if (PROXY_URL) {
+      try {
+        const type = tmdbTypeOf(t);
+        const w = await workerJson(`/art/${type}`, { id: t.tmdbId || rec.t || "", query: t.tmdbId || rec.t ? "" : t.title, year: t.year || "" });
+        if (w && w.t) {
+          rec.t = w.t; if (w.b) rec.b = w.b; if (w.l) rec.l = w.l; if (w.v && !t.trailer) rec.v = w.v;
+          if (w.cast && w.cast.length && !tmdbCache[id]) tmdbCache[id] = { credits: { cast: w.cast } };
+          rec.done = 1; delete rec.fail;
+          artCache[id] = rec; saveArt(); delete artBusy[id];
+          return artOf(id, t);
+        }
+      } catch (e) {}
+    }
+    // 2) обычные запросы к TMDB (через воркер или напрямую, с запасными путями)
     try {
       const type = tmdbTypeOf(t);
       let tid = t.tmdbId || rec.t;
@@ -1090,7 +1107,9 @@ async function openPerson(pid){
   $("#person-overlay").classList.add("show");
   $("#person-close").onclick = closePerson;
   try {
-    const d = await tmdbGet(`/person/${pid}`, { append_to_response: "combined_credits" });
+    let d = null;
+    try { d = await workerJson(`/plite/${pid}`); if (!d || !d.name) d = null; } catch (e) {}   // короткий ответ воркера
+    if (!d) d = await tmdbGet(`/person/${pid}`, { append_to_response: "combined_credits" });
     let bio = d.biography;
     if (!bio) { try { bio = (await tmdbGet(`/person/${pid}`, { language: "en-US" })).biography; } catch {} }
     const seen = new Set();
@@ -1738,7 +1757,7 @@ function renderHero(){
   hero.onmouseenter = () => { if (!canHover()) return; clearTimeout(heroHoverT); heroHoverT = setTimeout(startHeroTrailer, 600); };
   hero.onmouseleave = null;   // трейлер продолжается и когда курсор ушёл
   hero.onfocusin = () => {
-    if (window.AKUR_TV) { try { warmTitle(heroList[heroIndex].id); } catch (x) {} clearTimeout(heroHoverT); if (heroTP && heroTP.video && heroTP.video.paused) { try { heroTP.video.play(); } catch (e) {} } else if (!heroTP) heroHoverT = setTimeout(startHeroTrailer, 150); return; }
+    if (window.AKUR_TV) { try { warmTitle(heroList[heroIndex].id); } catch (x) {} clearTimeout(heroHoverT); if (heroTP && heroTP.video && heroTP.video.paused) { try { heroTP.video.play(); } catch (e) {} } else if (!heroTP) heroHoverT = setTimeout(startHeroTrailer, 1200); return; }
     if (document.documentElement.classList.contains("kbd")) { clearTimeout(heroHoverT); heroHoverT = setTimeout(startHeroTrailer, 1500); }
   };
   hero.onfocusout = e => {
@@ -2521,6 +2540,7 @@ async function plOpen(o){
   stage.dataset.kind = P.kind;
   $("#pl-title").textContent = o.title || ""; $("#player-now").textContent = "";
   $("#player-overlay").classList.add("show");
+  document.documentElement.classList.add("pl-on");   // ТВ: страница под плеером не рисуется — вся мощность приставки уходит на видео
   plShowUi();
   if (P.kind === "file") {
     P.custom = true; stage.classList.add("custom");
@@ -2810,6 +2830,7 @@ function closePlayer(){
   stopTracker();
   if (document.fullscreenElement) document.exitFullscreen();
   $("#player-overlay").classList.remove("show");
+  document.documentElement.classList.remove("pl-on");
   plTeardown();
   if (currentPlaying && !isAnon){
     const id = currentPlaying.titleId;

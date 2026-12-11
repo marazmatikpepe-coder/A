@@ -1,4 +1,4 @@
-// Cloudflare Worker AKUR.
+// Cloudflare Worker AKUR (версия 3: /art, /plite, /ping).
 //  1) Прокси TMDB: картинки (/t/p/...) и API (/3/...), кэш на месяц.
 //  2) Трейлеры для РФ: GET /yt/<id ролика YouTube> отдаёт обычный видеофайл (ЭКСПЕРИМЕНТАЛЬНО, см. PROXY-README.txt).
 //  3) QR-вход для ТВ: POST /qr/approve {code, idToken} — телефон подтверждает вход, воркер выдаёт ТВ «пропуск» Firebase.
@@ -87,6 +87,72 @@ async function ytStream(req, id) {
   return new Response(up.body, { status: up.status, headers: out });
 }
 
+
+// ---------- Короткие ответы для сайта (РФ: большие ответы через Cloudflare могут обрываться, маленькие проходят) ----------
+// GET /art/<movie|tv>?id=<tmdbId> | ?query=<название>&year=<год>  -> {t, b, l, v, cast:[...16]}
+// GET /plite/<personId>                                            -> {name, birthday, place_of_birth, profile_path, biography, combined_credits:{cast:[...18]}}
+const WEEK = 604800;
+function tmdbJ(path, params, key){
+  const u = new URL("https://api.themoviedb.org/3" + path);
+  u.searchParams.set("api_key", key);
+  Object.entries(params || {}).forEach(([k, v]) => u.searchParams.set(k, v));
+  return fetch(u.toString(), { cf: { cacheEverything: true, cacheTtl: WEEK } }).then(r => r.ok ? r.json() : null).catch(() => null);
+}
+const small = (obj, ttl) => new Response(JSON.stringify(obj), { headers: { ...CORS, "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=" + ttl } });
+async function cached(req, ctx, make){
+  const cache = caches.default, key = new Request(req.url, { method: "GET" });
+  const hit = await cache.match(key); if (hit) return hit;
+  const res = await make();
+  if (res.status === 200 && ctx && ctx.waitUntil) ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+async function artLite(u){
+  const type = u.pathname.split("/")[2], key = u.searchParams.get("api_key") || "";
+  if (!/^(movie|tv)$/.test(type) || !/^\w{16,64}$/.test(key)) return json({ error: "bad_request" }, 400);
+  let tid = +u.searchParams.get("id") || 0;
+  const query = u.searchParams.get("query") || "", year = u.searchParams.get("year") || "";
+  if (!tid && query) {
+    const q = { query, language: "ru-RU" }; if (year) q[type === "movie" ? "year" : "first_air_date_year"] = year;
+    let r = await tmdbJ("/search/" + type, q, key); let res = (r && r.results) || [];
+    if (!res.length && year) { r = await tmdbJ("/search/" + type, { query, language: "ru-RU" }, key); res = (r && r.results) || []; }
+    tid = res[0] ? res[0].id : 0;
+  }
+  if (!tid) return small({ t: 0 }, 86400);
+  const [im, vids, det] = await Promise.all([
+    tmdbJ(`/${type}/${tid}/images`, { include_image_language: "ru,en,null", language: "ru" }, key),
+    tmdbJ(`/${type}/${tid}/videos`, { include_video_language: "ru,en", language: "ru-RU" }, key),
+    tmdbJ(`/${type}/${tid}`, { append_to_response: "credits", language: "ru-RU" }, key),
+  ]);
+  const out = { t: tid };
+  if (im) {
+    const bs = (im.backdrops || []).filter(x => !x.iso_639_1);
+    const bl = (bs.length ? bs : (im.backdrops || [])).sort((x, y) => (y.vote_average || 0) - (x.vote_average || 0));
+    if (bl[0]) out.b = bl[0].file_path;
+    const lg = im.logos || [], byLang = l => lg.filter(x => x.iso_639_1 === l).sort((x, y) => (y.vote_average || 0) - (x.vote_average || 0))[0];
+    const L = byLang("ru") || byLang("en") || lg[0]; if (L) out.l = L.file_path;
+  }
+  if (vids) {
+    const yt = (vids.results || []).filter(x => x.site === "YouTube");
+    const ordered = [...yt.filter(x => x.iso_639_1 === "ru"), ...yt.filter(x => x.iso_639_1 === "en"), ...yt];
+    const best = ordered.find(x => x.type === "Trailer") || ordered.find(x => x.type === "Teaser"); if (best) out.v = best.key;
+  }
+  if (det && det.credits) out.cast = (det.credits.cast || []).slice(0, 16).map(c => ({ id: c.id, name: c.name, character: c.character || "", profile_path: c.profile_path || null }));
+  return small(out, WEEK);
+}
+async function personLite(u){
+  const pid = +u.pathname.split("/")[2], key = u.searchParams.get("api_key") || "";
+  if (!pid || !/^\w{16,64}$/.test(key)) return json({ error: "bad_request" }, 400);
+  const d = await tmdbJ("/person/" + pid, { append_to_response: "combined_credits", language: "ru-RU" }, key);
+  if (!d) return json({ error: "not_found" }, 404);
+  let bio = d.biography;
+  if (!bio) { const en = await tmdbJ("/person/" + pid, { language: "en-US" }, key); bio = en && en.biography || ""; }
+  const seen = new Set();
+  const cast = ((d.combined_credits && d.combined_credits.cast) || []).filter(c => c.poster_path).sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+    .filter(c => { const k = c.media_type + c.id; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 18)
+    .map(c => ({ id: c.id, media_type: c.media_type, title: c.title || c.name || "", poster_path: c.poster_path, popularity: c.popularity || 0 }));
+  return small({ name: d.name, birthday: d.birthday, place_of_birth: d.place_of_birth, profile_path: d.profile_path, biography: bio || "", combined_credits: { cast } }, WEEK);
+}
+
 async function qrApprove(req, env) {
   if (!env.SERVICE_ACCOUNT_JSON || !env.FIREBASE_API_KEY || !env.DATABASE_URL) return json({ error: "config", message: "QR-вход не настроен на сервере (см. PROXY-README.txt)" }, 501);
   let body; try { body = await req.json(); } catch { return json({ error: "bad_request", message: "Некорректный запрос" }, 400); }
@@ -119,7 +185,7 @@ async function qrApprove(req, env) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const u = new URL(req.url);
     u.pathname = u.pathname.replace(/\/{2,}/g, "/");   // «//t/p/...» (лишний слэш в адресе) считаем как «/t/p/...»
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -129,6 +195,9 @@ export default {
     if (u.pathname.startsWith("/yt/") && req.method === "GET") {
       try { return await ytStream(req, decodeURIComponent(u.pathname.slice(4))); } catch (e) { return json({ error: "server", message: String(e && e.message || e) }, 500); }
     }
+    if (req.method === "GET" && u.pathname.startsWith("/art/")) { try { return await cached(req, ctx, () => artLite(u)); } catch (e) { return json({ error: "server" }, 500); } }
+    if (req.method === "GET" && u.pathname.startsWith("/plite/")) { try { return await cached(req, ctx, () => personLite(u)); } catch (e) { return json({ error: "server" }, 500); } }
+    if (u.pathname === "/ping") return json({ ok: true, v: 3, ts: Date.now() });
     let target;
     if (u.pathname.startsWith("/t/p/")) target = "https://image.tmdb.org" + u.pathname;
     else if (u.pathname.startsWith("/3/")) target = "https://api.themoviedb.org" + u.pathname + u.search;

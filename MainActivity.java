@@ -36,7 +36,9 @@ public class MainActivity extends Activity {
 
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
-        web.setLayerType(View.LAYER_TYPE_HARDWARE, null);   // отрисовка на видеочипе ТВ
+        // ВАЖНО: setLayerType(HARDWARE) у WebView НЕ ставим — это лишняя полноэкранная копия кадра и главный источник лагов на приставках.
+        // Ускорение видеочипом и так включено в манифесте (hardwareAccelerated).
+        if (android.os.Build.VERSION.SDK_INT >= 26) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         web.setFocusableInTouchMode(true);
         WebView.setWebContentsDebuggingEnabled(true);        // отладка с компьютера: chrome://inspect
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));

@@ -187,6 +187,7 @@ import {
   signInAnonymously, GoogleAuthProvider, signInWithPopup, signInWithCustomToken, db, ref, get, set, remove, onValue, onAuthStateChanged,
   TMDB_KEY, PROXY_URL
 } from "./firebase-config.js";
+import * as FBX from "./firebase-config.js";   // signInWithRedirect/getRedirectResult (если есть в firebase-config.js)
 
 const $ = s => document.querySelector(s);
 let mode = "login";
@@ -299,7 +300,8 @@ $("#qr-guest").addEventListener("click", async () => { stopQr(); try { if (!auth
 if (window.AKUR_TV) { startQr(); setTimeout(() => { const b = $("#qr-email"); if (b && document.activeElement === document.body) b.focus(); }, 400); }
 
 // ---- Вход
-onAuthStateChanged(auth, (user) => { if (user && !user.isAnonymous) goNext(); });
+let profileP = null;   // запись профиля после входа через Google: дожидаемся её, прежде чем уйти со страницы
+onAuthStateChanged(auth, async (user) => { if (user && !user.isAnonymous) { try { if (profileP) await profileP; } catch (e) {} goNext(); } });
 
 document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
@@ -328,9 +330,14 @@ function friendlyError(err){
     "auth/popup-blocked": "Браузер заблокировал окно входа. Разрешите всплывающие окна",
     "auth/unauthorized-domain": "Этот адрес сайта не добавлен в Firebase: Authentication, Settings, Authorized domains",
     "auth/network-request-failed": "Нет связи с сервером входа. Проверьте интернет",
+    "auth/web-storage-unsupported": "Браузер запрещает сохранять вход (сторонние cookie). Откройте сайт в Chrome без режима инкогнито",
+    "auth/operation-not-supported-in-this-environment": "Здесь вход через Google недоступен. Войдите по почте или по QR-коду с телефона",
+    "auth/internal-error": "Google не ответил. Проверьте, что сайт добавлен в Firebase: Authentication, Settings, Authorized domains",
+    "auth/account-exists-with-different-credential": "Эта почта уже зарегистрирована другим способом. Войдите по почте и паролю",
+    "auth/cancelled-popup-request": "Окно входа уже открыто",
     "auth/operation-not-allowed": "Этот способ входа не включён в Firebase: Authentication, Sign-in method, включите Google (и «Почта/пароль»)",
   };
-  return map[err.code] || err.message;
+  return (map[err.code] || err.message || "Ошибка входа") + (err.code ? " [" + err.code + "]" : "");
 }
 
 $("#auth-form").addEventListener("submit", async (e) => {
@@ -351,14 +358,37 @@ $("#auth-form").addEventListener("submit", async (e) => {
   }
 });
 
+// Профиль в базе создаём «мягко»: если правила базы что-то не пускают, вход всё равно состоится
+async function ensureProfile(user){
+  if (!user) return;
+  const r = ref(db, `users/${user.uid}`);
+  try { if ((await get(r)).exists()) return; } catch (e) { console.warn("users read:", e); return; }
+  try { await set(r, { email: user.email || "", createdAt: Date.now(), isAdmin: false }); }
+  catch (e) { try { await set(r, { email: user.email || "", createdAt: Date.now() }); } catch (e2) { console.warn("users write:", e2); } }
+}
+// Вход через Google: в приложении ТВ (WebView) Google его запрещает — там вход по QR-коду
+const inWebView = window.AKUR_TV || /; wv\)/.test(navigator.userAgent);
+if (inWebView) { const gb = $("#google-btn"); if (gb) gb.style.display = "none"; }
+const gProvider = () => { const p = new GoogleAuthProvider(); try { p.setCustomParameters && p.setCustomParameters({ prompt: "select_account" }); } catch (e) {} return p; };
+// возврат после входа через переадресацию (запасной способ, если всплывающее окно не открылось)
+if (FBX.getRedirectResult) {
+  profileP = FBX.getRedirectResult(auth).then(c => c && c.user ? ensureProfile(c.user) : null)
+    .catch(err => { if (err && err.code) showMsg($("#auth-msg"), friendlyError(err)); });
+}
 $("#google-btn").addEventListener("click", async () => {
   const btn = $("#google-btn"); btn.disabled = true;
   try {
-    const cred = await signInWithPopup(auth, new GoogleAuthProvider());
-    const r = ref(db, `users/${cred.user.uid}`);
-    if (!(await get(r)).exists()) await set(r, { email: cred.user.email, createdAt: Date.now(), isAdmin: false });
+    profileP = signInWithPopup(auth, gProvider()).then(cred => ensureProfile(cred.user));
+    await profileP;
     goNext();
-  } catch (err) { showMsg($("#auth-msg"), friendlyError(err)); btn.disabled = false; }
+  } catch (err) {
+    const code = err && err.code;
+    if (FBX.signInWithRedirect && /popup-blocked|operation-not-supported|web-storage-unsupported|internal-error/.test(code || "")) {
+      try { await FBX.signInWithRedirect(auth, gProvider()); return; } catch (e2) { err = e2; }
+    }
+    console.warn("Google sign-in:", err);
+    showMsg($("#auth-msg"), friendlyError(err)); btn.disabled = false;
+  }
 });
 
 $("#guest-link").addEventListener("click", async () => {
