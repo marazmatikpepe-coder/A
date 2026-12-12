@@ -7,7 +7,7 @@ android {
         applicationId 'ru.akur.tv'
         minSdk 21
         targetSdk 34
-        versionCode 4
+        versionCode 5
         versionName '1.2'
         def url = (project.findProperty('siteUrl') ?: 'https://CHANGE-ME.example').toString().trim()
         buildConfigField 'String', 'SITE_URL', '"' + url.replace('"', '') + '"'
