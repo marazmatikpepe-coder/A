@@ -1,4 +1,4 @@
-// Cloudflare Worker AKUR (версия 3: /art, /plite, /ping).
+// Cloudflare Worker AKUR (версия 4: /art, /plite, /ping, /qr/new, /qr/poll, /qr/diag).
 //  1) Прокси TMDB: картинки (/t/p/...) и API (/3/...), кэш на месяц.
 //  2) Трейлеры для РФ: GET /yt/<id ролика YouTube> отдаёт обычный видеофайл (ЭКСПЕРИМЕНТАЛЬНО, см. PROXY-README.txt).
 //  3) QR-вход для ТВ: POST /qr/approve {code, idToken} — телефон подтверждает вход, воркер выдаёт ТВ «пропуск» Firebase.
@@ -153,6 +153,33 @@ async function personLite(u){
   return small({ name: d.name, birthday: d.birthday, place_of_birth: d.place_of_birth, profile_path: d.profile_path, biography: bio || "", combined_credits: { cast } }, WEEK);
 }
 
+// ---------- QR для ТВ через воркер (ТВ не нужен ни вход гостем, ни правила базы) ----------
+function qrConf(env){ return !!(env.SERVICE_ACCOUNT_JSON && env.FIREBASE_API_KEY && env.DATABASE_URL); }
+async function qrNew(req, env) {
+  if (!qrConf(env)) return json({ error: "config", message: "QR-вход не настроен на сервере (см. PROXY-README.txt)" }, 501);
+  let body; try { body = await req.json(); } catch { return json({ error: "bad_request", message: "Некорректный запрос" }, 400); }
+  const code = String(body.code || "").toUpperCase();
+  if (!CODE_RE.test(code)) return json({ error: "bad_code", message: "Неверный код" }, 400);
+  const sa = JSON.parse(env.SERVICE_ACCOUNT_JSON), at = await dbAccessToken(sa);
+  const url = env.DATABASE_URL.replace(/\/$/, "") + "/qr/" + code + ".json?access_token=" + at;
+  const cur = await (await fetch(url)).json();
+  if (cur) return json({ ok: true, existed: true });
+  const w = await fetch(url, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ created: Date.now() }) });
+  if (!w.ok) return json({ error: "db", message: "Не удалось записать в базу (" + w.status + ")" }, 502);
+  return json({ ok: true });
+}
+async function qrPoll(u, env) {
+  if (!qrConf(env)) return json({ error: "config", message: "QR-вход не настроен" }, 501);
+  const code = String(u.searchParams.get("code") || "").toUpperCase();
+  if (!CODE_RE.test(code)) return json({ error: "bad_code", message: "Неверный код" }, 400);
+  const sa = JSON.parse(env.SERVICE_ACCOUNT_JSON), at = await dbAccessToken(sa);
+  const url = env.DATABASE_URL.replace(/\/$/, "") + "/qr/" + code + ".json?access_token=" + at;
+  const cur = await (await fetch(url)).json();
+  if (!cur) return json({ error: "not_found" }, 404);
+  if (cur.token) { await fetch(url, { method: "DELETE" }); return json({ token: cur.token }); }
+  return json({ wait: true });
+}
+
 async function qrApprove(req, env) {
   if (!env.SERVICE_ACCOUNT_JSON || !env.FIREBASE_API_KEY || !env.DATABASE_URL) return json({ error: "config", message: "QR-вход не настроен на сервере (см. PROXY-README.txt)" }, 501);
   let body; try { body = await req.json(); } catch { return json({ error: "bad_request", message: "Некорректный запрос" }, 400); }
@@ -192,12 +219,23 @@ export default {
     if (u.pathname === "/qr/approve" && req.method === "POST") {
       try { return await qrApprove(req, env || {}); } catch (e) { return json({ error: "server", message: "Ошибка сервера: " + (e && e.message || e) }, 500); }
     }
+    if (u.pathname === "/qr/new" && req.method === "POST") {
+      try { return await qrNew(req, env || {}); } catch (e) { return json({ error: "server", message: "Ошибка сервера: " + (e && e.message || e) }, 500); }
+    }
+    if (u.pathname === "/qr/poll" && req.method === "GET") {
+      try { return await qrPoll(u, env || {}); } catch (e) { return json({ error: "server", message: "Ошибка сервера: " + (e && e.message || e) }, 500); }
+    }
+    if (u.pathname === "/qr/diag") {
+      const e = env || {}; let sa = false, tok = "нет";
+      try { JSON.parse(e.SERVICE_ACCOUNT_JSON); sa = true; if (qrConf(e)) { await dbAccessToken(JSON.parse(e.SERVICE_ACCOUNT_JSON)); tok = "ok"; } } catch (x) { tok = String(x && x.message || x).slice(0, 120); }
+      return json({ v: 4, FIREBASE_API_KEY: !!e.FIREBASE_API_KEY, DATABASE_URL: !!e.DATABASE_URL, SERVICE_ACCOUNT_JSON: sa, dbToken: tok });
+    }
     if (u.pathname.startsWith("/yt/") && req.method === "GET") {
       try { return await ytStream(req, decodeURIComponent(u.pathname.slice(4))); } catch (e) { return json({ error: "server", message: String(e && e.message || e) }, 500); }
     }
     if (req.method === "GET" && u.pathname.startsWith("/art/")) { try { return await cached(req, ctx, () => artLite(u)); } catch (e) { return json({ error: "server" }, 500); } }
     if (req.method === "GET" && u.pathname.startsWith("/plite/")) { try { return await cached(req, ctx, () => personLite(u)); } catch (e) { return json({ error: "server" }, 500); } }
-    if (u.pathname === "/ping") return json({ ok: true, v: 3, ts: Date.now() });
+    if (u.pathname === "/ping") return json({ ok: true, v: 4, ts: Date.now() });
     let target;
     if (u.pathname.startsWith("/t/p/")) target = "https://image.tmdb.org" + u.pathname;
     else if (u.pathname.startsWith("/3/")) target = "https://api.themoviedb.org" + u.pathname + u.search;

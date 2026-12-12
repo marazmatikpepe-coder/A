@@ -373,6 +373,7 @@ html.tv :focus-visible{outline:3px solid var(--accent2) !important; outline-offs
 html.tv .hero-slide, html.lite .hero-slide{will-change:auto !important;}
 /* ТВ: никакой постоянной анимации — слабая приставка тратила всё время на перерисовку экрана (отсюда лаги пульта) */
 html.tv *:not(.pl-spin), html.tv *::before, html.tv *::after{animation:none !important; transition:none !important;}
+html.tv #splash{display:none !important;}
 html.tv .title-logo{filter:none !important;}
 html.tv .hero-slide{transition:none !important;}
 html.tv .hero-slide:not(.active){display:none !important;}
@@ -645,6 +646,7 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
 /* ---------- ЭКРАН АККАУНТА ---------- */
 .acc-screen{position:fixed; inset:0; z-index:450; background:var(--bg,#07120d); display:none; flex-direction:column; overflow-y:auto; padding:0 18px calc(24px + env(safe-area-inset-bottom,0px));}
 .acc-screen.show{display:flex;}
+.acc-screen > *{flex:none;}
 .acc-top{display:flex; align-items:center; justify-content:space-between; height:56px; flex:none; font-size:17px;}
 .acc-ib{width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:rgba(255,255,255,.05); color:#fff; display:inline-flex; align-items:center; justify-content:center; cursor:pointer;}
 .acc-user{display:flex; flex-direction:column; align-items:center; padding:18px 0 22px; gap:6px;}
@@ -701,6 +703,20 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
 </head>
 <body>
 <div id="splash"><img src="logo.png" alt=""></div>
+<div id="boot-fail" style="display:none;position:fixed;top:0;right:0;bottom:0;left:0;z-index:99998;background:#07120d;color:#fff;font-family:sans-serif;text-align:center;align-items:center;justify-content:center;padding:24px"><div><h2 style="font-size:28px;margin-bottom:12px">Не удаётся загрузить AKUR</h2><p id="boot-why" style="opacity:.75;font-size:18px;line-height:1.5;margin-bottom:22px">Нет связи с сервером. Проверьте интернет.</p><button id="boot-retry" tabindex="0" style="font-size:20px;padding:14px 34px;border-radius:12px;border:0;background:#2f9e6b;color:#fff;margin:6px;cursor:pointer" onclick="location.reload()">Повторить</button><a href="check.html" tabindex="0" style="display:inline-block;font-size:20px;padding:14px 34px;border-radius:12px;background:#ffffff1f;color:#fff;margin:6px;text-decoration:none">Диагностика</a></div></div>
+<script>
+(function(){
+  // заставка гарантированно уходит, даже если анимации отключены
+  setTimeout(function(){ var s=document.getElementById('splash'); if(s&&s.parentNode) s.parentNode.removeChild(s); }, 1500);
+  // сторож: если за 15 с сайт не стартовал (Firebase/скрипты не отвечают) — показываем понятный экран вместо вечной загрузки
+  setTimeout(function(){
+    if (window.__akurReady) return;
+    var b=document.getElementById('boot-fail'); if(!b) return;
+    b.style.display='flex';
+    var r=document.getElementById('boot-retry'); if(r) try{ r.focus(); }catch(e){}
+  }, 15000);
+})();
+</script>
 
 <div class="app">
   <!-- SIDEBAR / BOTTOM NAV -->
@@ -907,7 +923,7 @@ const tmdbTypeOf = t => t.tmdbType || (t.type === "series" ? "tv" : "movie");
 function castHtml(cast){
   return `<div class="cast-title">В ролях</div><div class="cast-row">` + cast.map(c => `
     <div class="cast-card focusable" tabindex="0" data-pid="${c.id}">
-      ${c.profile_path ? `<img src="${tmdbImg(TMDB_P + c.profile_path)}" loading="lazy" alt="">` : `<div class="cast-ph">${esc((c.name || "?")[0])}</div>`}
+      ${c.profile_path ? `<img src="${tmdbImg(TMDB_P + c.profile_path)}" loading="lazy" alt="${esc(c.name || "")}">` : `<div class="cast-ph">${esc((c.name || "?")[0])}</div>`}
       <b>${esc(c.name)}</b><span>${esc(c.character || "")}</span>
     </div>`).join("") + `</div>`;
 }
@@ -932,7 +948,7 @@ function ensureArt(id, t){
     if (PROXY_URL) {
       try {
         const type = tmdbTypeOf(t);
-        const w = await workerJson(`/art/${type}`, { id: t.tmdbId || rec.t || "", query: t.tmdbId || rec.t ? "" : t.title, year: t.year || "" });
+        const w = await workerJson(`/art/${type}`, { id: t.tmdbId || rec.t || "", query: t.tmdbId || rec.t ? "" : t.title, year: t.year || "", v: 4 });
         if (w && w.t) {
           rec.t = w.t; if (w.b) rec.b = w.b; if (w.l) rec.l = w.l; if (w.v && !t.trailer) rec.v = w.v;
           if (w.cast && w.cast.length && !tmdbCache[id]) tmdbCache[id] = { credits: { cast: w.cast } };
@@ -1091,7 +1107,10 @@ async function loadTmdbExtras(id, t, retried){
   try {
     const d = tmdbCache[id] || (tmdbCache[id] = await tmdbGet(`/${tmdbTypeOf(t)}/${tid}`, { append_to_response: "credits" }));
     if ($("#detail-modal").dataset.id !== id) return;
-    const cast = ((d.credits && d.credits.cast) || []).slice(0, 16);
+    let cast = ((d.credits && d.credits.cast) || []).slice(0, 16);
+    if (cast.length && cast.every(c => !c.profile_path)) {   // ответ без фото (старый кэш воркера) — берём credits заново
+      try { const d2 = await tmdbGet(`/${tmdbTypeOf(t)}/${tid}/credits`); const c2 = (d2.cast || []).slice(0, 16); if (c2.some(c => c.profile_path)) { cast = c2; tmdbCache[id] = { credits: { cast: d2.cast } }; } } catch (e) {}
+    }
     const box = $("#detail-cast-box");
     if (cast.length && box) {
       box.innerHTML = castHtml(cast);
@@ -1155,42 +1174,54 @@ let currentPlaying = null; // {titleId, seasonId, episodeId}
 // ================= КАРТИНКИ TMDB: размеры, прокси, запасной путь =================
 const TMDB_IMG_RE = /^https:\/\/image\.tmdb\.org\/t\/p\/(w\d+|original)(\/.+)$/;
 const PROXY_KEY = "akur_imgproxy";
-let useImgProxy = false;
-try { const v = JSON.parse(localStorage.getItem(PROXY_KEY) || "null"); useImgProxy = !!(v && v.on && Date.now() - v.at < 12 * 3600 * 1000); } catch (e) {}
-function setImgProxy(on){ useImgProxy = on; try { localStorage.setItem(PROXY_KEY, JSON.stringify({ on, at: Date.now() })); } catch (e) {} }
+const IMG_ROUTES = PROXY_URL ? ["direct", "wsrv", "worker"] : ["direct", "wsrv"];
+const ROUTE_KEY2 = "akur_imgroute";
+let imgRoute = "";
+try { const v = JSON.parse(localStorage.getItem(ROUTE_KEY2) || "null"); if (v && IMG_ROUTES.includes(v.r) && Date.now() - v.at < 6 * 3600 * 1000) imgRoute = v.r; } catch (e) {}
+function setRoute(r){ if (r === imgRoute) return; imgRoute = r; try { localStorage.setItem(ROUTE_KEY2, JSON.stringify({ r, at: Date.now() })); } catch (e) {} }
+function imgUrlFor(route, sz, p){
+  if (route === "wsrv") return `https://wsrv.nl/?url=${encodeURIComponent("image.tmdb.org/t/p/" + sz + p)}&output=webp&q=82`;
+  if (route === "worker") return `${PROXY_URL}/t/p/${sz}${p}`;
+  return `https://image.tmdb.org/t/p/${sz}${p}`;
+}
 function tmdbImg(u, size){
   if (!u) return u;
   const m = u.match(TMDB_IMG_RE); if (!m) return u;
   let sz = size || m[1]; const p = m[2];
   if (window.AKUR_TV) sz = ({ w342: "w185", w500: "w342", w780: "w500", w1280: "w780", original: "w1280" })[sz] || sz;
-  if (useImgProxy) return `https://wsrv.nl/?url=${encodeURIComponent("image.tmdb.org/t/p/" + sz + p)}&output=webp&q=82`;
-  return `https://image.tmdb.org/t/p/${sz}${p}`;
+  return imgUrlFor(imgRoute || "direct", sz, p);
 }
-// если картинка не загрузилась напрямую — один раз повторяем через прокси и запоминаем это
-// цепочка: напрямую -> wsrv.nl -> наш воркер (последний запасной путь, он медленнее)
+// разбор любой из трёх форм адреса -> {sz, p, route}
+function parseImgSrc(src){
+  let m = src.match(/^https:\/\/wsrv\.nl\/\?url=([^&]+)/);
+  if (m) { const q = decodeURIComponent(m[1]).match(/image\.tmdb\.org\/t\/p\/(w\d+|original)(\/.+)$/); return q ? { sz: q[1], p: q[2], route: "wsrv" } : null; }
+  if (PROXY_URL && src.indexOf(PROXY_URL + "/t/p/") === 0) { const q = src.slice(PROXY_URL.length).match(/^\/t\/p\/(w\d+|original)(\/[^?]+)/); return q ? { sz: q[1], p: q[2], route: "worker" } : null; }
+  m = src.match(TMDB_IMG_RE); return m ? { sz: m[1], p: m[2].split("?")[0], route: "direct" } : null;
+}
+// ошибка картинки: пробуем следующий путь (по кругу из всех трёх, каждый один раз); в конце — заглушка
 document.addEventListener("error", e => {
   const img = e.target;
   if (!img || img.tagName !== "IMG") return;
-  const src = img.src, wm = src.match(/^https:\/\/wsrv\.nl\/\?url=([^&]+)/);
-  if (wm) {
-    if (!PROXY_URL || img.dataset.fb2) return;
-    const m = decodeURIComponent(wm[1]).match(/image\.tmdb\.org\/t\/p\/(w\d+|original)(\/.+)$/);
-    if (m) { img.dataset.fb2 = "1"; img.src = `${PROXY_URL}/t/p/${m[1]}${m[2]}`; }
-  } else if (TMDB_IMG_RE.test(src) && !img.dataset.fb) {
-    img.dataset.fb = "1"; if (!useImgProxy) setImgProxy(true); img.src = tmdbImg(src);
-  }
+  const pr = parseImgSrc(img.src);
+  if (!pr) return;
+  const tried = (img.dataset.tr || pr.route).split(",");
+  const next = IMG_ROUTES.find(r => !tried.includes(r));
+  if (next) { img.dataset.tr = tried.concat(next).join(","); setRoute(next); img.src = imgUrlFor(next, pr.sz, pr.p); return; }
+  if (img.closest(".cast-card") && !img.dataset.ph) { img.dataset.ph = "1"; const d = document.createElement("div"); d.className = "cast-ph"; d.textContent = ((img.alt || "?")[0] || "?"); img.replaceWith(d); }
 }, true);
-// при медленной сети (не ошибка, а «висит») — проверка первой картинкой, через 3 секунды включаем прокси
+// гонка путей: берём тот, что первым отдал маленькую картинку (в РФ прямой путь часто молчит)
 function probeTmdb(){
-  if (useImgProxy) return;
+  if (imgRoute) return;
   const first = Object.values(titles).find(t => t.poster && TMDB_IMG_RE.test(t.poster));
   if (!first) return;
+  const pr = parseImgSrc(first.poster); if (!pr) return;
   let done = false;
-  const im = new Image();
-  const timer = setTimeout(() => { if (!done) { done = true; setImgProxy(true); renderAll(); } }, 3000);
-  im.onload = () => { done = true; clearTimeout(timer); };
-  im.onerror = () => { clearTimeout(timer); if (!done) { done = true; setImgProxy(true); renderAll(); } };
-  im.src = tmdbImg(first.poster, "w92") + (first.poster.includes("?") ? "&" : "?") + "p=" + Date.now();
+  IMG_ROUTES.forEach(r => {
+    const im = new Image();
+    im.onload = () => { if (done) return; done = true; if (r !== "direct") { setRoute(r); renderAll(); } else setRoute("direct"); };
+    im.src = imgUrlFor(r, "w92", pr.p) + (r === "worker" ? "?" : (r === "direct" ? "?" : "&")) + "p=" + Date.now();
+  });
+  setTimeout(() => { if (!done) { done = true; if (IMG_ROUTES.includes("wsrv")) { setRoute(PROXY_URL ? "worker" : "wsrv"); renderAll(); } } }, 8000);
 }
 let restLoaded = false, restP = Promise.resolve();
 let ratingAgg = {}, viewsAgg = {};
@@ -1590,6 +1621,7 @@ try {
 
 // ================= AUTH =================
 onAuthStateChanged(auth, async (user) => {
+  window.__akurReady = true; try { document.getElementById("boot-fail").style.display = "none"; } catch (e) {}
   if (!user) { try { localStorage.removeItem("akur_in"); } catch (e) {} window.location.href = "login.html"; return; }
   currentUser = user;
   isAnon = user.isAnonymous;

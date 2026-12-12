@@ -90,6 +90,15 @@ var l=localStorage.getItem('akur_lite'),weak=(navigator.hardwareConcurrency&&nav
   .feat b{display:block; font-size:16px; margin-bottom:6px;} .feat span{color:var(--muted); font-size:14px; line-height:1.55;}
   .cta{text-align:center; padding:30px 4vw 70px;} .cta .btn{max-width:320px; margin:0 auto;}
   footer{text-align:center; color:var(--muted); font-size:12.5px; padding:0 0 40px;}
+  html.tv, html.tv body{overflow:hidden; height:100%;}
+  html.tv .page > section:not(.screen), html.tv .page > footer, html.tv .scroll-hint{display:none !important;}
+  html.tv .screen{min-height:0; height:100vh; padding:14px 18px; gap:10px; justify-content:center;}
+  html.tv .tagline{font-size:14px; line-height:1.35;} html.tv .brand{font-size:24px;} html.tv .brand img{width:34px; height:34px;}
+  html.tv .card{padding:18px 26px; max-width:560px;} html.tv h1{font-size:19px;} html.tv p.sub{margin-bottom:6px; font-size:13px;}
+  html.tv .qr-box{margin:8px auto 4px; padding:8px;} html.tv .qr-box svg{width:190px;}
+  html.tv .qr-code{font-size:30px; margin:6px 0 0;} html.tv .hint{margin:6px 0 10px; font-size:12px;}
+  html.tv .btn{padding:11px 20px; font-size:18px;} html.tv .btn-ghost{margin-top:8px;}
+  .qr-err{text-align:center; color:#ff9aa4; font-size:12px; margin-top:2px; min-height:16px; word-break:break-word;}
   html.kbd,html.kbd *{cursor:none !important;} html.kbd :focus{outline:3px solid var(--accent2); outline-offset:3px;}
 </style>
 </head>
@@ -101,13 +110,14 @@ var l=localStorage.getItem('akur_lite'),weak=(navigator.hardwareConcurrency&&nav
     <div class="brand"><img src="logo.png" alt="">AKUR</div>
     <p class="tagline">Фильмы и сериалы в хорошем качестве и с качественным дубляжом. Войдите, чтобы продолжить с того места, где остановились.</p>
 
-    <div class="card">
+    <div class="card" tabindex="-1">
       <div class="view" id="view-qr">
         <h1>Вход на телевизоре</h1>
         <p class="sub">Наведите камеру телефона на QR-код и подтвердите вход в приложении.</p>
         <div class="qr-box" id="qr-box"></div>
         <div class="qr-code" id="qr-code">…</div>
         <div class="qr-status" id="qr-status">Готовим код…</div>
+        <div class="qr-err" id="qr-err"></div>
         <p class="hint" style="text-align:center">Нет камеры? Откройте на телефоне <b id="qr-url"></b> и введите код.</p>
         <button class="btn btn-primary" type="button" id="qr-email">Войти по почте и паролю</button>
         <button class="btn btn-ghost" type="button" id="qr-guest">Продолжить без регистрации</button>
@@ -264,40 +274,83 @@ function genCode(){
   return out;
 }
 function showView(id){ document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === id)); }
-let qrCode = null, qrOff = null, qrTimer = null;
-function stopQr(){ if (qrOff) { try { qrOff(); } catch (e) {} qrOff = null; } clearTimeout(qrTimer); qrTimer = null; }
+let qrCode = null, qrOff = null, qrTimer = null, qrPoll = null, qrRun = 0;
+function stopQr(){ qrRun++; if (qrOff) { try { qrOff(); } catch (e) {} qrOff = null; } clearTimeout(qrTimer); qrTimer = null; clearInterval(qrPoll); qrPoll = null; }
 function qrStatus(t, err){ const m = $("#qr-status"); m.textContent = t; m.style.color = err ? "#ff8a95" : ""; }
-async function startQr(){
-  showView("view-qr"); stopQr(); qrStatus("Готовим код…");
-  const old = qrCode; qrCode = null;
-  try {
-    if (!auth.currentUser) await signInAnonymously(auth);
-    if (old) { try { await remove(ref(db, `qr/${old}`)); } catch (e) {} }
-    const code = genCode();
-    await set(ref(db, `qr/${code}`), { created: Date.now() });
-    qrCode = code;
-    const link = new URL("link.html", location.href); link.search = "?c=" + code; link.hash = "";
-    $("#qr-box").innerHTML = AkurQR.svg(link.href, { size: 300 });
-    $("#qr-code").textContent = code.slice(0, 5) + "-" + code.slice(5);
-    $("#qr-url").textContent = link.host + link.pathname;
-    qrStatus("Ждём подтверждения на телефоне…");
-    qrOff = onValue(ref(db, `qr/${code}`), async snap => {
-      const v = snap.val();
-      if (!v || !v.token || qrCode !== code) return;
-      stopQr(); qrStatus("Входим…");
-      try { await signInWithCustomToken(auth, v.token); try { await remove(ref(db, `qr/${code}`)); } catch (e) {} goNext(); }
-      catch (e) { qrStatus("Не удалось войти. Показываем новый код…", true); setTimeout(startQr, 1500); }
-    });
-    qrTimer = setTimeout(startQr, 4.5 * 60 * 1000);   // код живёт 5 минут — обновляем заранее
-  } catch (e) {
-    qrStatus("Нет связи с сервером. Попробуем снова через 5 секунд…", true);
-    qrTimer = setTimeout(startQr, 5000);
+function qrErr(t){ const m = $("#qr-err"); if (m) m.textContent = t || ""; }
+const withTO = (p, ms, name) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error("нет ответа за " + Math.round(ms / 1000) + " с"), { code: name || "timeout" })), ms))]);
+const errText = e => (e && (e.code || e.message)) ? String(e.code || "") + (e.code && e.message && e.message !== e.code ? " " : "") + (e.code ? "" : String(e.message)) : "неизвестная ошибка";
+const WORKER = PROXY_URL ? PROXY_URL.replace(/\/$/, "") : "";
+async function workerQr(path, opt){
+  const r = await withTO(fetch(WORKER + path, opt), 8000, "worker-timeout");
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.message || ("HTTP " + r.status)), { code: "worker-" + (j.error || r.status) });
+  return j;
+}
+function onToken(code, token){
+  if (qrCode !== code) return;
+  stopQr(); qrStatus("Входим…"); qrErr("");
+  signInWithCustomToken(auth, token).then(() => { try { remove(ref(db, `qr/${code}`)); } catch (e) {} goNext(); })
+    .catch(e => { qrErr("Вход не удался: " + errText(e)); qrStatus("Показываем новый код…", true); setTimeout(startQr, 2000); });
+}
+// регистрируем код на сервере: сначала Firebase напрямую, если не вышло — через воркер; повторяем тот же код, пока не получится
+async function registerQr(code, run){
+  let n = 0;
+  while (run === qrRun && qrCode === code) {
+    let fbErr = null, wkErr = null;
+    try {
+      if (!auth.currentUser) await withTO(signInAnonymously(auth), 9000, "auth-timeout");
+      await withTO(set(ref(db, `qr/${code}`), { created: Date.now() }), 9000, "db-timeout");
+      if (run !== qrRun) return;
+      qrOff = onValue(ref(db, `qr/${code}`), snap => { const v = snap.val(); if (v && v.token) onToken(code, v.token); }, () => {});
+      qrStatus("Ждём подтверждения на телефоне…"); qrErr(""); return;
+    } catch (e) { fbErr = e; }
+    if (WORKER) {
+      try {
+        await workerQr("/qr/new", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) });
+        if (run !== qrRun) return;
+        qrPoll = setInterval(async () => {
+          try { const j = await workerQr("/qr/poll?code=" + code); if (j && j.token) onToken(code, j.token); } catch (e) {}
+        }, 2500);
+        qrStatus("Ждём подтверждения на телефоне…"); qrErr(""); return;
+      } catch (e) { wkErr = e; }
+    }
+    n++;
+    qrStatus("Код готов, но связь с сервером не установлена. Повтор…", true);
+    qrErr("Firebase: " + errText(fbErr) + (WORKER ? " · Воркер: " + errText(wkErr) : ""));
+    await new Promise(r => setTimeout(r, Math.min(15000, 4000 + n * 2000)));
   }
 }
+function startQr(){
+  showView("view-qr"); stopQr();
+  const old = qrCode; if (old) { try { if (auth.currentUser) remove(ref(db, `qr/${old}`)).catch(() => {}); } catch (e) {} }
+  const code = genCode(); qrCode = code;
+  const link = new URL("link.html", location.href); link.search = "?c=" + code; link.hash = "";
+  try { $("#qr-box").innerHTML = AkurQR.svg(link.href, { size: 300 }); } catch (e) { $("#qr-box").textContent = ""; }
+  $("#qr-code").textContent = code.slice(0, 5) + "-" + code.slice(5);   // код виден сразу, без сети
+  $("#qr-url").textContent = link.host + link.pathname;
+  qrStatus("Подключаемся к серверу…"); qrErr("");
+  const run = qrRun;
+  registerQr(code, run);
+  qrTimer = setTimeout(startQr, 4.5 * 60 * 1000);   // код живёт 5 минут — обновляем заранее
+  focusMain();
+}
+// пульт: фокус всегда на кнопках активного экрана
+function focusMain(){ setTimeout(() => { const v = document.querySelector(".view.active"); const b = v && (v.querySelector("[data-autofocus],.btn-primary") ); if (b && window.AKUR_TV && document.activeElement !== b) { try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); } } }, 80); }
+if (window.TVNAV) {
+  TVNAV.scope = () => document.querySelector(".view.active") || document.body;
+  TVNAV.arrow = () => false;
+}
+window.AKUR_BACK = () => {
+  if (!window.AKUR_TV) return false;
+  const a = document.querySelector(".view.active");
+  if (a && a.id !== "view-qr") { if (a.id === "view-reset") { showView("view-auth"); focusMain(); } else startQr(); return true; }
+  return false;
+};
 $("#to-qr").addEventListener("click", startQr);
 $("#qr-email").addEventListener("click", () => { stopQr(); showView("view-auth"); setTimeout(() => { const e = $("#email"); if (e) e.focus(); }, 50); });
 $("#qr-guest").addEventListener("click", async () => { stopQr(); try { if (!auth.currentUser) await signInAnonymously(auth); } catch (e) {} goNext(); });
-if (window.AKUR_TV) { startQr(); setTimeout(() => { const b = $("#qr-email"); if (b && document.activeElement === document.body) b.focus(); }, 400); }
+if (window.AKUR_TV) startQr();
 
 // ---- Вход
 let profileP = null;   // запись профиля после входа через Google: дожидаемся её, прежде чем уйти со страницы
