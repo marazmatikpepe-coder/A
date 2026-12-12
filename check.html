@@ -52,6 +52,7 @@ async function run(){
   let trailer = "", pic = "";
   if (PROXY_URL) {
     await test("Воркер: отвечает (новая версия)", PROXY_URL + "/ping", {}, r => { try { return "версия " + JSON.parse(new TextDecoder().decode(r.buf)).v; } catch (e) { return "старая версия воркера — вставьте новый код"; } });
+    await test("Воркер: настройки QR-входа (/qr/diag)", PROXY_URL + "/qr/diag", {}, r => { try { const j = JSON.parse(new TextDecoder().decode(r.buf)); return (j.SERVICE_ACCOUNT_JSON && j.FIREBASE_API_KEY && j.DATABASE_URL ? "заданы" : "НЕ заданы (ключ/переменные)") + ", токен базы: " + j.dbToken; } catch (e) { return "старая версия воркера — вставьте новый код"; } });
     const a = await test("Воркер: короткий ответ /art (логотип, актёры)", `${PROXY_URL}/art/movie?id=${MOVIE}&${k}`, {}, r => { try { const j = JSON.parse(new TextDecoder().decode(r.buf)); trailer = j.v || ""; pic = j.b || ""; return (j.l ? "логотип есть" : "логотипа нет") + ", актёров " + ((j.cast || []).length); } catch (e) { return false; } });
     await test("Воркер: обычный запрос TMDB", `${PROXY_URL}/3/configuration?${k}`);
     await test("Воркер: БОЛЬШОЙ ответ TMDB (≈100+ КБ)", `${PROXY_URL}/3/movie/${MOVIE}/images?${k}`);

@@ -19,3 +19,19 @@
 `profilesMeta`, `profiles`, `devices`, `settings`, `history`, `ratings`, `watchlist`, `notInterested`.
 Поле `isAdmin` пользователь не должен мочь менять сам.
 
+
+## QR-вход на ТВ (ветка `qr`)
+
+Добавьте рядом с `stats` и `public`:
+
+```json
+"qr": {
+  "$code": {
+    ".read": "auth != null",
+    ".write": "auth != null && !newData.child('token').exists()"
+  }
+}
+```
+
+Токен в `qr/<код>` пишет только воркер (он обходит правила). Также в Firebase: Authentication -> Sign-in method -> включите **Anonymous**.
+Если ТВ не может войти гостем или записать код, он сам переключится на воркер (`/qr/new`, `/qr/poll`) — тогда правила для ТВ не нужны.
