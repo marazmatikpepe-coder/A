@@ -442,6 +442,7 @@ html.tv #admin-link{display:none !important;}
 .pl-vkmask{display:none; position:absolute; left:0; right:0; top:0; bottom:0; z-index:1; pointer-events:none;}
 .pl-stage.custom[data-kind="vk"] .pl-vkmask{display:block;}
 .pl-vkmask::after{content:""; position:absolute; right:0; bottom:0; width:320px; height:96px; background:linear-gradient(to left,#000 62%,transparent);}   /* значок «VK Видео» в углу */
+html.tv .pl-vkmask::after, :fullscreen .pl-vkmask::after{display:none !important;}
 .pl-stage.custom.paused[data-kind="vk"] .pl-vkmask{background:linear-gradient(to bottom,#000 0,#000 11%,transparent 16%,transparent 66%,#000 74%,#000 100%);}   /* на паузе VK рисует «Смотрите похожее» — закрываем */
 @media (pointer:coarse), (max-width:900px){ .pl-stage.custom.paused[data-kind="vk"] .pl-vkmask{background:#000 !important;} }   /* телефон: на паузе полностью закрываем интерфейс VK */
 .pl-stage:not(.custom) .pl-shield, .pl-stage.ad .pl-shield{pointer-events:none;}
@@ -700,6 +701,9 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
 }
 </style>
 <link rel="icon" type="image/png" href="favicon.png">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.12.0/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.12.0/firebase-auth.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.12.0/firebase-database.js">
 </head>
 <body>
 <div id="splash"><img src="logo.png" alt=""></div>
@@ -902,6 +906,26 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
 <script src="search.js"></script>
 <script src="ui.js"></script>
 <script src="tvnav.js"></script>
+<script>
+(function(){ try {
+  var u = localStorage.getItem('akur_last_uid'), pm = u && JSON.parse(localStorage.getItem('akur_pm_' + u) || 'null');
+  if (localStorage.getItem('akur_in') !== '1' || !pm || Object.keys(pm).length < 2) return;
+  var v = JSON.parse(localStorage.getItem('akur_profile_' + u) || 'null');
+  if (v && pm[v.id] && Date.now() - v.at < 3600000) return;
+  var ov = document.getElementById('profiles-overlay'), grid = document.getElementById('pf-grid');
+  Object.keys(pm).forEach(function (id) {
+    var t = document.createElement('div'); t.className = 'pf-tile focusable'; t.tabIndex = 0; t.setAttribute('data-early', id);
+    var a = document.createElement('div'); a.style.cssText = 'width:120px;height:120px;border-radius:16px;background:#2f9e6b;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:800'; a.textContent = String(pm[id].name || '?').charAt(0).toUpperCase();
+    var n = document.createElement('span'); n.className = 'pf-name'; n.textContent = pm[id].name || '';
+    t.appendChild(a); t.appendChild(n);
+    t.onclick = function () { localStorage.setItem('akur_profile_' + u, JSON.stringify({ id: id, at: Date.now() })); ov.classList.remove('show'); };
+    grid.appendChild(t);
+  });
+  ov.classList.add('show');
+  if (window.TVNAV) TVNAV.scope = function () { return ov.classList.contains('show') ? ov : document.body; };
+  if (window.AKUR_TV) setTimeout(function () { var f = grid.querySelector('.pf-tile'); if (f) f.focus(); }, 0);
+} catch (e) {} })();
+</script>
 <script type="module">
 import {
   auth, db, ref, get, set, update, remove, onAuthStateChanged, signOut,
@@ -1419,7 +1443,9 @@ async function activateProfile(pid, fresh){
   activeProfile = pid; rememberProfile(pid, !fresh);
   const c = readPD(pid);
   if (c) { setPD(c); applyProfileUi(); refreshPD(pid, c); return; }
-  setPD(await fetchPD(pid)); savePD();
+  const net = fetchPD(pid);
+  const first = await Promise.race([net.catch(() => null), new Promise(r => setTimeout(() => r(null), 4000))]);
+  if (first) { setPD(first); savePD(); } else { setPD(null); net.then(d => { if (pid === activeProfile) { setPD(d); savePD(); renderAll(); } }).catch(() => {}); }
   applyProfileUi();
 }
 function decorateKids(){
@@ -1706,7 +1732,8 @@ try {
   const u = localStorage.getItem("akur_last_uid"), pm = u && JSON.parse(localStorage.getItem("akur_pm_" + u) || "null");
   if (localStorage.getItem("akur_in") === "1" && pm && Object.keys(pm).length > 1) {
     const v = JSON.parse(localStorage.getItem("akur_profile_" + u) || "null");
-    if (!(v && pm[v.id] && Date.now() - v.at < PROFILE_TTL)) { profiles = pm; earlyUid = u; earlyChoice = showChooser(true); }
+    if (!(v && pm[v.id] && Date.now() - v.at < PROFILE_TTL)) { profiles = pm; earlyUid = u; const had = document.activeElement && document.activeElement.dataset.early; earlyChoice = showChooser(true); if (window.AKUR_TV) setTimeout(() => { const t = (had && $(`#pf-grid [data-pid="${had}"]`)) || $("#pf-grid .pf-tile"); if (t) t.focus(); }, 30); }
+    else if (v) $("#profiles-overlay").classList.remove("show");
   }
 } catch (e) { console.warn("early chooser", e); }
 
@@ -1718,7 +1745,9 @@ onAuthStateChanged(auth, async (user) => {
   isAnon = user.isAnonymous;
   try { localStorage.setItem("akur_in", "1"); } catch (e) {}
   if (!isAnon) { try { SUP.watchUnread(v => { supUnread = v; if ($("#settings-overlay").classList.contains("show")) renderSettings(); }); } catch (e) {} }
-  const dataP = loadData();   // каталог грузится параллельно с данными пользователя
+  const napm = ms => new Promise(r => setTimeout(r, ms));
+  const loadSafe = () => loadData().then(() => true).catch(e => { console.warn("data", e); setTimeout(() => loadSafe().then(ok => { if (ok) { indexTitles(); renderAll(); } }), 6000); return false; });
+  const dataP = loadSafe();   // каталог грузится параллельно с данными пользователя
   if (!isAnon) {
     const uid = user.uid;
     const netP = Promise.all([get(ref(db, `users/${uid}/isAdmin`)), get(ref(db, `users/${uid}/profilesMeta`)), get(ref(db, `users/${uid}/settings/pin`))]);
@@ -1768,11 +1797,13 @@ onAuthStateChanged(auth, async (user) => {
     $("#user-avatar").innerHTML = ic("user", 18);
     $("#profile-btn").style.display = "none";
   }
-  await dataP;
+  // есть каталог из кэша — не ждём сеть дольше 2,5 с
+  if (Object.keys(titles).length) await Promise.race([dataP, napm(2500)]); else await dataP;
   indexTitles();
   renderAll();
+  dataP.then(ok => { if (ok) { indexTitles(); renderAll(); } });
   probeTmdb();
-  restP.then(publishPublic);
+  if (restP) restP.then(publishPublic);
 });
 
 $("#user-chip").addEventListener("click", () => {
@@ -2719,11 +2750,12 @@ async function plOpen(o){
 function plTeardown(){ plReset(); }
 // ТВ: сторож зависания VK — если время стоит 15 с (не пауза и не реклама), перезагружаем плеер с того же места в качестве ниже (не более 2 раз)
 function plWatchVk(url){
-  let last = -1, since = Date.now(), tries = 0;
+  let last = -1, since = Date.now(), tries = 0, okAt = Date.now();
   P.vkTimer = setInterval(() => {
+    if (tries && Date.now() - okAt > 120000) tries = 0;
     if (!P.vk || P.paused || P.ad || P.t !== last || P.t <= 0) { last = P.t; since = Date.now(); return; }
     if (Date.now() - since < 15000 || tries >= 2) return;
-    tries++; since = Date.now(); P.vk = null;
+    tries++; since = okAt = Date.now(); P.vk = null;
     ifr.src = withApi(toEmbedUrl(url, Math.floor(P.t))).replace(/([?&])hd=\d/, "$1hd=" + (2 - tries));
   }, 2000);
 }
@@ -2839,7 +2871,11 @@ const inControls = () => { const a = document.activeElement; return !!(a && a.cl
 function plShowUi(){
   stage.classList.remove("ui-hidden"); clearTimeout(P.uiT);
   if (P.paused || P.menu || !stage.classList.contains("custom")) return;
-  P.uiT = setTimeout(() => { if (!P.menu && !inControls() && !stage.querySelector(".pl-controls:hover")) stage.classList.add("ui-hidden"); }, 3200);
+  P.uiT = setTimeout(() => {
+    if (P.menu) return;
+    if (window.AKUR_TV) { if (inControls()) $("#pl-shield").focus(); stage.classList.add("ui-hidden"); return; }
+    if (!inControls() && !stage.querySelector(".pl-controls:hover")) stage.classList.add("ui-hidden");
+  }, window.AKUR_TV ? 2000 : 3200);
 }
 ["mousemove", "pointerdown", "touchstart", "keydown"].forEach(ev => stage.addEventListener(ev, plShowUi, { passive: true }));
 function plMenu(kind){
@@ -2855,7 +2891,7 @@ function plMenu(kind){
 }
 function plCloseMenu(){ const m = $("#pl-menu"); m.style.display = "none"; P.menu = null; plShowUi(); const b = { speed: "#pl-speed", subs: "#pl-subs", eps: "#pl-eps" }; }
 $("#pl-menu").addEventListener("click", e => { const b = e.target.closest(".pl-opt"); if (!b) return; const it = $("#pl-menu")._items[+b.dataset.i]; plCloseMenu(); if (it) it.act(); });
-function plFocusControls(){ stage.classList.remove("ui-hidden"); clearTimeout(P.uiT); const b = $("#pl-play"); if (b) b.focus(); }
+function plFocusControls(){ stage.classList.remove("ui-hidden"); clearTimeout(P.uiT); const b = $("#pl-play"); if (b) b.focus(); plShowUi(); plRender(); }
 function playerBack(){
   if (P.menu) { plCloseMenu(); $("#pl-shield").focus(); return; }
   if (inControls() && stage.classList.contains("custom")) { $("#pl-shield").focus(); stage.classList.add("ui-hidden"); return; }
@@ -2913,7 +2949,7 @@ window.TVNAV.arrow = dir => {
   if (!stage.classList.contains("custom") || P.ad) return false;    // родной интерфейс VK / реклама
   if (dir === "left") plSeekBy(-10);
   else if (dir === "right") plSeekBy(10);
-  else if (matchMedia("(pointer:fine) and (hover:hover)").matches) { plSetVol(P.vol + (dir === "up" ? .1 : -.1)); flash(P.muted || P.vol === 0 ? "mute" : "sound"); }
+  else if (!window.AKUR_TV && matchMedia("(pointer:fine) and (hover:hover)").matches) { plSetVol(P.vol + (dir === "up" ? .1 : -.1)); flash(P.muted || P.vol === 0 ? "mute" : "sound"); }
   else plFocusControls();
   return true;
 };
@@ -3179,6 +3215,7 @@ try {
     indexTitles(); renderAll();
   }
 } catch (e) { console.warn("cache", e); }
+bindNav();
 </script>
 </body>
 </html>
