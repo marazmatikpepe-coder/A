@@ -1178,6 +1178,23 @@ const IMG_ROUTES = PROXY_URL ? ["direct", "wsrv", "worker"] : ["direct", "wsrv"]
 const ROUTE_KEY2 = "akur_imgroute";
 let imgRoute = "";
 try { const v = JSON.parse(localStorage.getItem(ROUTE_KEY2) || "null"); if (v && IMG_ROUTES.includes(v.r) && Date.now() - v.at < 6 * 3600 * 1000) imgRoute = v.r; } catch (e) {}
+// обход нужен только в РФ и Беларуси; в остальных странах картинки идут напрямую
+const GEO_KEY = "akur_geo";
+const RU_TZ = /^(Europe\/(Moscow|Kaliningrad|Samara|Volgograd|Kirov|Astrakhan|Saratov|Ulyanovsk|Minsk|Simferopol)|Asia\/(Yekaterinburg|Omsk|Novosibirsk|Barnaul|Tomsk|Novokuznetsk|Krasnoyarsk|Irkutsk|Chita|Yakutsk|Vladivostok|Magadan|Sakhalin|Kamchatka|Anadyr|Srednekolymsk|Khandyga|Ust-Nera))$/;
+let geoBypass = null;   // true = РФ/РБ, false = остальные, null = ещё не знаем
+try { const g = JSON.parse(localStorage.getItem(GEO_KEY) || "null"); if (g && Date.now() - g.at < 24 * 3600 * 1000) geoBypass = !!g.b; } catch (e) {}
+if (geoBypass === false) imgRoute = "";
+async function detectGeo(){
+  if (geoBypass !== null) return geoBypass;
+  let b = false; try { b = RU_TZ.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch (e) {}
+  if (PROXY_URL) {   // точнее: воркер сам знает страну по IP
+    try { const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 3500);
+      const j = await (await fetch(PROXY_URL + "/ping", { signal: ac.signal })).json(); clearTimeout(to);
+      if (j && j.country) b = (j.country === "RU" || j.country === "BY"); } catch (e) {}
+  }
+  geoBypass = b; try { localStorage.setItem(GEO_KEY, JSON.stringify({ b, at: Date.now() })); } catch (e) {}
+  return b;
+}
 function setRoute(r){ if (r === imgRoute) return; imgRoute = r; try { localStorage.setItem(ROUTE_KEY2, JSON.stringify({ r, at: Date.now() })); } catch (e) {} }
 function imgUrlFor(route, sz, p){
   if (route === "wsrv") return `https://wsrv.nl/?url=${encodeURIComponent("image.tmdb.org/t/p/" + sz + p)}&output=webp&q=82`;
@@ -1209,8 +1226,21 @@ document.addEventListener("error", e => {
   if (next) { img.dataset.tr = tried.concat(next).join(","); setRoute(next); img.src = imgUrlFor(next, pr.sz, pr.p); return; }
   if (img.closest(".cast-card") && !img.dataset.ph) { img.dataset.ph = "1"; const d = document.createElement("div"); d.className = "cast-ph"; d.textContent = ((img.alt || "?")[0] || "?"); img.replaceWith(d); }
 }, true);
+// ПАМЯТЬ (ТВ/слабые): картинки далеко от экрана выгружаются и возвращаются из кэша, когда подъезжаем — иначе бесконечные ряды съедают память и ТВ перезапускает страницу
+if (window.AKUR_TV || document.documentElement.classList.contains("lite")) {
+  const SEL = ".card .poster, .cast-card img";
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    const im = e.target;
+    if (e.isIntersecting) { if (im.dataset.fs) { im.src = im.dataset.fs; delete im.dataset.fs; } }
+    else if (im.getAttribute("src") && !im.dataset.fs && im.complete && im.naturalWidth) { im.dataset.fs = im.src; im.removeAttribute("src"); }
+  }), { rootMargin: "900px 1400px" });
+  const eachImg = (n, fn) => { if (n.nodeType !== 1) return; if (n.matches && n.matches(SEL)) fn(n); if (n.querySelectorAll) n.querySelectorAll(SEL).forEach(fn); };
+  new MutationObserver(ms => ms.forEach(m => { m.addedNodes.forEach(n => eachImg(n, i => io.observe(i))); m.removedNodes.forEach(n => eachImg(n, i => io.unobserve(i))); })).observe(document.body, { childList: true, subtree: true });
+  document.querySelectorAll(SEL).forEach(i => io.observe(i));
+}
 // гонка путей: берём тот, что первым отдал маленькую картинку (в РФ прямой путь часто молчит)
-function probeTmdb(){
+async function probeTmdb(){
+  if (!(await detectGeo())) { imgRoute = ""; return; }
   if (imgRoute) return;
   const first = Object.values(titles).find(t => t.poster && TMDB_IMG_RE.test(t.poster));
   if (!first) return;

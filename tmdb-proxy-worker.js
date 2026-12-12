@@ -235,7 +235,7 @@ export default {
     }
     if (req.method === "GET" && u.pathname.startsWith("/art/")) { try { return await cached(req, ctx, () => artLite(u)); } catch (e) { return json({ error: "server" }, 500); } }
     if (req.method === "GET" && u.pathname.startsWith("/plite/")) { try { return await cached(req, ctx, () => personLite(u)); } catch (e) { return json({ error: "server" }, 500); } }
-    if (u.pathname === "/ping") return json({ ok: true, v: 4, ts: Date.now() });
+    if (u.pathname === "/ping") return json({ ok: true, v: 4, ts: Date.now(), country: (req.cf && req.cf.country) || "" });
     let target;
     if (u.pathname.startsWith("/t/p/")) target = "https://image.tmdb.org" + u.pathname;
     else if (u.pathname.startsWith("/3/")) target = "https://api.themoviedb.org" + u.pathname + u.search;
