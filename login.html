@@ -95,7 +95,7 @@ var l=localStorage.getItem('akur_lite'),weak=(navigator.hardwareConcurrency&&nav
   html.tv .screen{min-height:0; height:100vh; padding:14px 18px; gap:10px; justify-content:center;}
   html.tv .tagline{font-size:14px; line-height:1.35;} html.tv .brand{font-size:24px;} html.tv .brand img{width:34px; height:34px;}
   html.tv .card{padding:18px 26px; max-width:560px;} html.tv h1{font-size:19px;} html.tv p.sub{margin-bottom:6px; font-size:13px;}
-  html.tv .qr-box{margin:8px auto 4px; padding:8px;} html.tv .qr-box svg{width:190px;}
+  html.tv .qr-box{margin:8px auto 4px; padding:18px;} html.tv .qr-box svg{width:220px;}
   html.tv .qr-code{font-size:30px; margin:6px 0 0;} html.tv .hint{margin:6px 0 10px; font-size:12px;}
   html.tv .btn{padding:11px 20px; font-size:18px;} html.tv .btn-ghost{margin-top:8px;}
   .qr-err{text-align:center; color:#ff9aa4; font-size:12px; margin-top:2px; min-height:16px; word-break:break-word;}
@@ -301,6 +301,8 @@ async function registerQr(code, run){
     try {
       if (!auth.currentUser) await withTO(signInAnonymously(auth), 9000, "auth-timeout");
       await withTO(set(ref(db, `qr/${code}`), { created: Date.now() }), 9000, "db-timeout");
+      // воркер обязан видеть тот же код, иначе телефон получит «Код не найден» — тогда регистрируем код через воркер
+      if (WORKER) { try { await workerQr("/qr/poll?code=" + code); } catch (e) { if (e.code === "worker-not_found") throw e; } }
       if (run !== qrRun) return;
       qrOff = onValue(ref(db, `qr/${code}`), snap => { const v = snap.val(); if (v && v.token) onToken(code, v.token); }, () => {});
       qrStatus("Ждём подтверждения на телефоне…"); qrErr(""); return;
@@ -332,7 +334,7 @@ function startQr(){
   qrStatus("Подключаемся к серверу…"); qrErr("");
   const run = qrRun;
   registerQr(code, run);
-  qrTimer = setTimeout(startQr, 4.5 * 60 * 1000);   // код живёт 5 минут — обновляем заранее
+  qrTimer = setTimeout(startQr, 5 * 60 * 1000);   // новый код раз в 5 минут
   focusMain();
 }
 // пульт: фокус всегда на кнопках активного экрана

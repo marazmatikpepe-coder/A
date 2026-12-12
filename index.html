@@ -2647,7 +2647,7 @@ async function plAttachVk(){
 
 // ---- открыть/закрыть ----
 function plReset(){
-  clearTimeout(P.uiT); clearInterval(P.vkTimer);
+  clearTimeout(P.uiT); clearInterval(P.vkTimer); delete $("#pl-play").dataset.p;
   try { if (P.hls) P.hls.destroy(); } catch (e) {}
   P.hls = null; P.vk = null; P.menu = null; P.next = null; P.subs = []; P.subIdx = -1;
   vid.pause(); vid.removeAttribute("src"); vid.querySelectorAll("track").forEach(t => t.remove()); vid.load();
@@ -2702,7 +2702,9 @@ async function plOpen(o){
     P.subs = o.subs || [];
     vid.onloadedmetadata = () => { P.dur = vid.duration || 0; if (startAt) vid.currentTime = startAt; vid.play().catch(() => {}); Array.from(vid.textTracks).forEach(t => t.mode = "disabled"); plRender(); };
   } else {
-    ifr.src = P.kind === "vk" ? withApi(embed) : embed;
+    const tvQ = u => window.AKUR_TV ? u.replace(/([?&])hd=\d/, "$1hd=2") : u;   // ТВ: не 1080p
+    ifr.src = P.kind === "vk" ? tvQ(withApi(embed)) : embed;
+    if (P.kind === "vk" && window.AKUR_TV) plWatchVk(o.url);
     if (P.kind === "vk") {
       ifr.onload = () => plAttachVk();
       // если за 15 с плеер VK не ожил — подсказываем причину (чаще всего старый Android System WebView на ТВ)
@@ -2715,6 +2717,16 @@ async function plOpen(o){
   setTimeout(() => { const sh = $("#pl-shield"); if (sh && !$("#pin-overlay").classList.contains("show")) sh.focus(); }, 80);
 }
 function plTeardown(){ plReset(); }
+// ТВ: сторож зависания VK — если время стоит 15 с (не пауза и не реклама), перезагружаем плеер с того же места в качестве ниже (не более 2 раз)
+function plWatchVk(url){
+  let last = -1, since = Date.now(), tries = 0;
+  P.vkTimer = setInterval(() => {
+    if (!P.vk || P.paused || P.ad || P.t !== last || P.t <= 0) { last = P.t; since = Date.now(); return; }
+    if (Date.now() - since < 15000 || tries >= 2) return;
+    tries++; since = Date.now(); P.vk = null;
+    ifr.src = withApi(toEmbedUrl(url, Math.floor(P.t))).replace(/([?&])hd=\d/, "$1hd=" + (2 - tries));
+  }, 2000);
+}
 
 // ---- команды ----
 function plToggle(){
@@ -2775,10 +2787,12 @@ function plRange(){
 function plFeed(){ if (tracker) { tracker.vk = P.t; tracker.vkAt = Date.now(); } plRender(); }
 function plRender(){
   if (!playerOpen()) return;
+  // ТВ: пока панель скрыта, не перерисовываем ничего поверх видео
+  if (window.AKUR_TV && stage.classList.contains("ui-hidden") && !P.paused) return;
   const r = plRange(), len = Math.max(1, r.e - r.s), frac = Math.min(1, Math.max(0, (P.t - r.s) / len));
   $("#pl-prog").style.width = (frac * 100) + "%"; $("#pl-knob").style.left = (frac * 100) + "%";
   $("#pl-time").textContent = `${fmtClock(P.t - r.s)} / ${fmtClock(len)}`;
-  $("#pl-play").innerHTML = ic(P.paused ? "play" : "pause", 24);
+  if ($("#pl-play").dataset.p !== String(P.paused)) { $("#pl-play").dataset.p = String(P.paused); $("#pl-play").innerHTML = ic(P.paused ? "play" : "pause", 24); }
   $("#pl-play").setAttribute("aria-label", P.paused ? "Продолжить" : "Пауза");
   $("#pl-mute").innerHTML = ic(P.muted || P.vol === 0 ? "mute" : "sound", 22);
   $("#pl-vol").value = P.muted ? 0 : P.vol;

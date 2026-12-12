@@ -17,7 +17,13 @@ const CORS = {
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { ...CORS, "content-type": "application/json; charset=utf-8" } });
 
 const CODE_RE = /^[A-HJKMNP-Z2-9]{10}$/;
-const QR_TTL_MS = 5 * 60 * 1000;
+const QR_TTL_MS = 5.5 * 60 * 1000;
+// чтение из базы с проверкой ответа: раньше ошибка базы выглядела как «Код не найден»
+async function dbRead(url){
+  const r = await fetch(url), j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error("база ответила " + r.status + " " + ((j && j.error) || "") + " (проверьте DATABASE_URL и SERVICE_ACCOUNT_JSON)");
+  return j;
+}
 
 const b64u = buf => { const b = new Uint8Array(buf); let s = ""; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 const b64uText = s => b64u(new TextEncoder().encode(s));
@@ -162,7 +168,7 @@ async function qrNew(req, env) {
   if (!CODE_RE.test(code)) return json({ error: "bad_code", message: "Неверный код" }, 400);
   const sa = JSON.parse(env.SERVICE_ACCOUNT_JSON), at = await dbAccessToken(sa);
   const url = env.DATABASE_URL.replace(/\/$/, "") + "/qr/" + code + ".json?access_token=" + at;
-  const cur = await (await fetch(url)).json();
+  const cur = await dbRead(url);
   if (cur) return json({ ok: true, existed: true });
   const w = await fetch(url, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ created: Date.now() }) });
   if (!w.ok) return json({ error: "db", message: "Не удалось записать в базу (" + w.status + ")" }, 502);
@@ -174,7 +180,7 @@ async function qrPoll(u, env) {
   if (!CODE_RE.test(code)) return json({ error: "bad_code", message: "Неверный код" }, 400);
   const sa = JSON.parse(env.SERVICE_ACCOUNT_JSON), at = await dbAccessToken(sa);
   const url = env.DATABASE_URL.replace(/\/$/, "") + "/qr/" + code + ".json?access_token=" + at;
-  const cur = await (await fetch(url)).json();
+  const cur = await dbRead(url);
   if (!cur) return json({ error: "not_found" }, 404);
   if (cur.token) { await fetch(url, { method: "DELETE" }); return json({ token: cur.token }); }
   return json({ wait: true });
@@ -199,7 +205,7 @@ async function qrApprove(req, env) {
   // 2. сессия ТВ должна существовать, быть свежей и ещё не подтверждённой
   const at = await dbAccessToken(sa);
   const url = env.DATABASE_URL.replace(/\/$/, "") + "/qr/" + code + ".json";
-  const cur = await (await fetch(url + "?access_token=" + at)).json();
+  const cur = await dbRead(url + "?access_token=" + at);
   if (!cur || !cur.created) return json({ error: "not_found", message: "Код не найден. Обновите QR-код на ТВ" }, 404);
   if (Date.now() - cur.created > QR_TTL_MS) return json({ error: "expired", message: "Код устарел. Обновите QR-код на ТВ" }, 410);
   if (cur.token) return json({ error: "used", message: "Этот код уже использован" }, 409);
@@ -228,7 +234,8 @@ export default {
     if (u.pathname === "/qr/diag") {
       const e = env || {}; let sa = false, tok = "нет";
       try { JSON.parse(e.SERVICE_ACCOUNT_JSON); sa = true; if (qrConf(e)) { await dbAccessToken(JSON.parse(e.SERVICE_ACCOUNT_JSON)); tok = "ok"; } } catch (x) { tok = String(x && x.message || x).slice(0, 120); }
-      return json({ v: 4, FIREBASE_API_KEY: !!e.FIREBASE_API_KEY, DATABASE_URL: !!e.DATABASE_URL, SERVICE_ACCOUNT_JSON: sa, dbToken: tok });
+      let dbRes = "нет"; try { if (tok === "ok") { await dbRead(e.DATABASE_URL.replace(/\/$/, "") + "/qr/AAAAAAAAAA.json?access_token=" + await dbAccessToken(JSON.parse(e.SERVICE_ACCOUNT_JSON))); dbRes = "ok"; } } catch (x) { dbRes = String(x && x.message || x).slice(0, 160); }
+      return json({ v: 5, dbRead: dbRes, dbHost: String(e.DATABASE_URL || "").replace(/^https?:\/\//, "").split("/")[0], FIREBASE_API_KEY: !!e.FIREBASE_API_KEY, DATABASE_URL: !!e.DATABASE_URL, SERVICE_ACCOUNT_JSON: sa, dbToken: tok });
     }
     if (u.pathname.startsWith("/yt/") && req.method === "GET") {
       try { return await ytStream(req, decodeURIComponent(u.pathname.slice(4))); } catch (e) { return json({ error: "server", message: String(e && e.message || e) }, 500); }
