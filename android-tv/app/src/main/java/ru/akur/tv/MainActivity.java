@@ -11,6 +11,7 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -34,6 +35,12 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Color.BLACK);
         setContentView(root);
 
+        buildWeb();
+        load();
+    }
+
+    /** Создаёт WebView. Вынесено отдельно, чтобы при падении отрисовщика (нехватка памяти на слабом ТВ) пересоздать его, а не потерять всё приложение. */
+    private void buildWeb() {
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
         // ВАЖНО: setLayerType(HARDWARE) у WebView НЕ ставим — это лишняя полноэкранная копия кадра и главный источник лагов на приставках.
@@ -61,6 +68,13 @@ public class MainActivity extends Activity {
 
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return false; }
+            // Отрисовщик убит системой (мало памяти): без этого обработчика падает всё приложение и всё грузится с нуля
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                try { root.removeView(web); web.destroy(); } catch (Exception ex) { }
+                customView = null; customCb = null;
+                buildWeb(); load();
+                return true;
+            }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (r.isForMainFrame()) { failed = true; showOffline(); }
             }
@@ -77,7 +91,6 @@ public class MainActivity extends Activity {
         });
         web.setFocusable(true);
         web.requestFocus();
-        load();
     }
 
     private void load() { failed = false; web.loadUrl(BuildConfig.SITE_URL); }
