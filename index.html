@@ -15,7 +15,7 @@ var l=localStorage.getItem('akur_lite'),weak=(navigator.hardwareConcurrency&&nav
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://image.tmdb.org">
 <link rel="preconnect" href="https://wsrv.nl">
-<link rel="preconnect" href="https://api.themoviedb.org">
+<link rel="preconnect" href="https://api.themoviedb.org"><link rel="preconnect" href="https://api.tmdb.org">
 <link rel="preconnect" href="https://vk.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -909,7 +909,7 @@ import {
   push, onValue, IMGBB_KEY, UPLOAD_URL
 } from "./firebase-config.js";
 import * as SUP from "./support.js";
-import { tmdbApi, workerJson } from "./tmdb-net.js";
+import { tmdbApi, workerJson, bypassRegion } from "./tmdb-net.js";
 
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
@@ -921,11 +921,22 @@ const tmdbCache = {};
 const tmdbGet = (path, params = {}) => tmdbApi(path, { language: "ru-RU", ...params });
 const tmdbTypeOf = t => t.tmdbType || (t.type === "series" ? "tv" : "movie");
 function castHtml(cast){
-  return `<div class="cast-title">В ролях</div><div class="cast-row">` + cast.map(c => `
+  return `<div class="cast-title">В ролях</div><div class="cast-row">` + cast.map((c, i) => `
     <div class="cast-card focusable" tabindex="0" data-pid="${c.id}">
-      ${c.profile_path ? `<img src="${tmdbImg(TMDB_P + c.profile_path)}" loading="lazy" alt="${esc(c.name || "")}">` : `<div class="cast-ph">${esc((c.name || "?")[0])}</div>`}
+      ${c.profile_path ? `<img src="${tmdbImg(TMDB_P + c.profile_path)}" ${i < 8 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" alt="${esc(c.name || "")}">` : `<div class="cast-ph">${esc((c.name || "?")[0])}</div>`}
       <b>${esc(c.name)}</b><span>${esc(c.character || "")}</span>
     </div>`).join("") + `</div>`;
+}
+// кэш актёров на устройстве: повторное открытие фильма показывает их мгновенно
+const CAST_KEY = "akur_cast_v1";
+let castStore = {}; try { castStore = JSON.parse(localStorage.getItem(CAST_KEY) || "{}"); } catch (e) {}
+const castGet = id => castStore[id] && castStore[id].c && castStore[id].c.length ? castStore[id].c : null;
+function castPut(id, cast){
+  if (!cast || !cast.some(c => c.profile_path)) return;
+  castStore[id] = { c: cast.slice(0, 16).map(x => ({ id: x.id, name: x.name, character: x.character || "", profile_path: x.profile_path || "" })), at: Date.now() };
+  const ks = Object.keys(castStore);
+  if (ks.length > 80) ks.sort((a, b) => castStore[a].at - castStore[b].at).slice(0, ks.length - 60).forEach(k => delete castStore[k]);
+  try { localStorage.setItem(CAST_KEY, JSON.stringify(castStore)); } catch (e) {}
 }
 // ================= АРТ TMDB: ЗАДНИК, ЛОГО, ТРЕЙЛЕР =================
 const ART_KEY = "akur_art_v2";
@@ -945,13 +956,13 @@ function ensureArt(id, t){
   return artBusy[id] = (async () => {
     const rec = artCache[id] || {};
     // 1) один короткий запрос к воркеру: задник, логотип, трейлер и актёры сразу (маленький ответ проходит и при замедлении)
-    if (PROXY_URL) {
+    if (PROXY_URL && bypassRegion()) {
       try {
         const type = tmdbTypeOf(t);
         const w = await workerJson(`/art/${type}`, { id: t.tmdbId || rec.t || "", query: t.tmdbId || rec.t ? "" : t.title, year: t.year || "", v: 4 });
         if (w && w.t) {
           rec.t = w.t; if (w.b) rec.b = w.b; if (w.l) rec.l = w.l; if (w.v && !t.trailer) rec.v = w.v;
-          if (w.cast && w.cast.length && !tmdbCache[id]) tmdbCache[id] = { credits: { cast: w.cast } };
+          if (w.cast && w.cast.length && !tmdbCache[id]) { tmdbCache[id] = { credits: { cast: w.cast } }; castPut(id, w.cast); }
           rec.done = 1; delete rec.fail;
           artCache[id] = rec; saveArt(); delete artBusy[id];
           return artOf(id, t);
@@ -970,14 +981,18 @@ function ensureArt(id, t){
       }
       if (tid) {
         rec.t = tid;
-        const im = await tmdbGet(`/${type}/${tid}/images`, { include_image_language: "ru,en,null", language: "ru" });
+        // вне РФ: один запрос вместо трёх (актёры, картинки и видео приходят вместе) — окно фильма наполняется сразу
+        let big = null;
+        if (!bypassRegion()) { try { big = await tmdbGet(`/${type}/${tid}`, { append_to_response: "credits,images,videos", include_image_language: "ru,en,null", include_video_language: "ru,en" }); } catch (e) { big = null; } }
+        if (big && big.credits && !tmdbCache[id]) { tmdbCache[id] = { credits: big.credits }; castPut(id, big.credits.cast || []); }
+        const im = big && big.images ? big.images : await tmdbGet(`/${type}/${tid}/images`, { include_image_language: "ru,en,null", language: "ru" });
         const bs = (im.backdrops || []).filter(x => !x.iso_639_1);
         const bl = (bs.length ? bs : (im.backdrops || [])).sort((x, y) => (y.vote_average || 0) - (x.vote_average || 0));
         if (bl[0]) rec.b = bl[0].file_path;
         const lg = im.logos || [], byLang = l => lg.filter(x => x.iso_639_1 === l).sort((x, y) => (y.vote_average || 0) - (x.vote_average || 0))[0];
         const L = byLang("ru") || byLang("en") || lg[0]; if (L) rec.l = L.file_path;
         if (!t.trailer) {
-          const v = await tmdbGet(`/${type}/${tid}/videos`, { include_video_language: "ru,en" });
+          const v = big && big.videos ? big.videos : await tmdbGet(`/${type}/${tid}/videos`, { include_video_language: "ru,en" });
           const yt = (v.results || []).filter(x => x.site === "YouTube");
           const ordered = [...yt.filter(x => x.iso_639_1 === "ru"), ...yt.filter(x => x.iso_639_1 === "en"), ...yt];
           const best = ordered.find(x => x.type === "Trailer") || ordered.find(x => x.type === "Teaser");
@@ -1105,19 +1120,37 @@ async function loadTmdbExtras(id, t, retried){
   const tid = t.tmdbId || art.tid;
   if (!tid) return;
   try {
-    const d = tmdbCache[id] || (tmdbCache[id] = await tmdbGet(`/${tmdbTypeOf(t)}/${tid}`, { append_to_response: "credits" }));
+    const d = tmdbCache[id] || (tmdbCache[id] = { credits: await tmdbGet(`/${tmdbTypeOf(t)}/${tid}/credits`) });
     if ($("#detail-modal").dataset.id !== id) return;
     let cast = ((d.credits && d.credits.cast) || []).slice(0, 16);
     if (cast.length && cast.every(c => !c.profile_path)) {   // ответ без фото (старый кэш воркера) — берём credits заново
       try { const d2 = await tmdbGet(`/${tmdbTypeOf(t)}/${tid}/credits`); const c2 = (d2.cast || []).slice(0, 16); if (c2.some(c => c.profile_path)) { cast = c2; tmdbCache[id] = { credits: { cast: d2.cast } }; } } catch (e) {}
     }
+    castPut(id, cast);
     const box = $("#detail-cast-box");
-    if (cast.length && box) {
-      box.innerHTML = castHtml(cast);
+    const shown = box && box.dataset.cast;                       // уже показаны те же актёры из кэша — не перерисовываем
+    const sig = cast.map(c => c.id).join(",");
+    if (cast.length && box && shown !== sig) {
+      box.innerHTML = castHtml(cast); box.dataset.cast = sig;
       box.querySelectorAll(".cast-card").forEach(c => c.onclick = () => openPerson(c.dataset.pid));
     }
   } catch (e) { console.warn("TMDB:", e); if (!retried) setTimeout(() => loadTmdbExtras(id, t, true), 2500); }
 }
+// заранее готовим задник, логотип и актёров, пока курсор над карточкой — окно фильма откроется уже готовым
+let hoverArtT = null;
+document.addEventListener("pointerover", e => {
+  if (window.AKUR_TV || document.documentElement.classList.contains("lite")) return;
+  const c = e.target.closest && e.target.closest(".card[data-id]"); if (!c) return;
+  clearTimeout(hoverArtT);
+  hoverArtT = setTimeout(() => {
+    const id = c.dataset.id, t = titles[id]; if (!t) return;
+    ensureArt(id, t).then(a => {
+      if (a.backdrop) { const im = new Image(); im.src = tmdbImg(a.backdrop, "w1280"); }
+      if (a.logo) { const im = new Image(); im.src = tmdbImg(a.logo, "w500"); }
+      const cc = castGet(id); if (cc) cc.slice(0, 8).forEach(x => { if (x.profile_path) { const im = new Image(); im.src = tmdbImg(TMDB_P + x.profile_path); } });
+    }).catch(() => {});
+  }, 150);
+}, { passive: true });
 
 
 async function openPerson(pid){
@@ -1181,18 +1214,19 @@ try { const v = JSON.parse(localStorage.getItem(ROUTE_KEY2) || "null"); if (v &&
 // обход нужен только в РФ и Беларуси; в остальных странах картинки идут напрямую
 const GEO_KEY = "akur_geo";
 const RU_TZ = /^(Europe\/(Moscow|Kaliningrad|Samara|Volgograd|Kirov|Astrakhan|Saratov|Ulyanovsk|Minsk|Simferopol)|Asia\/(Yekaterinburg|Omsk|Novosibirsk|Barnaul|Tomsk|Novokuznetsk|Krasnoyarsk|Irkutsk|Chita|Yakutsk|Vladivostok|Magadan|Sakhalin|Kamchatka|Anadyr|Srednekolymsk|Khandyga|Ust-Nera))$/;
-let geoBypass = null;   // true = РФ/РБ, false = остальные, null = ещё не знаем
+let geoBypass = null, geoGuess = false;   // true = РФ/РБ, false = остальные
 try { const g = JSON.parse(localStorage.getItem(GEO_KEY) || "null"); if (g && Date.now() - g.at < 24 * 3600 * 1000) geoBypass = !!g.b; } catch (e) {}
+if (geoBypass === null) { try { geoBypass = RU_TZ.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch (e) { geoBypass = false; } geoGuess = true; }   // первая загрузка: по часовому поясу, без ожидания сети
 if (geoBypass === false) imgRoute = "";
 async function detectGeo(){
-  if (geoBypass !== null) return geoBypass;
-  let b = false; try { b = RU_TZ.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch (e) {}
+  if (!geoGuess) return geoBypass;
+  let b = geoBypass;
   if (PROXY_URL) {   // точнее: воркер сам знает страну по IP
     try { const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 3500);
       const j = await (await fetch(PROXY_URL + "/ping", { signal: ac.signal })).json(); clearTimeout(to);
       if (j && j.country) b = (j.country === "RU" || j.country === "BY"); } catch (e) {}
   }
-  geoBypass = b; try { localStorage.setItem(GEO_KEY, JSON.stringify({ b, at: Date.now() })); } catch (e) {}
+  geoBypass = b; geoGuess = false; try { localStorage.setItem(GEO_KEY, JSON.stringify({ b, at: Date.now() })); } catch (e) {}
   return b;
 }
 function setRoute(r){ if (r === imgRoute) return; imgRoute = r; try { localStorage.setItem(ROUTE_KEY2, JSON.stringify({ r, at: Date.now() })); } catch (e) {} }
@@ -1278,7 +1312,8 @@ function rememberProfile(pid, keepAt){
   if (keepAt) { try { const v = JSON.parse(localStorage.getItem(pKey()) || "null"); if (v && v.id === pid) at = v.at; } catch (e) {} }
   try { localStorage.setItem(pKey(), JSON.stringify({ id: pid, at })); } catch (e) {}
 }
-const pbase = () => (!activeProfile || activeProfile === "main") ? `users/${currentUser.uid}` : `users/${currentUser.uid}/profiles/${activeProfile}`;
+const pbaseOf = pid => (!pid || pid === "main") ? `users/${currentUser.uid}` : `users/${currentUser.uid}/profiles/${pid}`;
+const pbase = () => pbaseOf(activeProfile);
 const isKids = () => !!(activeProfile && profiles[activeProfile] && profiles[activeProfile].kids);
 function avatarHtml(av, size = 40){
   av = av || { t: "face", n: 0 };
@@ -1351,15 +1386,40 @@ function pickProfile(pid){
   const r = chooserResolve; chooserResolve = null;
   if (r) r(pid); else switchProfile(pid);
 }
-async function switchProfile(pid){
-  if (pid === activeProfile) return;
-  await activateProfile(pid, true); renderAll(); showToast("Профиль: " + ((profiles[pid] && profiles[pid].name) || ""));
+// данные профиля (оценки, закладки, история) хранятся на устройстве: экран переключается сразу, Firebase догоняет в фоне
+const pdKey = pid => "akur_pd_" + (currentUser ? currentUser.uid : "") + "_" + pid;
+function readPD(pid){ try { return JSON.parse(localStorage.getItem(pdKey(pid)) || "null"); } catch (e) { return null; } }
+function savePD(){ if (!currentUser || isAnon || !activeProfile) return; try { localStorage.setItem(pdKey(activeProfile), JSON.stringify({ r: userRatings, w: userWatchlist, n: userNotInterested, h: userHistory })); } catch (e) {} }
+function setPD(c){ c = c || {}; userRatings = c.r || {}; userWatchlist = c.w || {}; userNotInterested = c.n || {}; userHistory = c.h || {}; }
+async function fetchPD(pid){
+  const base = pbaseOf(pid);
+  const s = await Promise.all(["ratings", "watchlist", "notInterested", "history"].map(k => get(ref(db, `${base}/${k}`))));
+  return { r: s[0].val() || {}, w: s[1].val() || {}, n: s[2].val() || {}, h: s[3].val() || {} };
+}
+function refreshPD(pid, was){
+  fetchPD(pid).then(c => {
+    if (pid !== activeProfile) return;
+    if (was && JSON.stringify(c) === JSON.stringify(was)) return;     // на сервере то же самое — перерисовывать нечего
+    setPD(c); savePD(); renderAll();
+  }).catch(() => {});
+}
+addEventListener("pagehide", savePD);
+document.addEventListener("visibilitychange", () => { if (document.hidden) savePD(); });
+setInterval(savePD, 30000);
+function switchProfile(pid){
+  if (pid === activeProfile) return Promise.resolve();
+  savePD();
+  activeProfile = pid; rememberProfile(pid, false);
+  const c = readPD(pid); setPD(c);
+  applyProfileUi(); renderAll(); showToast("Профиль: " + ((profiles[pid] && profiles[pid].name) || ""));
+  refreshPD(pid, c);
+  return Promise.resolve();
 }
 async function activateProfile(pid, fresh){
   activeProfile = pid; rememberProfile(pid, !fresh);
-  const base = pbase();
-  const [r, w, n, h] = await Promise.all(["ratings", "watchlist", "notInterested", "history"].map(k => get(ref(db, `${base}/${k}`))));
-  userRatings = r.val() || {}; userWatchlist = w.val() || {}; userNotInterested = n.val() || {}; userHistory = h.val() || {};
+  const c = readPD(pid);
+  if (c) { setPD(c); applyProfileUi(); refreshPD(pid, c); return; }
+  setPD(await fetchPD(pid)); savePD();
   applyProfileUi();
 }
 function decorateKids(){
@@ -1473,7 +1533,7 @@ $("#pedit-modal").addEventListener("click", async e => {
 
 // ================= РОДИТЕЛЬСКИЙ КОНТРОЛЬ: ПИН-КОД ДЛЯ 18+ =================
 const ADULT_UNLOCK_MS = 30 * 60 * 1000;   // после ввода кода следующие серии идут без повторного запроса
-let pinCfg = null, adultUnlockUntil = 0, pinFails = 0, pinLockUntil = 0, pinState = null;
+let pinReady = null, pinCfg = null, adultUnlockUntil = 0, pinFails = 0, pinLockUntil = 0, pinState = null;
 async function hashPin(pin, salt){
   try {
     const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + ":" + pin));
@@ -1555,6 +1615,7 @@ async function verifyPin(title, sub, extra){
 async function ensureAdultAccess(t){
   if (!t || !(t.age >= 18) || isAnon) return true;
   if (Date.now() < adultUnlockUntil) return true;
+  if (pinReady) { try { await pinReady; } catch (e) {} }     // настройки пин-кода могут ещё догружаться
   if (!pinCfg) {                                   // первый запуск 18+: придумайте код
     const p = await createPinFlow(); if (p === null) return false;
     adultUnlockUntil = Date.now() + ADULT_UNLOCK_MS; return true;
@@ -1660,21 +1721,47 @@ onAuthStateChanged(auth, async (user) => {
   const dataP = loadData();   // каталог грузится параллельно с данными пользователя
   if (!isAnon) {
     const uid = user.uid;
-    const [adminSnap, metaSnap, pinSnap] = await Promise.all([get(ref(db, `users/${uid}/isAdmin`)), get(ref(db, `users/${uid}/profilesMeta`)), get(ref(db, `users/${uid}/settings/pin`))]);
-    isAdmin = adminSnap.val() === true;
-    pinCfg = pinSnap.val() || null;
-    profiles = metaSnap.val() || {};
-    cachePM();
-    if (!profiles.main) { profiles.main = { name: (user.email || "Я").split("@")[0], avatar: { t: "face", n: 0 }, kids: false, createdAt: Date.now() }; saveMeta("main").catch(() => {}); }
-    await registerDevice();
-    let pid = savedProfile(), fresh = false;
-    if (!pid) {
-      fresh = true;
-      if (Object.keys(profiles).length === 1) pid = Object.keys(profiles)[0];
-      else if (earlyChoice && earlyUid === user.uid) { pid = await earlyChoice; if (!profiles[pid]) pid = Object.keys(profiles)[0]; }
-      else { if (earlyChoice) { $("#profiles-overlay").classList.remove("show"); chooserResolve = null; } await dataP; pid = await showChooser(true); }
+    const netP = Promise.all([get(ref(db, `users/${uid}/isAdmin`)), get(ref(db, `users/${uid}/profilesMeta`)), get(ref(db, `users/${uid}/settings/pin`))]);
+    pinReady = netP.then(r => { pinCfg = r[2].val() || null; }).catch(() => {});
+    const mkMain = () => ({ name: (user.email || "Я").split("@")[0], avatar: { t: "face", n: 0 }, kids: false, createdAt: Date.now() });
+    // быстрый путь: профили и данные профиля уже есть на устройстве — показываем сразу, сеть догоняет в фоне
+    let pm = null; try { pm = JSON.parse(localStorage.getItem("akur_pm_" + uid) || "null"); } catch (e) {}
+    let pid = null, fresh = false, quick = false;
+    if (pm && Object.keys(pm).length) {
+      profiles = pm;
+      const ids = Object.keys(pm), sp = savedProfile();
+      if (sp) { pid = sp; quick = true; }
+      else if (ids.length === 1) { pid = ids[0]; fresh = true; quick = true; }
+      else if (earlyChoice && earlyUid === uid) { pid = await earlyChoice; fresh = true; quick = !!pm[pid]; }
     }
-    await activateProfile(pid, fresh);
+    if (quick && profiles[pid]) {
+      try { isAdmin = localStorage.getItem("akur_adm_" + uid) === "1"; } catch (e) {}
+      await activateProfile(pid, fresh);
+      indexTitles(); renderAll();
+      netP.then(async r => {
+        isAdmin = r[0].val() === true; try { localStorage.setItem("akur_adm_" + uid, isAdmin ? "1" : "0"); } catch (e) {}
+        const srv = r[1].val() || {};
+        if (!srv.main) { srv.main = mkMain(); profiles = srv; saveMeta("main").catch(() => {}); }
+        profiles = srv; cachePM();
+        if (!profiles[activeProfile]) { await activateProfile(Object.keys(profiles)[0], true); renderAll(); }
+        else applyProfileUi();
+      }).catch(e => console.warn("profiles sync", e));
+    } else {
+      const [adminSnap, metaSnap] = await netP;
+      isAdmin = adminSnap.val() === true; try { localStorage.setItem("akur_adm_" + uid, isAdmin ? "1" : "0"); } catch (e) {}
+      profiles = metaSnap.val() || {};
+      cachePM();
+      if (!profiles.main) { profiles.main = mkMain(); saveMeta("main").catch(() => {}); }
+      pid = savedProfile(); fresh = false;
+      if (!pid) {
+        fresh = true;
+        if (Object.keys(profiles).length === 1) pid = Object.keys(profiles)[0];
+        else if (earlyChoice && earlyUid === user.uid) { pid = await earlyChoice; if (!profiles[pid]) pid = Object.keys(profiles)[0]; }
+        else { if (earlyChoice) { $("#profiles-overlay").classList.remove("show"); chooserResolve = null; } await dataP; pid = await showChooser(true); }
+      }
+      await activateProfile(pid, fresh);
+    }
+    registerDevice().catch(e => console.warn("device", e));      // учёт устройств — в фоне, вход не ждёт
   } else {
     $("#user-name").textContent = "Гость";
     $("#user-sub").textContent = "Войти в аккаунт";
@@ -2283,7 +2370,7 @@ function openDetails(id, autoplay){
         ${t.age ? `<span class="age-badge">${t.age}+</span>` : ""}${t.forKids ? `<span>Детям</span>`:""}
       </div>
       <div class="detail-desc focusable" tabindex="0">${esc(t.description||"Без описания")}</div>
-      <div id="detail-cast-box">${actorNames ? `<div class="cast-title">В ролях</div><div class="cast-row">${actorNames.split(", ").map(n => `<div class="cast-card"><div class="cast-ph">${esc(n[0] || "?")}</div><b>${esc(n)}</b></div>`).join("")}</div>` : ""}</div>
+      <div id="detail-cast-box"${castGet(id) ? ` data-cast="${castGet(id).map(c => c.id).join(",")}"` : ""}>${castGet(id) ? castHtml(castGet(id)) : actorNames ? `<div class="cast-title">В ролях</div><div class="cast-row">${actorNames.split(", ").map(n => `<div class="cast-card"><div class="cast-ph">${esc(n[0] || "?")}</div><b>${esc(n)}</b></div>`).join("")}</div>` : ""}</div>
       <div class="detail-actions">
         <button class="btn btn-primary" id="detail-play">${ic("play",15)} Смотреть</button>
         <button class="btn btn-secondary" id="detail-trailer" style="display:none;">${ic("film",16)} Трейлер</button>
@@ -2303,6 +2390,7 @@ function openDetails(id, autoplay){
   bindVctl($("#detail-vctl"), () => detailTP);
   wireDetailHero(id, t);
   applyDetailArt(id, t, art);
+  if (castGet(id)) $("#detail-cast-box").querySelectorAll(".cast-card").forEach(c => c.onclick = () => openPerson(c.dataset.pid));
   loadTmdbExtras(id, t);
   $("#detail-bookmark").onclick = () => toggleWatchlist(id);
   $("#detail-rate").onclick = () => promptRating(id);
@@ -2420,9 +2508,9 @@ function resumeInfo(id){
   const t = titles[id], h = userHistory[id];
   if (isAnon || !t || !h) return null;
   if (t.type === "movie") {
-    const dur = (t.duration || 0) * 60;
-    if (!h.pos || h.pos < 60 || h.done || (dur && h.pos >= dur * 0.92)) return null;
-    return { pos: Math.max(0, h.pos - 5), pct: dur ? Math.min(.98, h.pos / dur) : 0, label: formatTime(h.pos) };
+    const dur = (t.duration || 0) * 60, sk = skipSecOf(t), wp = (h.pos || 0) - sk;   // просмотрено без обрезанного начала
+    if (!h.pos || wp < 60 || h.done || (dur && h.pos >= dur * 0.92)) return null;
+    return { pos: Math.max(sk, h.pos - 5), pct: dur > sk ? Math.min(.98, wp / (dur - sk)) : 0, label: formatTime(wp) };
   }
   if (!h.episodeId) return null;
   const list = orderedEpisodes(id), i = list.findIndex(x => x.id === h.episodeId);
@@ -2513,7 +2601,7 @@ $("#history-clear").addEventListener("click", async () => {
 document.documentElement.classList.add("intro"); setTimeout(() => document.documentElement.classList.remove("intro"), (window.AKUR_TV || document.documentElement.classList.contains("lite")) ? 400 : 3200);
 const stage = $("#pl-stage"), vid = $("#pl-video"), ifr = $("#player-iframe");
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
-const P = { kind: null, vk: null, hls: null, t: 0, dur: 0, paused: true, muted: false, vol: 1, rate: 1, ad: false, custom: false, uiT: null, menu: null, next: null, subIdx: -1, subs: [], vkTimer: null };
+const P = { skip: 0, skipAt: 0, kind: null, vk: null, hls: null, t: 0, dur: 0, paused: true, muted: false, vol: 1, rate: 1, ad: false, custom: false, uiT: null, menu: null, next: null, subIdx: -1, subs: [], vkTimer: null };
 const isFileUrl = u => /\.(mp4|webm|mov|m4v|m3u8)(\?|#|$)/i.test(u || "");
 const fmtClock = sec => { sec = Math.max(0, Math.round(sec || 0)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60, p = n => String(n).padStart(2, "0"); return h ? `${h}:${p(m)}:${p(s)}` : `${m}:${p(s)}`; };
 const playerOpen = () => $("#player-overlay").classList.contains("show");
@@ -2546,10 +2634,10 @@ async function plAttachVk(){
   const alive = () => { if (!P.custom) { P.custom = true; stage.classList.add("custom"); plShowUi(); } };
   const on = (ev, fn) => { try { P.vk.on(ev, fn); } catch (e) {} };
   on("inited", st => { plVkState(st); alive(); });
-  on("started", st => { plVkState(st); P.paused = false; alive(); plRender(); });
+  on("started", st => { plVkState(st); plGuardSkip(); P.paused = false; alive(); plRender(); });
   on("resumed", st => { plVkState(st); P.paused = false; plRender(); });
   on("paused", st => { plVkState(st); P.paused = true; plShowUi(); plRender(); });
-  on("timeupdate", st => { plVkState(st); alive(); plFeed(); });
+  on("timeupdate", st => { plVkState(st); plGuardSkip(); alive(); plFeed(); });
   on("volumechange", st => { plVkState(st); plRender(); });
   on("ended", () => { P.paused = true; plEnded(); });
   on("adStarted", () => { P.ad = true; stage.classList.add("ad"); });
@@ -2564,7 +2652,7 @@ function plReset(){
   P.hls = null; P.vk = null; P.menu = null; P.next = null; P.subs = []; P.subIdx = -1;
   vid.pause(); vid.removeAttribute("src"); vid.querySelectorAll("track").forEach(t => t.remove()); vid.load();
   ifr.src = "about:blank";
-  Object.assign(P, { t: 0, dur: 0, paused: true, kind: null, custom: false, ad: false, rate: 1 });
+  Object.assign(P, { t: 0, dur: 0, paused: true, kind: null, custom: false, ad: false, rate: 1, skip: 0, skipAt: 0 });
   stage.classList.remove("custom", "ad", "ui-hidden", "buffering"); $("#pl-menu").style.display = "none"; $("#pl-menu").innerHTML = "";
 }
 function loadHls(){
@@ -2597,7 +2685,9 @@ async function plOpen(o){
   unwarmVk();
   stopHeroTrailer(); stopDetailTrailer();
   plReset();
-  const embed = toEmbedUrl(o.url, o.start || 0);
+  P.skip = o.skip > 0 ? o.skip : 0;
+  const startAt = Math.max(o.start || 0, P.skip);
+  const embed = toEmbedUrl(o.url, startAt);
   P.kind = isFileUrl(o.url) ? "file" : (/video_ext\.php/.test(embed) ? "vk" : "frame");
   stage.dataset.kind = P.kind;
   $("#pl-title").textContent = o.title || ""; $("#player-now").textContent = "";
@@ -2610,7 +2700,7 @@ async function plOpen(o){
     else vid.src = o.url;
     (o.subs || []).forEach((s, i) => { const tr = document.createElement("track"); tr.kind = "subtitles"; tr.label = s.label || ("Субтитры " + (i + 1)); tr.srclang = s.lang || "ru"; tr.src = s.url; tr.default = false; vid.appendChild(tr); });
     P.subs = o.subs || [];
-    vid.onloadedmetadata = () => { P.dur = vid.duration || 0; if (o.start) vid.currentTime = o.start; vid.play().catch(() => {}); Array.from(vid.textTracks).forEach(t => t.mode = "disabled"); plRender(); };
+    vid.onloadedmetadata = () => { P.dur = vid.duration || 0; if (startAt) vid.currentTime = startAt; vid.play().catch(() => {}); Array.from(vid.textTracks).forEach(t => t.mode = "disabled"); plRender(); };
   } else {
     ifr.src = P.kind === "vk" ? withApi(embed) : embed;
     if (P.kind === "vk") {
@@ -2633,7 +2723,7 @@ function plToggle(){
   flash(P.paused ? "pause" : "play"); plRender();
 }
 function plSeekAbs(t){
-  t = Math.max(0, P.dur ? Math.min(t, P.dur - 0.5) : t);
+  t = Math.max(P.skip || 0, P.dur ? Math.min(t, P.dur - 0.5) : t);
   if (P.kind === "file") vid.currentTime = t; else if (P.vk) { try { P.vk.seek(t); } catch (e) {} }
   P.t = t; plFeed(); plRender();
 }
@@ -2665,13 +2755,22 @@ function flash(name){
 }
 
 // ---- состояние -> интерфейс ----
+// «обрезка начала»: первые N секунд видео (реклама автора и т.п.) зрителю не показываются, как будто их нет
+const skipSecOf = (t, ep) => { const v = Number(ep && ep.skipStart != null ? ep.skipStart : (t && t.skipStart)); return v > 0 ? v : 0; };
+function plGuardSkip(){
+  if (!P.skip || P.t >= P.skip - 0.7) return;
+  if (Date.now() - (P.skipAt || 0) < 1500) return;
+  P.skipAt = Date.now();
+  try { if (P.kind === "file") vid.currentTime = P.skip; else if (P.vk) P.vk.seek(P.skip); } catch (e) {}
+  P.t = P.skip;
+}
 function plRange(){
   if (tracker && tracker.mode === "timeline") {
     const loc = locate(tracker, P.t), x = tracker.seasonEps.find(z => z.id === loc.episodeId);
     if (x) return { s: x.ep.startTime, e: x.ep.endTime, ep: x.ep };
   }
   const ep = tracker && tracker.episodeId ? episodes[tracker.episodeId] : null;
-  return { s: 0, e: P.dur || 0, ep };
+  return { s: P.skip || 0, e: P.dur || 0, ep };
 }
 function plFeed(){ if (tracker) { tracker.vk = P.t; tracker.vkAt = Date.now(); } plRender(); }
 function plRender(){
@@ -2713,7 +2812,7 @@ function plEnded(){
   if (P.next) { setTimeout(() => { if (playerOpen() && P.paused) plNext(); }, 900); }
   else if (tracker) { P.t = P.dur || P.t; plFeed(); }
 }
-vid.addEventListener("timeupdate", () => { P.t = vid.currentTime; P.dur = vid.duration || P.dur; plFeed(); });
+vid.addEventListener("timeupdate", () => { P.t = vid.currentTime; P.dur = vid.duration || P.dur; plGuardSkip(); plFeed(); });
 vid.addEventListener("play", () => { P.paused = false; plRender(); });
 vid.addEventListener("pause", () => { P.paused = true; plShowUi(); plRender(); });
 vid.addEventListener("volumechange", () => { P.muted = vid.muted; P.vol = vid.volume; plRender(); });
@@ -2862,9 +2961,10 @@ function playMovieNow(id, t, startSec){
   if (!requireAuth()) return;
   countView(id);
   currentPlaying = { titleId: id, seasonId: null, episodeId: null };
-  startTracker({ titleId: id, mode: "movie", base: startSec || 0, durSec: (t.duration || 0) * 60 });
-  plOpen({ url: t.videoUrl, start: startSec || 0, title: t.title, subs: t.subtitles });
-  recordHistory(id, getGenres(t), { seasonId: null, episodeId: null, pos: startSec || 0, done: false });
+  const sk = skipSecOf(t), st0 = Math.max(startSec || 0, sk);
+  startTracker({ titleId: id, mode: "movie", base: st0, durSec: (t.duration || 0) * 60 });
+  plOpen({ url: t.videoUrl, start: st0, skip: sk, title: t.title, subs: t.subtitles });
+  recordHistory(id, getGenres(t), { seasonId: null, episodeId: null, pos: st0, done: false });
 }
 async function playEpisode(episodeId, seasonId, startSec){
   const se0 = seasons[seasonId];
@@ -2879,17 +2979,18 @@ function playEpisodeNow(episodeId, seasonId, startSec){
   countView(seriesId);
   currentPlaying = { titleId: seriesId, seasonId, episodeId };
   const timeline = season.seasonType === "timeline";
-  const base = timeline ? ep.startTime + (startSec || 0) : (startSec || 0);
+  const sk = timeline ? 0 : skipSecOf(t, ep);      // в таймкодных сезонах начало серии задаёт startTime
+  const base = timeline ? ep.startTime + (startSec || 0) : Math.max(startSec || 0, sk);
   const flat = orderedEpisodes(seriesId);
   startTracker({ titleId: seriesId, mode: timeline ? "timeline" : "episode", seasonId, episodeId, flat,
     seasonEps: flat.filter(x => x.seasonId === seasonId).sort((a, b) => a.ep.startTime - b.ep.startTime),
     base, durSec: epDurSec(season, ep) });
-  plOpen({ url: timeline ? season.videoUrl : ep.videoUrl, start: base, title: t.title, subs: ep.subtitles || t.subtitles });
+  plOpen({ url: timeline ? season.videoUrl : ep.videoUrl, start: base, skip: sk, title: t.title, subs: ep.subtitles || t.subtitles });
   recordHistory(seriesId, getGenres(t), { seasonId, episodeId, pos: startSec || 0, done: false });
 }
 $("#close-player-btn").addEventListener("click", closePlayer);
 function closePlayer(){
-  stopTracker();
+  stopTracker(); savePD();
   if (document.fullscreenElement) document.exitFullscreen();
   $("#player-overlay").classList.remove("show");
   document.documentElement.classList.remove("pl-on");
