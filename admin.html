@@ -69,6 +69,15 @@
   .msg.err{display:block; background:rgba(230,70,70,.12); color:#ff8a95; border:1px solid rgba(230,70,70,.3);}
   .list{max-height:640px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;}
   .list::-webkit-scrollbar{width:6px;} .list::-webkit-scrollbar-thumb{background:#2a2a30; border-radius:3px;}
+  .skip-bulk{border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:14px; background:rgba(47,158,107,.06);}
+  .skip-bulk .sb-title{font-weight:800; font-size:14px; margin-bottom:6px;}
+  .skip-bulk .sb-hint{color:var(--muted); font-size:12.5px; line-height:1.55; margin-bottom:10px;}
+  .skip-bulk .sb-row{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px;}
+  .skip-bulk .sb-row input[type=text], .skip-bulk .sb-row input[type=number]{width:auto; flex:1 1 150px; min-width:130px;}
+  .skip-bulk .sb-count{color:var(--muted); font-size:12.5px;}
+  .item-card .sel{width:18px; height:18px; margin-right:10px; accent-color:var(--accent); flex-shrink:0; cursor:pointer;}
+  .badge-skip{background:#2f7d9e; color:#fff; font-size:10.5px; padding:2px 7px; border-radius:6px; margin-left:6px; font-weight:700;}
+  .item-card.hidden-by-filter{display:none;}
   .item-card{background:#0a1810; border:1px solid var(--line); border-radius:10px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px;}
   .item-info{min-width:0;}
   .item-title{font-weight:700; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -195,6 +204,7 @@ VK Video: https://vk.com/video-12345_67890
           <div class="field"><label>Описание</label><textarea id="movie-desc"></textarea></div>
           <div class="field"><label>Ссылка на постер (URL)</label><input type="url" id="movie-poster" required></div>
           <div class="field"><label>Ссылка на видео (VK Видео / YouTube)</label><input type="url" id="movie-video" required></div>
+          <div class="field"><label>Скрыть первые секунды видео (реклама в начале), сек</label><input type="number" id="movie-skip" min="0" step="0.5" placeholder="0 — не скрывать"></div>
           <div class="field">
             <label>Актёры</label>
             <div class="chip-picker" id="movie-actors"></div>
@@ -210,7 +220,22 @@ VK Video: https://vk.com/video-12345_67890
           <div class="msg" id="movie-msg"></div>
         </form>
       </div>
-      <div class="panel"><h2>Все фильмы</h2><div class="list" id="movies-list"></div></div>
+      <div class="panel"><h2>Все фильмы</h2><div class="skip-bulk" id="mv-bulk">
+          <div class="sb-title">Обрезка начала пачкой</div>
+          <p class="sb-hint">Отметьте фильмы в списке ниже, введите секунды и нажмите «Применить». Первые секунды видео перестанут показываться: перемотка в начало ведёт сразу на нужную секунду, а длина считается без них.</p>
+          <div class="sb-row">
+            <input type="text" id="mv-filter" placeholder="Поиск по названию">
+            <button type="button" class="icon-btn" id="mv-all">Выбрать все видимые</button>
+            <button type="button" class="icon-btn" id="mv-none">Снять выбор</button>
+          </div>
+          <div class="sb-row">
+            <input type="number" id="mv-sec" min="0" step="0.5" placeholder="секунд, например 4">
+            <button type="button" class="submit" id="mv-apply" style="width:auto; padding:9px 16px;">Применить к выбранным</button>
+            <button type="button" class="icon-btn" id="mv-clear">Убрать обрезку у выбранных</button>
+            <span class="sb-count" id="mv-count"></span>
+          </div>
+          <div class="msg" id="mv-msg"></div>
+        </div><div class="list" id="movies-list"></div></div>
     </div>
 
     <!-- СЕРИАЛЫ -->
@@ -242,7 +267,22 @@ VK Video: https://vk.com/video-12345_67890
           <div class="msg" id="series-msg"></div>
         </form>
       </div>
-      <div class="panel"><h2>Все сериалы</h2><div class="list" id="series-list"></div></div>
+      <div class="panel"><h2>Все сериалы</h2><div class="skip-bulk" id="sr-bulk">
+          <div class="sb-title">Обрезка начала пачкой</div>
+          <p class="sb-hint">Отметьте сериалы в списке ниже, введите секунды и нажмите «Применить». Первые секунды видео перестанут показываться: перемотка в начало ведёт сразу на нужную секунду, а длина считается без них.</p>
+          <div class="sb-row">
+            <input type="text" id="sr-filter" placeholder="Поиск по названию">
+            <button type="button" class="icon-btn" id="sr-all">Выбрать все видимые</button>
+            <button type="button" class="icon-btn" id="sr-none">Снять выбор</button>
+          </div>
+          <div class="sb-row">
+            <input type="number" id="sr-sec" min="0" step="0.5" placeholder="секунд, например 4">
+            <button type="button" class="submit" id="sr-apply" style="width:auto; padding:9px 16px;">Применить к выбранным</button>
+            <button type="button" class="icon-btn" id="sr-clear">Убрать обрезку у выбранных</button>
+            <span class="sb-count" id="sr-count"></span>
+          </div>
+          <div class="msg" id="sr-msg"></div>
+        </div><p class="sb-hint" style="margin:-4px 0 12px;">Для сериалов обрезка работает в «посерийных» сезонах (у каждой серии своё видео). В «таймкодных» начало серии задаётся её тайм-кодом.</p><div class="list" id="series-list"></div></div>
     </div>
 
     <!-- СЕЗОНЫ / СЕРИИ -->
@@ -315,6 +355,7 @@ VK Video: https://vk.com/video-12345_67890
 Интерстеллар: https://vk.com/video-2_2
 Дюна: https://vk.com/video-3_3</pre>
         <div class="field"><textarea id="import-list" placeholder="Название (Год): ссылка_на_вк" style="min-height:180px;"></textarea></div>
+        <div class="field" style="max-width:420px;"><label>Скрыть первые секунды у всех фильмов этой пачки (сек, 0 — не скрывать)</label><input type="number" id="import-skip-sec" min="0" step="0.5" placeholder="например 4"></div>
         <div class="checkbox-row"><input type="checkbox" id="import-skip-existing" checked><label for="import-skip-existing">Пропускать фильмы, уже добавленные ранее (по TMDB ID)</label></div>
         <button class="submit" type="button" id="import-start-btn">Начать импорт</button>
         <div class="msg" id="import-summary-msg"></div>
@@ -696,9 +737,10 @@ function renderMoviesList(){
   box.innerHTML = entries.length ? "" : `<div class="empty">Пока нет фильмов</div>`;
   entries.forEach(([id, m]) => {
     box.insertAdjacentHTML("beforeend", `
-      <div class="item-card">
-        <div class="item-info">
-          <div class="item-title">${escapeHtml(m.title)} ${m.forKids ? '<span class="badge badge-kids">Детям</span>' : ''}</div>
+      <div class="item-card" data-sel-title="${escapeHtml((m.title||"").toLowerCase())}">
+        <input type="checkbox" class="sel" data-sel="${id}" aria-label="Выбрать">
+        <div class="item-info" style="flex:1;">
+          <div class="item-title">${escapeHtml(m.title)} ${m.forKids ? '<span class="badge badge-kids">Детям</span>' : ''}${m.skipStart > 0 ? `<span class="badge-skip">без первых ${m.skipStart} с</span>` : ''}</div>
           <div class="item-meta">${escapeHtml(studios[m.studioId]?.name || "")} · ${m.year} · ${m.genre}</div>
         </div>
         <div style="display:flex;gap:8px;">
@@ -708,6 +750,7 @@ function renderMoviesList(){
       </div>`);
   });
   bindDeletes();
+  if (window.bulkSkipRefresh) window.bulkSkipRefresh("mv");
   // Bind edit buttons
   box.querySelectorAll('[data-edit-movie]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -722,15 +765,17 @@ function renderSeriesList(){
   box.innerHTML = entries.length ? "" : `<div class="empty">Пока нет сериалов</div>`;
   entries.forEach(([id, s]) => {
     box.insertAdjacentHTML("beforeend", `
-      <div class="item-card">
-        <div class="item-info">
-          <div class="item-title">${escapeHtml(s.title)} ${s.forKids ? '<span class="badge badge-kids">Детям</span>' : ''}</div>
+      <div class="item-card" data-sel-title="${escapeHtml((s.title||"").toLowerCase())}">
+        <input type="checkbox" class="sel" data-sel="${id}" aria-label="Выбрать">
+        <div class="item-info" style="flex:1;">
+          <div class="item-title">${escapeHtml(s.title)} ${s.forKids ? '<span class="badge badge-kids">Детям</span>' : ''}${s.skipStart > 0 ? `<span class="badge-skip">без первых ${s.skipStart} с</span>` : ''}</div>
           <div class="item-meta">${escapeHtml(studios[s.studioId]?.name || "")} · ${s.year} · ${(s.genres||[]).join(", ")}</div>
         </div>
         <button class="icon-btn" data-del="titles/${id}">Удалить</button>
       </div>`);
   });
   bindDeletes();
+  if (window.bulkSkipRefresh) window.bulkSkipRefresh("sr");
 }
 function renderSeasonsList(){
   const box = $("#seasons-list");
@@ -880,7 +925,8 @@ $("#form-movie").addEventListener("submit", async (e) => {
     videoUrl: $("#movie-video").value.trim(),
     actorIds: Array.from(selectedMovieActors),
     forKids: $("#movie-kids").checked,
-    age: Number($("#movie-age").value) || 0
+    age: Number($("#movie-age").value) || 0,
+    skipStart: Number($("#movie-skip").value) > 0 ? Number($("#movie-skip").value) : null
   };
   if (!item.title || !item.poster || !item.videoUrl) { showMsg($("#movie-msg"), "Заполните обязательные поля", false); return; }
 
@@ -1235,6 +1281,7 @@ $("#import-start-btn").addEventListener("click", async () => {
         ratingSum: 0, ratingCount: 0, rating: 0,
         createdAt: Date.now()
       };
+      { const sk = Number($("#import-skip-sec").value); if (sk > 0) titleObj.skipStart = sk; }
       const savedRef = push(ref(db, "titles"));
       await set(savedRef, titleObj);
       movies[savedRef.key] = titleObj;
@@ -1515,6 +1562,7 @@ function openEditMovieModal(movieId) {
   $('#movie-genre').value = movie.genre || '';
   $('#movie-kids').checked = movie.forKids || false;
   $('#movie-age').value = String(movie.age || 0);
+  $('#movie-skip').value = movie.skipStart || '';
 
   // Заполняем выбранных актёров и перерисовываем чипы
   selectedMovieActors.clear();
@@ -1544,6 +1592,59 @@ function openEditMovieModal(movieId) {
   };
   const iv = setInterval(() => { if (tryOpen()) clearInterval(iv); }, 300);
   setTimeout(() => clearInterval(iv), 8000);
+})();
+
+// ================= ОБРЕЗКА НАЧАЛА ПАЧКОЙ =================
+(function(){
+  const cfg = {
+    mv: { list: "#movies-list", data: () => movies, render: () => renderMoviesList() },
+    sr: { list: "#series-list", data: () => series, render: () => renderSeriesList() }
+  };
+  const selected = { mv: new Set(), sr: new Set() };
+  function refresh(p){
+    const c = cfg[p], box = $(c.list); if (!box) return;
+    const q = ($("#" + p + "-filter").value || "").trim().toLowerCase();
+    box.querySelectorAll(".item-card").forEach(card => {
+      const cb = card.querySelector(".sel"); if (!cb) return;
+      card.classList.toggle("hidden-by-filter", !!q && !(card.dataset.selTitle || "").includes(q));
+      cb.checked = selected[p].has(cb.dataset.sel);
+    });
+    $("#" + p + "-count").textContent = selected[p].size ? "Выбрано: " + selected[p].size : "";
+  }
+  window.bulkSkipRefresh = refresh;
+  async function apply(p, sec){
+    const ids = Array.from(selected[p]);
+    const msg = $("#" + p + "-msg");
+    if (!ids.length) { showMsg(msg, "Сначала отметьте фильмы или сериалы в списке", false); return; }
+    const data = cfg[p].data();
+    try {
+      for (let i = 0; i < ids.length; i += 300) {
+        const patch = {};
+        ids.slice(i, i + 300).forEach(id => { patch[id + "/skipStart"] = sec > 0 ? sec : null; });
+        await update(ref(db, "titles"), patch);
+      }
+      ids.forEach(id => { if (data[id]) { if (sec > 0) data[id].skipStart = sec; else delete data[id].skipStart; } });
+      showMsg(msg, sec > 0 ? `Готово: у ${ids.length} шт. скрыты первые ${sec} с` : `Готово: обрезка убрана у ${ids.length} шт.`);
+      selected[p].clear(); cfg[p].render();
+    } catch (err) { showMsg(msg, "Ошибка: " + err.message, false); }
+  }
+  ["mv", "sr"].forEach(p => {
+    $(cfg[p].list).addEventListener("change", e => {
+      const cb = e.target.closest(".sel"); if (!cb) return;
+      cb.checked ? selected[p].add(cb.dataset.sel) : selected[p].delete(cb.dataset.sel); refresh(p);
+    });
+    $("#" + p + "-filter").addEventListener("input", () => refresh(p));
+    $("#" + p + "-all").addEventListener("click", () => {
+      $(cfg[p].list).querySelectorAll(".item-card:not(.hidden-by-filter) .sel").forEach(cb => selected[p].add(cb.dataset.sel)); refresh(p);
+    });
+    $("#" + p + "-none").addEventListener("click", () => { selected[p].clear(); refresh(p); });
+    $("#" + p + "-apply").addEventListener("click", () => {
+      const v = Number($("#" + p + "-sec").value);
+      if (!(v > 0)) { showMsg($("#" + p + "-msg"), "Введите число секунд больше нуля", false); return; }
+      apply(p, v);
+    });
+    $("#" + p + "-clear").addEventListener("click", () => apply(p, 0));
+  });
 })();
 </script>
 </body>
