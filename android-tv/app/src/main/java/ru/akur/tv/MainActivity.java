@@ -1,15 +1,18 @@
 package ru.akur.tv;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceError;
@@ -39,6 +42,25 @@ public class MainActivity extends Activity {
         load();
     }
 
+
+    /** Мост для сайта: переход к обновлению Android System WebView. */
+    public class AkurBridge {
+        private void go(final String url) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(i);
+                    } catch (Exception ex) { }
+                }
+            });
+        }
+        @JavascriptInterface public void openWebViewUpdate() {
+            go("market://details?id=com.google.android.webview");
+        }
+    }
+
     /** Создаёт WebView. Вынесено отдельно, чтобы при падении отрисовщика (нехватка памяти на слабом ТВ) пересоздать его, а не потерять всё приложение. */
     private void buildWeb() {
         web = new WebView(this);
@@ -47,6 +69,7 @@ public class MainActivity extends Activity {
         // Ускорение видеочипом и так включено в манифесте (hardwareAccelerated).
         if (android.os.Build.VERSION.SDK_INT >= 26) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         web.setFocusableInTouchMode(true);
+        web.addJavascriptInterface(new AkurBridge(), "AkurNative");
         WebView.setWebContentsDebuggingEnabled(true);        // отладка с компьютера: chrome://inspect
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 

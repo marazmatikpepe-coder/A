@@ -382,8 +382,10 @@ VK Video: https://vk.com/video-12345_67890
         <p style="color:var(--muted); font-size:13px; line-height:1.7; margin-bottom:12px;">
           Название, год и ссылки — остальное (постер, задник, трейлер, жанры, актёры, студия, названия серий) подтянется с TMDB.
           Два способа, можно смешивать по сезонам:<br>
-          <b>1. Сезон одним видео</b> — тайм-коды серий посчитаются автоматически по длительности серий из TMDB (приблизительно, потом можно поправить в разделе «Серии»).<br>
-          <b>2. Каждая серия отдельной ссылкой.</b><br>
+          <b>1. Весь сериал одним видео</b> — ссылка прямо в строке с названием: <code>Сериал (год) https://…</code>. Сезоны и серии возьмутся из TMDB (если там пусто — найдёт ИИ), тайм-коды серий пойдут подряд по всему видео. Для точности можно добавить строку <code>длительность 12:34:56</code>.<br>
+          <b>2. Сезон одним видео</b> — <code>сезон 1 (год) ссылка</code>; тайм-коды считаются по длительности серий (приблизительно, потом можно поправить в разделе «Серии»).<br>
+          <b>3. Каждая серия отдельной ссылкой</b> — <code>серия 1 ссылка</code> (можно <code>серия 1 (год) ссылка</code>).<br>
+          Реальные границы серий ИИ определить не может: он не видит видео, а считает по длительностям из TMDB или интернета.<br>
           Можно вставить сразу несколько сериалов подряд. Уже существующие сезоны пропускаются.
         </p>
         <textarea id="qs-text" rows="9" style="font-family:monospace;" placeholder="Чернобыль (2019)
@@ -1431,19 +1433,26 @@ function parseQuickSeries(text){
       if (!s) throw new Error(`Строка «${line}» стоит раньше названия сериала`);
       cur = { number: +m[1], year: m[2] ? +m[2] : null, url: m[3] || "", eps: [] }; s.seasons.push(cur); continue;
     }
-    if ((m = line.match(/^сери[яи]\s*(\d+)\s+(\S+)$/i))) {
+    if ((m = line.match(/^длительность\s+(\d+):(\d{2})(?::(\d{2}))?$/i))) {
+      if (!s) throw new Error(`Строка «${line}» стоит раньше названия сериала`);
+      s.total = m[3] != null ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : (+m[1]) * 60 + (+m[2]); continue;   // «1:25:40» = ч:мин:с, «45:10» = мин:с
+    }
+    if ((m = line.match(/^сери[яи]\s*(\d+)\s*(?:\(\s*\d{4}\s*\))?\s+(\S+)$/i))) {
       if (!cur) throw new Error(`Серия «${line}» стоит раньше строки «сезон N»`);
       if (cur.url) throw new Error(`Сезон ${cur.number}: нельзя одновременно давать ссылку на весь сезон и ссылки на серии`);
       cur.eps.push({ n: +m[1], url: m[2] }); continue;
     }
-    if (/^(сезон|сери)/i.test(line)) throw new Error(`Не понял строку: «${line}»`);
-    m = line.match(/^(?:сериал\s+)?(.*?)\s*\(\s*(\d{4})\s*\)\s*$/i);
-    s = { title: (m ? m[1] : line.replace(/^сериал\s+/i, "")).trim(), year: m ? +m[2] : null, seasons: [] };
+    if (/^(сезон|сери|длительн)/i.test(line)) throw new Error(`Не понял строку: «${line}»`);
+    m = line.match(/^(?:сериал\s+)?(.*?)\s*\(\s*(\d{4})\s*\)\s*(https?:\/\/\S+)?\s*$/i);
+    const m2 = m ? null : line.match(/^(?:сериал\s+)?(.*?)\s+(https?:\/\/\S+)\s*$/i);
+    s = { title: (m ? m[1] : m2 ? m2[1] : line.replace(/^сериал\s+/i, "")).trim(), year: m ? +m[2] : null, url: (m ? m[3] : m2 ? m2[2] : "") || "", seasons: [] };
     out.push(s); cur = null;
   }
   for (const x of out) {
-    if (!x.seasons.length) throw new Error(`У сериала «${x.title}» нет сезонов`);
-    for (const se of x.seasons) if (!se.url && !se.eps.length) throw new Error(`«${x.title}», сезон ${se.number}: нет ни ссылки на сезон, ни серий`);
+    if (x.total && !x.url) throw new Error(`«${x.title}»: «длительность» работает только когда ссылка на весь сериал стоит в строке с названием`);
+    if (!x.seasons.length && !x.url) throw new Error(`У сериала «${x.title}» нет ни ссылки на весь сериал, ни сезонов`);
+    for (const se of x.seasons) if (!x.url && !se.url && !se.eps.length) throw new Error(`«${x.title}», сезон ${se.number}: нет ни ссылки на сезон, ни серий`);
+    if (x.url && x.seasons.some(se => se.url || se.eps.length)) throw new Error(`«${x.title}»: если ссылка стоит на весь сериал, строки «сезон N» должны быть без ссылок и серий`);
   }
   return out;
 }
@@ -1455,6 +1464,16 @@ function qsGenres(tv){
     if (map[k]) map[k].forEach(add); else if (TMDB_GENRE_MAP[k]) add(TMDB_GENRE_MAP[k]);
   }
   return (out.length ? out : [GENRES.includes("Драма") ? "Драма" : GENRES[0]]).slice(0, 5);
+}
+async function aiSeriesInfo(title, year){
+  if (!PROXY_URL) throw new Error("не задан адрес воркера (PROXY_URL)");
+  let key = ""; try { key = localStorage.getItem("akur_admin_key") || ""; } catch (e) {}
+  if (!key) { key = (prompt("Ключ админа воркера (секрет ADMIN_KEY) для ИИ-поиска серий:") || "").trim(); if (!key) throw new Error("ключ не введён"); try { localStorage.setItem("akur_admin_key", key); } catch (e) {} }
+  const r = await fetch(PROXY_URL + "/ai/series", { method: "POST", headers: { "content-type": "application/json", "x-admin-key": key }, body: JSON.stringify({ title, year }) });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 403) { try { localStorage.removeItem("akur_admin_key"); } catch (e) {} throw new Error("неверный ключ админа"); }
+  if (!r.ok) throw new Error(j.message || j.error || ("HTTP " + r.status));
+  return j;
 }
 async function quickAddSeries(sx, dry){
   const sp = { query: sx.title }; if (sx.year) sp.first_air_date_year = sx.year;
@@ -1498,24 +1517,64 @@ async function quickAddSeries(sx, dry){
   }
   const have = new Set(Object.values(seasons).filter(s => s.seriesId === seriesId).map(s => s.seasonNumber));
   const defMin = (tv.episode_run_time || [])[0] || tv.last_episode_to_air?.runtime || 45;
-  let nSeasons = 0, nEps = 0;
-  for (const se of sx.seasons) {
+  let nSeasons = 0, nEps = 0, aiInfo = null, aiFailed = false;
+  // серии сезона из TMDB; если там пусто или нет длительностей — дополняем ИИ (приблизительно)
+  const getSeasonEps = async (n, needTimeline) => {
+    let info = null, eps = [];
+    try { info = await tmdbFetch(`/tv/${tv.id}/season/${n}`); eps = info.episodes || []; }
+    catch (e) { qsLog(`сезон ${n}: TMDB не вернул список серий`, "#e8b74b"); }
+    const noRt = eps.filter(e => !e.runtime).length;
+    if (needTimeline && (!eps.length || noRt > eps.length / 2) && !aiFailed) {
+      try {
+        if (!aiInfo) { qsLog("ИИ ищет серии и длительности…", "#9fb"); aiInfo = await aiSeriesInfo(tv.name, tvYear || sx.year); }
+        const a = (aiInfo.seasons || []).find(x => x.n === n);
+        if (a && a.episodes && a.episodes.length) {
+          eps = eps.length ? eps.map(e => ({ ...e, runtime: e.runtime || ((a.episodes.find(x => x.n === e.episode_number) || {}).minutes) || null }))
+                           : a.episodes.map(e => ({ episode_number: e.n, name: e.title, runtime: e.minutes }));
+          qsLog(`сезон ${n}: серии и длительности дополнены ИИ — это приблизительно, проверьте тайм-коды`, "#e8b74b");
+        }
+      } catch (e) { aiFailed = true; qsLog(`ИИ недоступен: ${e.message}`, "#e8b74b"); }
+    }
+    return { info, eps };
+  };
+  const addTimelineEps = (sid, eps, startAt, k) => {
+    let cum = startAt;
+    eps.forEach(ep => {
+      const dur = Math.round((ep.runtime || defMin) * 60 * k), eid = push(ref(db, "episodes")).key;
+      updates[`episodes/${eid}`] = { seasonId: sid, episodeNumber: ep.episode_number, title: ep.name || `Серия ${ep.episode_number}`, startTime: cum, endTime: cum + dur, createdAt: Date.now() };
+      cum += dur; nEps++;
+    });
+    return cum;
+  };
+  if (sx.url) {
+    // ВЕСЬ СЕРИАЛ ОДНИМ ВИДЕО: сезоны идут подряд, тайм-коды серий абсолютные по всему видео
+    const nums = (sx.seasons.length ? sx.seasons.map(x => x.number) : (tv.seasons || []).map(x => x.season_number).filter(n => n > 0)).sort((a, b) => a - b);
+    const pre = {}; let sum = 0;
+    for (const n of nums) { pre[n] = await getSeasonEps(n, true); sum += pre[n].eps.reduce((t, e) => t + (e.runtime || defMin) * 60, 0); }
+    if (!sum) { qsLog("нет данных о длительности серий (ни TMDB, ни ИИ) — тайм-коды посчитать не из чего", "#ff8a95"); return false; }
+    const k = sx.total ? sx.total / sum : 1;
+    if (sx.total) qsLog(`длительность видео ${qsFmt(sx.total)}, по данным о сериях ≈ ${qsFmt(sum)} — тайм-коды подогнаны (×${k.toFixed(3)})`, "#7cf0ab");
+    else qsLog(`всё одним видео, по данным о сериях ≈ ${qsFmt(sum)}. Если знаете точную длительность видео — добавьте строку «длительность 12:34:56», тайм-коды станут точнее`, "#e8b74b");
+    let cum = 0;
+    for (const n of nums) {
+      const { info, eps } = pre[n], sid = push(ref(db, "seasons")).key;
+      const isNew = !have.has(n), startAt = cum;
+      if (isNew) {
+        updates[`seasons/${sid}`] = { seriesId, seasonNumber: n, year: (sx.seasons.find(x => x.number === n) || {}).year || Number((info?.air_date || "").slice(0, 4)) || null, createdAt: Date.now(), seasonType: "timeline", videoUrl: sx.url };
+        cum = addTimelineEps(sid, eps, startAt, k); nSeasons++;
+        qsLog(`сезон ${n}: ${eps.length} серий, ${qsFmt(startAt)} → ${qsFmt(cum)}`, "#7cf0ab");
+      } else { cum += eps.reduce((t, e) => t + Math.round((e.runtime || defMin) * 60 * k), 0); qsLog(`сезон ${n} уже есть — пропускаю (но учитываю его длину для сдвига)`, "#e8b74b"); }
+    }
+  } else for (const se of sx.seasons) {
     if (have.has(se.number)) { qsLog(`сезон ${se.number} уже есть — пропускаю`, "#e8b74b"); continue; }
-    let tmdbEps = [], info = null;
-    try { info = await tmdbFetch(`/tv/${tv.id}/season/${se.number}`); tmdbEps = info.episodes || []; }
-    catch (e) { qsLog(`сезон ${se.number}: TMDB не вернул список серий`, "#e8b74b"); }
+    const { info, eps: tmdbEps } = await getSeasonEps(se.number, !!se.url);
     const sid = push(ref(db, "seasons")).key;
     const base = { seriesId, seasonNumber: se.number, year: se.year || Number((info?.air_date || "").slice(0, 4)) || null, createdAt: Date.now() };
     if (se.url) {
-      if (!tmdbEps.length) { qsLog(`сезон ${se.number}: на TMDB нет серий, тайм-коды считать не из чего`, "#ff8a95"); continue; }
+      if (!tmdbEps.length) { qsLog(`сезон ${se.number}: нет данных о сериях (ни TMDB, ни ИИ), тайм-коды считать не из чего`, "#ff8a95"); continue; }
       updates[`seasons/${sid}`] = { ...base, seasonType: "timeline", videoUrl: se.url };
-      let cum = 0;
-      tmdbEps.forEach(ep => {
-        const dur = Math.round((ep.runtime || defMin) * 60), eid = push(ref(db, "episodes")).key;
-        updates[`episodes/${eid}`] = { seasonId: sid, episodeNumber: ep.episode_number, title: ep.name || `Серия ${ep.episode_number}`, startTime: cum, endTime: cum + dur, createdAt: Date.now() };
-        cum += dur; nEps++;
-      });
-      qsLog(`сезон ${se.number}: одно видео, ${tmdbEps.length} серий, всего ≈ ${qsFmt(cum)} (тайм-коды по длительности серий из TMDB)`, "#7cf0ab");
+      const cum = addTimelineEps(sid, tmdbEps, 0, 1);
+      qsLog(`сезон ${se.number}: одно видео, ${tmdbEps.length} серий, всего ≈ ${qsFmt(cum)} (тайм-коды по длительности серий)`, "#7cf0ab");
     } else {
       updates[`seasons/${sid}`] = { ...base, seasonType: "episodes" };
       se.eps.sort((a, b) => a.n - b.n).forEach(e => {
