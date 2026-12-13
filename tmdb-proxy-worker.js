@@ -12,7 +12,7 @@
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, POST, OPTIONS",
-  "access-control-allow-headers": "content-type, range",
+  "access-control-allow-headers": "content-type, range, x-admin-key",
 };
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { ...CORS, "content-type": "application/json; charset=utf-8" } });
 
@@ -217,11 +217,51 @@ async function qrApprove(req, env) {
   return json({ ok: true, email: user.email || "" });
 }
 
+
+// ИИ-помощник админки: серии и длительности сериала. Секреты воркера: OPENROUTER_KEY, ADMIN_KEY (пароль админки); необязательно AI_MODEL.
+async function aiSeries(req, env) {
+  if (!env.OPENROUTER_KEY || !env.ADMIN_KEY) return json({ error: "config", message: "ИИ не настроен: добавьте секреты OPENROUTER_KEY и ADMIN_KEY в воркер" }, 501);
+  if (req.headers.get("x-admin-key") !== env.ADMIN_KEY) return json({ error: "forbidden" }, 403);
+  let body; try { body = await req.json(); } catch { return json({ error: "bad", message: "ожидался JSON" }, 400); }
+  const title = String(body.title || "").slice(0, 120).trim(), year = Number(body.year) || null;
+  if (!title) return json({ error: "bad", message: "нет названия" }, 400);
+  const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: { authorization: "Bearer " + env.OPENROUTER_KEY, "content-type": "application/json", "x-title": "AKUR" },
+    body: JSON.stringify({
+      model: env.AI_MODEL || "openai/gpt-4o-mini:online", temperature: 0, max_tokens: 6000,
+      messages: [
+        { role: "system", content: "Ты помощник кинобазы. Найди точные данные о телесериале и ответь ТОЛЬКО JSON без пояснений и без markdown: {\"seasons\":[{\"n\":1,\"episodes\":[{\"n\":1,\"title\":\"название серии по-русски, если есть\",\"minutes\":47}]}]}. Только реальные сезоны (без спецвыпусков), minutes — длительность серии в минутах целым числом. Если данных о серии нет — не выдумывай, пропусти серию." },
+        { role: "user", content: `Сериал «${title}»${year ? ` (${year})` : ""}: перечисли все сезоны, серии и их длительность.` },
+      ],
+    }),
+  });
+  if (!r.ok) return json({ error: "upstream", message: "OpenRouter ответил " + r.status }, 502);
+  const data = await r.json().catch(() => null);
+  const text = String(data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || "");
+  const m = text.match(/\{[\s\S]*\}/);
+  let parsed; try { parsed = JSON.parse(m ? m[0] : text); } catch { return json({ error: "parse", message: "ИИ вернул не JSON" }, 502); }
+  const seasons = [];
+  for (const se of Array.isArray(parsed.seasons) ? parsed.seasons : []) {
+    const n = Number(se.n); if (!(n > 0)) continue;
+    const episodes = [];
+    for (const e of Array.isArray(se.episodes) ? se.episodes : []) {
+      const en = Number(e.n), mins = Math.round(Number(e.minutes));
+      if (en > 0 && mins >= 1 && mins <= 400) episodes.push({ n: en, title: String(e.title || "").slice(0, 160), minutes: mins });
+    }
+    if (episodes.length) seasons.push({ n, episodes });
+  }
+  return json({ seasons });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
     u.pathname = u.pathname.replace(/\/{2,}/g, "/");   // «//t/p/...» (лишний слэш в адресе) считаем как «/t/p/...»
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+    if (u.pathname === "/ai/series" && req.method === "POST") {
+      try { return await aiSeries(req, env || {}); } catch (e) { return json({ error: "server", message: String(e && e.message || e) }, 500); }
+    }
     if (u.pathname === "/qr/approve" && req.method === "POST") {
       try { return await qrApprove(req, env || {}); } catch (e) { return json({ error: "server", message: "Ошибка сервера: " + (e && e.message || e) }, 500); }
     }

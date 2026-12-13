@@ -377,7 +377,7 @@ html.tv #splash{display:none !important;}
 html.tv .title-logo{filter:none !important;}
 html.tv .hero-slide{transition:none !important;}
 html.tv .hero-slide:not(.active){display:none !important;}
-html.tv.pl-on .main, html.tv.pl-on .sidebar, html.lite.pl-on .main{visibility:hidden !important;}
+html.pl-on .main, html.pl-on .sidebar{visibility:hidden !important;}
 html.tv .card:focus, html.tv .card:focus-visible, html.tv .card.focused{transform:scale(1.05) !important; box-shadow:none !important;}
 /* запасные размеры для старых браузеров/ТВ без aspect-ratio (иначе постеры «схлопываются» наполовину) */
 @supports not (aspect-ratio:1/1){
@@ -439,6 +439,13 @@ html.tv #admin-link{display:none !important;}
 .pl-stage.custom[data-kind="vk"] iframe{pointer-events:none; top:-18%; height:136%;}     /* панели VK уходят за край кадра */
 .pl-stage.ad iframe{pointer-events:auto !important; top:0 !important; height:100% !important;}
 .pl-shield{position:absolute; top:0; right:0; bottom:0; left:0; z-index:2; outline:none;}
+.pl-vkfail{position:absolute; left:0; right:0; top:0; bottom:0; z-index:5; align-items:center; justify-content:center; background:rgba(0,0,0,.86); padding:24px;}
+.pl-vkfail-box{max-width:640px; text-align:center; color:#fff; font-size:20px; line-height:1.45;}
+.pl-vkfail-box b{font-size:28px; display:block; margin-bottom:10px;}
+.pl-vkfail-box p{opacity:.8; margin:0 0 20px;}
+.pl-vkfail-btns{display:flex; justify-content:center; flex-wrap:wrap;}
+.pl-vkfail-btns button{font:inherit; padding:12px 28px; margin:6px; border:0; border-radius:12px; background:#2f9e6b; color:#fff; cursor:pointer;}
+.pl-vkfail-btns button:focus{outline:3px solid #fff;}
 .pl-vkmask{display:none; position:absolute; left:0; right:0; top:0; bottom:0; z-index:1; pointer-events:none;}
 .pl-stage.custom[data-kind="vk"] .pl-vkmask{display:block;}
 .pl-vkmask::after{content:""; position:absolute; right:0; bottom:0; width:320px; height:96px; background:linear-gradient(to left,#000 62%,transparent);}   /* значок «VK Видео» в углу */
@@ -796,6 +803,13 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
     <video id="pl-video" playsinline preload="auto"></video>
     <iframe id="player-iframe" tabindex="-1" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
     <div class="pl-vkmask" aria-hidden="true"></div>
+    <div class="pl-vkfail" id="pl-vkfail" style="display:none">
+      <div class="pl-vkfail-box">
+        <b>Видео не запустилось</b>
+        <p id="pl-vkfail-txt"></p>
+        <div class="pl-vkfail-btns"><button class="focusable" id="pl-vkfail-upd" tabindex="0">Обновить WebView</button></div>
+      </div>
+    </div>
     <div class="pl-shield focusable" id="pl-shield" tabindex="0" data-autofocus="1" aria-label="Видео"></div>
     <div class="pl-spin"></div>
     <div class="pl-flash" id="pl-flash"></div>
@@ -1429,7 +1443,7 @@ function refreshPD(pid, was){
 }
 addEventListener("pagehide", savePD);
 document.addEventListener("visibilitychange", () => { if (document.hidden) savePD(); });
-setInterval(savePD, 30000);
+setInterval(() => { if (!document.documentElement.classList.contains("pl-on")) savePD(); }, 30000);
 function switchProfile(pid){
   if (pid === activeProfile) return Promise.resolve();
   savePD();
@@ -2662,7 +2676,7 @@ async function plAttachVk(){
   const ok = await ensureVkApi(host);
   if (!ok || P.kind !== "vk") return;
   try { P.vk = VK.VideoPlayer(ifr); } catch (e) { return; }
-  const alive = () => { if (!P.custom) { P.custom = true; stage.classList.add("custom"); plShowUi(); } };
+  const alive = () => { if (!P.custom) { P.custom = true; stage.classList.add("custom"); plVkFail(false); plShowUi(); } };
   const on = (ev, fn) => { try { P.vk.on(ev, fn); } catch (e) {} };
   on("inited", st => { plVkState(st); alive(); });
   on("started", st => { plVkState(st); plGuardSkip(); P.paused = false; alive(); plRender(); });
@@ -2676,9 +2690,26 @@ async function plAttachVk(){
   on("error", () => {});
 }
 
+// ---- VK не запустился: понятная подсказка и запасные пути (приложение VK, обновление WebView) ----
+const CHROME_MAJOR = (() => { const m = /Chrome\/(\d+)/.exec(navigator.userAgent || ""); return m ? +m[1] : 0; })();
+const AKUR_NATIVE = window.AkurNative || null;
+function plVkFail(on){
+  const box = $("#pl-vkfail"); if (!box) return;
+  box.style.display = on ? "flex" : "none";
+  if (!on) return;
+  const old = CHROME_MAJOR && CHROME_MAJOR < 90;
+  $("#pl-vkfail-txt").textContent = old
+    ? `Системный WebView устарел (Chrome ${CHROME_MAJOR}) и не тянет плеер. Обновите «Android System WebView» в Google Play и перезапустите приложение.`
+    : "Плеер не ответил. Проверьте интернет и попробуйте ещё раз.";
+  $("#pl-vkfail-upd").style.display = AKUR_NATIVE && AKUR_NATIVE.openWebViewUpdate ? "" : "none";
+  setTimeout(() => { const b = $("#pl-vkfail-upd"); if (b && b.style.display !== "none" && box.style.display !== "none") b.focus(); }, 50);
+}
+$("#pl-vkfail-upd").onclick = () => { if (AKUR_NATIVE && AKUR_NATIVE.openWebViewUpdate) AKUR_NATIVE.openWebViewUpdate(); };
+
 // ---- открыть/закрыть ----
 function plReset(){
-  clearTimeout(P.uiT); clearInterval(P.vkTimer); delete $("#pl-play").dataset.p;
+  plVkFail(false);
+  clearTimeout(P.uiT); clearInterval(P.vkTimer); delete $("#pl-play").dataset.p; for (const k in plLast) delete plLast[k];
   try { if (P.hls) P.hls.destroy(); } catch (e) {}
   P.hls = null; P.vk = null; P.menu = null; P.next = null; P.subs = []; P.subIdx = -1;
   vid.pause(); vid.removeAttribute("src"); vid.querySelectorAll("track").forEach(t => t.remove()); vid.load();
@@ -2716,7 +2747,7 @@ async function plOpen(o){
   unwarmVk();
   stopHeroTrailer(); stopDetailTrailer();
   plReset();
-  P.skip = o.skip > 0 ? o.skip : 0;
+  P.skip = o.skip > 0 ? o.skip : 0; P.srcUrl = o.url || "";
   const startAt = Math.max(o.start || 0, P.skip);
   const embed = toEmbedUrl(o.url, startAt);
   P.kind = isFileUrl(o.url) ? "file" : (/video_ext\.php/.test(embed) ? "vk" : "frame");
@@ -2740,7 +2771,7 @@ async function plOpen(o){
       ifr.onload = () => plAttachVk();
       // если за 15 с плеер VK не ожил — подсказываем причину (чаще всего старый Android System WebView на ТВ)
       const vkSrc = ifr.src;
-      setTimeout(() => { if (playerOpen() && P.kind === "vk" && ifr.src === vkSrc && !P.custom) showToast("VK Видео не запустилось. На ТВ обновите «Android System WebView» в Google Play и перезапустите приложение."); }, 15000);
+      setTimeout(() => { if (playerOpen() && P.kind === "vk" && ifr.src === vkSrc && !P.custom) plVkFail(true); }, CHROME_MAJOR && CHROME_MAJOR < 90 ? 8000 : 15000);
       // если API недоступен (например, VK заблокирован), остаётся родной интерфейс VK — просмотр не ломается
     }
   }
@@ -2750,12 +2781,15 @@ async function plOpen(o){
 function plTeardown(){ plReset(); }
 // ТВ: сторож зависания VK — если время стоит 15 с (не пауза и не реклама), перезагружаем плеер с того же места в качестве ниже (не более 2 раз)
 function plWatchVk(url){
-  let last = -1, since = Date.now(), tries = 0, okAt = Date.now();
+  let last = -1, since = Date.now(), tries = 0, okAt = Date.now(), nudged = false;
   P.vkTimer = setInterval(() => {
     if (tries && Date.now() - okAt > 120000) tries = 0;
-    if (!P.vk || P.paused || P.ad || P.t !== last || P.t <= 0) { last = P.t; since = Date.now(); return; }
-    if (Date.now() - since < 15000 || tries >= 2) return;
-    tries++; since = okAt = Date.now(); P.vk = null;
+    if (!P.vk || P.paused || P.ad || P.t !== last || P.t <= 0) { last = P.t; since = Date.now(); nudged = false; return; }
+    const stuck = Date.now() - since;
+    // 20 с без движения: сначала мягкий пинок (play) — перезагрузка плеера сама даёт «большое зависание», а при простой буферизации она не нужна
+    if (stuck >= 20000 && !nudged) { nudged = true; try { P.vk.play(); } catch (e) {} return; }
+    if (stuck < 50000 || tries >= 2) return;
+    tries++; since = okAt = Date.now(); nudged = false; P.vk = null;
     ifr.src = withApi(toEmbedUrl(url, Math.floor(P.t))).replace(/([?&])hd=\d/, "$1hd=" + (2 - tries));
   }, 2000);
 }
@@ -2816,31 +2850,36 @@ function plRange(){
   const ep = tracker && tracker.episodeId ? episodes[tracker.episodeId] : null;
   return { s: P.skip || 0, e: P.dur || 0, ep };
 }
-function plFeed(){ if (tracker) { tracker.vk = P.t; tracker.vkAt = Date.now(); } plRender(); }
+let plLastRender = 0;
+function plFeed(){ if (tracker) { tracker.vk = P.t; tracker.vkAt = Date.now(); } if (Date.now() - plLastRender >= 450) plRender(); }   // события времени VK приходят по нескольку раз в секунду — перерисовываем не чаще ~2 раз/с
+// кэш элементов и последних значений: DOM трогаем только когда что-то изменилось (на ТВ каждая лишняя запись — микрозависание)
+const plEls = {}, plLast = {};
+const pe = id => plEls[id] || (plEls[id] = document.getElementById(id));
+function plSet(key, val, fn){ if (plLast[key] === val) return; plLast[key] = val; fn(val); }
 function plRender(){
   if (!playerOpen()) return;
-  // ТВ: пока панель скрыта, не перерисовываем ничего поверх видео
-  if (window.AKUR_TV && stage.classList.contains("ui-hidden") && !P.paused) return;
-  const r = plRange(), len = Math.max(1, r.e - r.s), frac = Math.min(1, Math.max(0, (P.t - r.s) / len));
-  $("#pl-prog").style.width = (frac * 100) + "%"; $("#pl-knob").style.left = (frac * 100) + "%";
-  $("#pl-time").textContent = `${fmtClock(P.t - r.s)} / ${fmtClock(len)}`;
-  if ($("#pl-play").dataset.p !== String(P.paused)) { $("#pl-play").dataset.p = String(P.paused); $("#pl-play").innerHTML = ic(P.paused ? "play" : "pause", 24); }
-  $("#pl-play").setAttribute("aria-label", P.paused ? "Продолжить" : "Пауза");
-  $("#pl-mute").innerHTML = ic(P.muted || P.vol === 0 ? "mute" : "sound", 22);
-  $("#pl-vol").value = P.muted ? 0 : P.vol;
-  $("#pl-speed").style.display = P.kind === "file" ? "" : "none";
-  $("#pl-subs").style.display = P.kind === "file" && P.subs.length ? "" : "none";
-  $("#pl-speed").title = "Скорость: " + P.rate + "×";
-  $("#pl-subs").classList.toggle("on", P.subIdx >= 0);
-  const ep = r.ep || {}, abs = P.t;
+  plLastRender = Date.now();
+  const r = plRange(), ep = r.ep || {}, abs = P.t;
   const introOn = !!(ep.introEnd && abs >= (ep.introStart != null ? ep.introStart : r.s) && abs < ep.introEnd - 1);
   const nearEnd = !!(P.next && r.e && ((ep.creditsStart && abs >= ep.creditsStart) || abs >= r.e - 25));
-  $("#skip-intro").style.display = introOn ? "" : "none";
-  $("#next-ep-btn").style.display = nearEnd ? "" : "none";
-  $("#pl-next").style.display = P.next ? "" : "none";
-  $("#pl-eps").style.display = tracker && tracker.flat && tracker.flat.length > 1 ? "" : "none";
-  stage.classList.toggle("paused", P.paused);
+  plSet("intro", introOn, v => { pe("skip-intro").style.display = v ? "" : "none"; });
+  plSet("nextep", nearEnd, v => { pe("next-ep-btn").style.display = v ? "" : "none"; });
+  plSet("next", !!P.next, v => { pe("pl-next").style.display = v ? "" : "none"; });
+  plSet("eps", !!(tracker && tracker.flat && tracker.flat.length > 1), v => { pe("pl-eps").style.display = v ? "" : "none"; });
+  plSet("paused", P.paused, v => stage.classList.toggle("paused", v));
   if (P.kind === "file") stage.classList.toggle("buffering", !vid.paused && vid.readyState < 3);
+  // пока панель скрыта и видео идёт — шкалу, время и значки не рисуем (их всё равно не видно)
+  if (stage.classList.contains("ui-hidden") && !P.paused) return;
+  const len = Math.max(1, r.e - r.s), frac = Math.min(1, Math.max(0, (abs - r.s) / len)), pct = Math.round(frac * 1000) / 10;
+  plSet("prog", pct, v => { pe("pl-prog").style.width = v + "%"; pe("pl-knob").style.left = v + "%"; });
+  plSet("time", `${fmtClock(abs - r.s)} / ${fmtClock(len)}`, v => { pe("pl-time").textContent = v; });
+  plSet("play", P.paused, v => { const b = pe("pl-play"); b.dataset.p = String(v); b.innerHTML = ic(v ? "play" : "pause", 24); b.setAttribute("aria-label", v ? "Продолжить" : "Пауза"); });
+  plSet("mute", !!(P.muted || P.vol === 0), v => { pe("pl-mute").innerHTML = ic(v ? "mute" : "sound", 22); });
+  plSet("vol", P.muted ? 0 : P.vol, v => { pe("pl-vol").value = v; });
+  plSet("speedShow", P.kind === "file", v => { pe("pl-speed").style.display = v ? "" : "none"; });
+  plSet("subsShow", P.kind === "file" && P.subs.length > 0, v => { pe("pl-subs").style.display = v ? "" : "none"; });
+  plSet("rate", P.rate, v => { pe("pl-speed").title = "Скорость: " + v + "×"; });
+  plSet("subsOn", P.subIdx >= 0, v => pe("pl-subs").classList.toggle("on", v));
 }
 function plSync(){                       // подпись серии и «следующая серия»
   const nowEl = $("#player-now");
@@ -2869,7 +2908,9 @@ vid.addEventListener("ended", () => { P.paused = true; plEnded(); });
 // ---- показ/скрытие панели, меню ----
 const inControls = () => { const a = document.activeElement; return !!(a && a.closest && a.closest(".pl-controls,.pl-skip,.pl-menu,.pl-top")); };
 function plShowUi(){
+  const wasHidden = stage.classList.contains("ui-hidden");
   stage.classList.remove("ui-hidden"); clearTimeout(P.uiT);
+  if (wasHidden) plRender();
   if (P.paused || P.menu || !stage.classList.contains("custom")) return;
   P.uiT = setTimeout(() => {
     if (P.menu) return;
@@ -3145,6 +3186,26 @@ async function toggleWatchlist(id){
   renderAll();
 }
 
+// ---- диагностика ?diag=1 (или localStorage akur_diag=1): строка внизу экрана — нагрузка, память, зависания, сеть TMDB ----
+(function(){
+  let on = false; try { on = /[?&]diag=1/.test(location.search) || localStorage.getItem("akur_diag") === "1"; } catch (e) {}
+  if (!on) return;
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;left:0;bottom:0;z-index:99999;max-width:100%;padding:4px 8px;background:rgba(0,0,0,.78);color:#9f9;font:12px/1.35 monospace;pointer-events:none;white-space:pre-wrap";
+  document.body.appendChild(box);
+  const lt = []; let ltMax = 0;
+  try { new PerformanceObserver(l => l.getEntries().forEach(e => { lt.push([Date.now(), e.duration]); ltMax = Math.max(ltMax, e.duration); })).observe({ entryTypes: ["longtask"] }); } catch (e) {}
+  let lastVk = 0;
+  setInterval(() => {
+    const now = Date.now(); while (lt.length && now - lt[0][0] > 60000) lt.shift();
+    const worst = lt.reduce((m, x) => Math.max(m, x[1]), 0), m = performance.memory;
+    const n = window.__akurNet ? (window.__akurNet.route.replace(/^https?:\/\//, "").slice(0, 24) + (window.__akurNet.ok ? " ok" : " ERR " + window.__akurNet.err)) : "-";
+    if (P.t !== lastVk) lastVk = P.t;
+    box.textContent = `Chrome ${CHROME_MAJOR} | ${window.AKUR_TV ? "TV" : "web"}${document.documentElement.classList.contains("lite") ? " lite" : ""} | зависаний >50мс за мин: ${lt.length}, макс ${Math.round(worst)}мс (всего ${Math.round(ltMax)}) | ` +
+      (m ? `heap ${Math.round(m.usedJSHeapSize / 1048576)}/${Math.round(m.jsHeapSizeLimit / 1048576)} МБ | ` : "") +
+      `плеер: ${P.kind || "-"} t=${Math.round(P.t)} ${P.paused ? "пауза" : "идёт"} | TMDB: ${n}`;
+  }, 1000);
+})();
 function showToast(msg){
   const t = $("#toast"); t.textContent = msg; t.classList.add("show");
   setTimeout(() => t.classList.remove("show"), 2200);

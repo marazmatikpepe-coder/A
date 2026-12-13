@@ -41,8 +41,9 @@ export async function tmdbApi(path, params = {}){
       if (!r.ok) throw new Error("TMDB " + r.status);
       const j = await r.json();
       remember(order[i]);
+      try { window.__akurNet = { route: order[i], ok: 1, at: Date.now() }; } catch (x) {}
       return j;
-    } catch (e) { lastErr = e; if (e.final) throw e; }
+    } catch (e) { lastErr = e; try { window.__akurNet = { route: order[i], err: String((e && e.message) || e), at: Date.now() }; } catch (x) {} if (e.final) throw e; }
   }
   throw lastErr || new Error("TMDB недоступен");
 }
