@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script>(function(){try{var d=document.documentElement,tv=/AKUR-TV/.test(navigator.userAgent)||/[?&]tv=1\b/.test(location.search)||localStorage.getItem('akur_tv')==='1';if(tv&&!/[?&]tv=0\b/.test(location.search)){document.querySelector('meta[name=viewport]').setAttribute('content','width=1280');}
+<script>(function(){try{var d=document.documentElement,tv=/AKUR-TV/.test(navigator.userAgent)||/[?&]tv=1\b/.test(location.search)||localStorage.getItem('akur_tv')==='1'||localStorage.getItem('akur_tv_acc')==='1';if(tv&&!/[?&]tv=0\b/.test(location.search)){document.querySelector('meta[name=viewport]').setAttribute('content','width=1280');}
 var l=localStorage.getItem('akur_lite'),weak=(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||(navigator.deviceMemory&&navigator.deviceMemory<=4);if(l==='1'||(l!=='0'&&weak))d.classList.add('lite');}catch(e){}})();</script>
 <link rel="preconnect" href="https://vk.com" crossorigin><link rel="dns-prefetch" href="https://vk.com">
 <title>AKUR — стриминг</title>
@@ -387,7 +387,7 @@ html.tv .card:focus, html.tv .card:focus-visible, html.tv .card.focused{transfor
   .pf img{height:150px;}
 }
 /* ---- режим ТВ ---- */
-html.tv #admin-link{display:none !important;}
+html.tv:not(.tv-acc) #admin-link{display:none !important;}
 /* ---- поддержка ---- */
 #report-overlay{z-index:650;} #support-overlay{z-index:650;}
 .report-flag{display:inline-flex; align-items:center; gap:8px; margin-top:26px; padding:9px 14px; border-radius:10px; background:none; border:1px dashed var(--line); color:var(--muted); font-weight:700; font-size:13px; cursor:pointer;}
@@ -442,6 +442,10 @@ html.tv #admin-link{display:none !important;}
 .pl-adbar{display:none; position:absolute; left:50%; top:22px; transform:translateX(-50%); z-index:6; pointer-events:none; white-space:nowrap; padding:8px 16px; border-radius:20px; background:rgba(0,0,0,.72); color:#fff; font-size:13.5px; font-weight:700;}
 .pl-stage.ad .pl-adbar, .pl-stage.adend .pl-adbar{display:block;}
 .pl-stage.ad .pl-top{background:none; pointer-events:none;} .pl-stage.ad .pl-top button{pointer-events:auto;} .pl-stage.ad .pl-title{display:none;}
+.pl-stage.pre .pl-vkmask{display:none !important;}
+.pl-stage.custom.pre[data-kind="vk"] iframe{pointer-events:auto; top:0; height:100%;}
+.pl-stage.pre .pl-shield{pointer-events:none;} .pl-stage.pre .pl-controls, .pl-stage.pre .pl-skip{display:none !important;}
+.pl-stage.pre .pl-top{background:none; pointer-events:none;} .pl-stage.pre .pl-top button{pointer-events:auto;} .pl-stage.pre .pl-title{display:none;}
 .pl-shield{position:absolute; top:0; right:0; bottom:0; left:0; z-index:2; outline:none;}
 .pl-vkfail{position:absolute; left:0; right:0; top:0; bottom:0; z-index:5; align-items:center; justify-content:center; background:rgba(0,0,0,.86); padding:24px;}
 .pl-vkfail-box{max-width:640px; text-align:center; color:#fff; font-size:20px; line-height:1.45;}
@@ -1144,12 +1148,12 @@ function createTrailer(host, key, onUi){
   const fallback = () => {
     if (ctl.dead || ctl.playing || tried++) return;
     if (ctl.video) { try { ctl.video.removeAttribute("src"); ctl.video.load(); ctl.video.remove(); } catch (x) {} ctl.video = null; }
-    if (window.AKUR_TV) { ctl.destroy(); return; }     // на ТВ YouTube-плеер не грузим — остаётся задник
+    if (window.AKUR_TV && !window.AKUR_TV_ACC) { ctl.destroy(); return; }     // на ТВ YouTube-плеер не грузим — остаётся задник
     startYT();
     setTimeout(() => { if (!ctl.dead && !ctl.playing) ctl.destroy(); }, 8000);
   };
   if (PROXY_URL) { startMp4(); setTimeout(() => { if (!ctl.dead && !ctl.playing) fallback(); }, 9000); }
-  else if (window.AKUR_TV) { setTimeout(() => ctl.destroy(), 0); }
+  else if (window.AKUR_TV && !window.AKUR_TV_ACC) { setTimeout(() => ctl.destroy(), 0); }
   else { startYT(); setTimeout(() => { if (!ctl.dead && !ctl.playing) ctl.destroy(); }, 8000); }
   addEventListener("resize", fit);
   ctl.toggleMute = () => {
@@ -1733,6 +1737,9 @@ function renderSettings(){
       ${sw("set-autotrailer", "Запускать трейлеры (в блоке с фильмами и в информации о фильме)", autoTrailerOn())}
       ${sw("set-lite", "Лёгкий режим (для слабых компьютеров: без размытия и анимаций)", document.documentElement.classList.contains("lite"))}
     </div>
+    ${isAdmin ? `<div class="set-block"><div class="set-title">${ic("monitor", 18)} Версия для ТВ</div>
+      <p class="mu">Интерфейс как на телевизоре на всех устройствах этого аккаунта. VK и YouTube всё равно видят настоящее устройство.</p>
+      ${sw("set-tvacc", "Включить версию для ТВ", !!window.AKUR_TV_ACC)}</div>` : ""}
     <div class="set-block"><div class="set-title">${ic("monitor", 18)} Вход на телевизоре</div>
       <p class="mu">Открыли AKUR на телевизоре? Отсканируйте QR-код с экрана ТВ камерой телефона или введите код вручную — телевизор войдёт в ваш аккаунт.</p>
       <div class="detail-actions"><a class="btn btn-secondary" href="link.html">Ввести код с ТВ</a></div></div>
@@ -1745,6 +1752,19 @@ function renderSettings(){
     </div></div>`;
 }
 let supUnread = false;
+function applyAccountTv(on){
+  try {
+    if ((localStorage.getItem("akur_tv_acc") === "1") === on) return;
+    on ? localStorage.setItem("akur_tv_acc", "1") : localStorage.removeItem("akur_tv_acc");
+  } catch (e) { return; }
+  location.reload();
+}
+$("#settings-modal").addEventListener("change", async e => {
+  if (e.target.id !== "set-tvacc") return;
+  const on = e.target.checked;
+  try { await set(ref(db, `users/${currentUser.uid}/settings/tv`), on); applyAccountTv(on); }
+  catch (err) { e.target.checked = !on; showToast("Не удалось сохранить. Проверьте правила базы"); }
+});
 function openSettings(){ renderSettings(); $("#settings-overlay").classList.add("show"); }
 $("#settings-modal").addEventListener("click", async e => {
   if (e.target.closest("#set-close")) { $("#settings-overlay").classList.remove("show"); return; }
@@ -1793,6 +1813,8 @@ try {
 // ================= AUTH =================
 onAuthStateChanged(auth, async (user) => {
   window.__akurReady = true; try { document.getElementById("boot-fail").style.display = "none"; } catch (e) {}
+  if (!user || user.isAnonymous) { try { localStorage.removeItem("akur_tv_acc"); } catch (e) {} }
+  else get(ref(db, `users/${user.uid}/settings/tv`)).then(v => applyAccountTv(v.val() === true)).catch(() => {});
   if (!user) { try { localStorage.removeItem("akur_in"); } catch (e) {} window.location.href = "login.html"; return; }
   currentUser = user;
   isAnon = user.isAnonymous;
@@ -2736,7 +2758,7 @@ async function plAttachVk(){
   on("started", st => { plVkState(st); plGuardSkip(); P.paused = false; alive(); plRender(); });
   on("resumed", st => { plVkState(st); P.paused = false; plRender(); });
   on("paused", st => { plVkState(st); P.paused = true; plShowUi(); plRender(); });
-  on("timeupdate", st => { plVkState(st); plGuardSkip(); alive(); plFeed(); });
+  on("timeupdate", st => { plVkState(st); plGuardSkip(); alive(); plProgress(); plFeed(); });
   on("volumechange", st => { plVkState(st); plRender(); });
   on("ended", () => { P.paused = true; plEnded(); });
   on("adStarted", () => plAd(true));
@@ -2750,7 +2772,7 @@ function plAd(on){
   stage.classList.toggle("ad", on); stage.classList.toggle("adend", !on);
   $("#pl-adbar").textContent = on ? "Реклама · видео продолжится после неё" : "Реклама закончилась";
   if (!on) adEndT = setTimeout(() => stage.classList.remove("adend"), 2500);
-  if (window.AKUR_TV) { try { on ? ifr.focus() : $("#pl-shield").focus(); } catch (e) {} }   // пульт — внутрь рекламы, к «Пропустить»
+  if (window.AKUR_TV && !window.AKUR_TV_ACC) { try { on ? ifr.focus() : $("#pl-shield").focus(); } catch (e) {} }   // пульт — внутрь рекламы, к «Пропустить»
 }
 
 // ---- VK не запустился: понятная подсказка и запасные пути (приложение VK, обновление WebView) ----
@@ -2778,7 +2800,7 @@ function plReset(){
   vid.pause(); vid.removeAttribute("src"); vid.querySelectorAll("track").forEach(t => t.remove()); vid.load();
   ifr.src = "about:blank";
   Object.assign(P, { t: 0, dur: 0, paused: true, kind: null, custom: false, ad: false, rate: 1, skip: 0, skipAt: 0 });
-  clearTimeout(adEndT); stage.classList.remove("custom", "ad", "adend", "ui-hidden", "buffering"); $("#pl-menu").style.display = "none"; $("#pl-menu").innerHTML = "";
+  clearTimeout(adEndT); stage.classList.remove("custom", "ad", "adend", "pre", "ui-hidden", "buffering"); P.hold = false; $("#pl-menu").style.display = "none"; $("#pl-menu").innerHTML = "";
 }
 function loadHls(){
   if (window.Hls) return Promise.resolve(true);
@@ -2810,26 +2832,27 @@ function warmTitle(id){
 const Q_KEY = "akur_quality";
 const QUALITIES = [[0, "Авто"], [4, "1080p"], [3, "720p"], [2, "480p"]];
 const plQuality = () => { try { return Number(localStorage.getItem(Q_KEY)) || 0; } catch (e) { return 0; } };
-// «Авто»: старт с 720p (на ТВ — hd=2); если видео дважды зависло за 5 минут — на ступень ниже, сам, без участия зрителя
-let autoDown = 0, autoUrl = "";
-function plWatchStall(){
-  let last = -1, since = Date.now(), counted = false, stalls = [];
+// VK не всегда сообщает о рекламе. Пока время фильма не идёт (до старта или замерло), свои кнопки убраны,
+// а окно VK кликабельно: «Пропустить» и ссылка рекламы доступны. Время пошло — свой плеер возвращается.
+function plHold(on){ P.hold = on; stage.classList.toggle("pre", on); }
+function plProgress(){
+  const d = P.t - (P.lastT || 0); P.lastT = P.t;
+  if (d <= 0 || d >= 3) return;                      // прыжок (перемотка, возобновление) — это ещё не «идёт»
+  P.movedAt = Date.now(); P.ticks = (P.ticks || 0) + 1;
+  if (P.hold && P.ticks >= 2) plHold(false);
+}
+function plWatchAd(){
+  P.movedAt = Date.now(); P.ticks = 0; P.lastT = 0; plHold(true);
   P.stallTimer = setInterval(() => {
     const now = Date.now();
-    if (!P.vk || P.paused || P.ad || document.hidden || P.t <= 0 || now - (P.seekAt || 0) < 12000) { last = P.t; since = now; counted = false; return; }
-    if (P.t !== last) { last = P.t; since = now; counted = false; return; }
-    if (counted || now - since < 4000) return;
-    counted = true; stalls = stalls.filter(x => now - x < 300000); stalls.push(now);
-    const base = window.AKUR_TV ? 2 : 3;
-    if (stalls.length < 2 || plQuality() || base - autoDown <= 1 || !P.opts) return;   // качество выбрано вручную — не трогаем
-    autoDown++; showToast("Снижаю качество, чтобы не зависало");
-    plOpen({ ...P.opts, start: Math.floor(P.t) });
-  }, 1000);
+    if (!P.vk || P.paused || P.ad || document.hidden || now - (P.seekAt || 0) < 6000) { if (!P.hold) P.movedAt = now; return; }
+    if (!P.hold && now - P.movedAt >= 3000) { P.ticks = 0; plHold(true); }
+  }, 500);
 }
 function vkSrcFor(url, startAt, lower){
   let src = withApi(toEmbedUrl(url, startAt));
   const own = plQuality(), found = /[?&]hd=(\d)/.exec(src);
-  let q = own || Math.max(1, (window.AKUR_TV ? 2 : 3) - autoDown);
+  let q = own || (window.AKUR_TV ? 2 : 3);
   if (lower) q = Math.max(1, q - lower);
   return found ? src.replace(/([?&])hd=\d/, "$1hd=" + q) : src + "&hd=" + q;
 }
@@ -2843,7 +2866,6 @@ async function plOpen(o){
   stopHeroTrailer(); stopDetailTrailer();
   plReset();
   P.skip = o.skip > 0 ? o.skip : 0; P.srcUrl = o.url || ""; P.opts = o;
-  if (autoUrl !== o.url) { autoUrl = o.url; autoDown = 0; }
   P.seekAt = Date.now();
   const startAt = Math.max(o.start || 0, P.skip);
   const embed = toEmbedUrl(o.url, startAt);
@@ -2864,7 +2886,7 @@ async function plOpen(o){
     ifr.src = P.kind === "vk" ? vkSrcFor(o.url, startAt) : embed;
     if (P.kind === "vk" && window.AKUR_TV) plWatchVk(o.url);
     if (P.kind === "vk") {
-      plWatchStall();
+      plWatchAd();
       ifr.onload = () => plAttachVk();
       // если за 15 с плеер VK не ожил — подсказываем причину (чаще всего старый Android System WebView на ТВ)
       const vkSrc = ifr.src;
@@ -2881,7 +2903,7 @@ function plWatchVk(url){
   let last = -1, since = Date.now(), tries = 0, okAt = Date.now(), nudged = false;
   P.vkTimer = setInterval(() => {
     if (tries && Date.now() - okAt > 120000) tries = 0;
-    if (!P.vk || P.paused || P.ad || P.t !== last || P.t <= 0) { last = P.t; since = Date.now(); nudged = false; return; }
+    if (!P.vk || P.paused || P.ad || P.hold || P.t !== last || P.t <= 0) { last = P.t; since = Date.now(); nudged = false; return; }
     const stuck = Date.now() - since;
     // 20 с без движения: сначала мягкий пинок (play) — перезагрузка плеера сама даёт «большое зависание», а при простой буферизации она не нужна
     if (stuck >= 20000 && !nudged) { nudged = true; try { P.vk.play(); } catch (e) {} return; }
@@ -3043,7 +3065,7 @@ function playerBack(){
 let tapWasHidden = false;   // состояние панели ДО касания (pointerdown сам показывает панель)
 $("#pl-shield").addEventListener("pointerdown", () => { tapWasHidden = stage.classList.contains("ui-hidden"); });
 $("#pl-shield").addEventListener("pointerup", e => {
-  if (!stage.classList.contains("custom") || P.ad) return;
+  if (!stage.classList.contains("custom") || P.ad || P.hold) return;
   if (e.pointerType === "touch" || e.pointerType === "pen") { tapWasHidden ? plShowUi() : (plToggle(), plShowUi()); tapWasHidden = false; }
   else plToggle();
 });
@@ -3087,7 +3109,7 @@ window.TVNAV.arrow = dir => {
   const a = document.activeElement;
   if (a && a.id === "pl-seek" && (dir === "left" || dir === "right")) { plSeekBy(dir === "left" ? -10 : 10); return true; }
   if (inControls()) return false;                                   // обычная навигация по кнопкам
-  if (!stage.classList.contains("custom") || P.ad) return false;    // родной интерфейс VK / реклама
+  if (!stage.classList.contains("custom") || P.ad || P.hold) return false;    // родной интерфейс VK / реклама
   if (dir === "left") plSeekBy(-10);
   else if (dir === "right") plSeekBy(10);
   else if (!window.AKUR_TV && matchMedia("(pointer:fine) and (hover:hover)").matches) { plSetVol(P.vol + (dir === "up" ? .1 : -.1)); flash(P.muted || P.vol === 0 ? "mute" : "sound"); }

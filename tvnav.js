@@ -8,8 +8,10 @@
   // Режим ТВ: приложение AKUR-TV (в User-Agent) или адрес с ?tv=1. Курсора нет, подсветка фокуса всегда включена.
   var TV = /AKUR-TV/.test(navigator.userAgent);
   try { if (/[?&]tv=1\b/.test(location.search)) localStorage.setItem('akur_tv', '1'); if (/[?&]tv=0\b/.test(location.search)) localStorage.removeItem('akur_tv'); if (localStorage.getItem('akur_tv') === '1') TV = true; } catch (e) {}
-  window.AKUR_TV = TV;
-  if (TV) root.classList.add('tv', 'kbd');
+  // «Версия для ТВ», включённая для аккаунта: вид как на ТВ, но мышь и касания остаются
+  var ACC = false; try { ACC = !TV && localStorage.getItem('akur_tv_acc') === '1'; } catch (e) {}
+  window.AKUR_TV = TV || ACC; window.AKUR_TV_ACC = ACC;
+  if (TV) root.classList.add('tv', 'kbd'); else if (ACC) root.classList.add('tv', 'tv-acc');
 
   // Диагностика на ТВ: ошибки и старый WebView показываются внизу экрана (можно сфотографировать и прислать)
   if (TV) {
