@@ -438,6 +438,10 @@ html.tv #admin-link{display:none !important;}
 .pl-stage:not([data-kind="file"]) video{display:none;}
 .pl-stage.custom[data-kind="vk"] iframe{pointer-events:none; top:-18%; height:136%;}     /* панели VK уходят за край кадра */
 .pl-stage.ad iframe{pointer-events:auto !important; top:0 !important; height:100% !important;}
+.pl-stage.ad .pl-vkmask{display:none !important;}   /* маска не должна закрывать «Пропустить» и ссылку рекламы */
+.pl-adbar{display:none; position:absolute; left:50%; top:22px; transform:translateX(-50%); z-index:6; pointer-events:none; white-space:nowrap; padding:8px 16px; border-radius:20px; background:rgba(0,0,0,.72); color:#fff; font-size:13.5px; font-weight:700;}
+.pl-stage.ad .pl-adbar, .pl-stage.adend .pl-adbar{display:block;}
+.pl-stage.ad .pl-top{background:none; pointer-events:none;} .pl-stage.ad .pl-top button{pointer-events:auto;} .pl-stage.ad .pl-title{display:none;}
 .pl-shield{position:absolute; top:0; right:0; bottom:0; left:0; z-index:2; outline:none;}
 .pl-vkfail{position:absolute; left:0; right:0; top:0; bottom:0; z-index:5; align-items:center; justify-content:center; background:rgba(0,0,0,.86); padding:24px;}
 .pl-vkfail-box{max-width:640px; text-align:center; color:#fff; font-size:20px; line-height:1.45;}
@@ -813,6 +817,7 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
     <div class="pl-shield focusable" id="pl-shield" tabindex="0" data-autofocus="1" aria-label="Видео"></div>
     <div class="pl-spin"></div>
     <div class="pl-flash" id="pl-flash"></div>
+    <div class="pl-adbar" id="pl-adbar"></div>
     <div class="pl-top">
       <button class="pl-btn focusable" id="close-player-btn" type="button" aria-label="Закрыть"><span data-ic="left" data-size="22"></span></button>
       <div class="pl-title"><b id="pl-title"></b><span id="player-now"></span></div>
@@ -834,6 +839,7 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
         <span class="pl-grow"></span>
         <button class="pl-btn focusable" id="pl-eps" type="button" aria-label="Серии" style="display:none;"><span data-ic="list" data-size="22"></span></button>
         <button class="pl-btn focusable" id="pl-subs" type="button" aria-label="Субтитры" style="display:none;"><span data-ic="subs" data-size="22"></span></button>
+        <button class="pl-btn focusable" id="pl-quality" type="button" aria-label="Качество" title="Качество" style="display:none; font-weight:800; font-size:13px;">HD</button>
         <button class="pl-btn focusable" id="pl-speed" type="button" aria-label="Скорость" style="display:none;"><span data-ic="speed" data-size="22"></span></button>
         <button class="pl-btn focusable" id="pl-fs" type="button" aria-label="На весь экран"><span data-ic="fs" data-size="22"></span></button>
       </div>
@@ -1069,7 +1075,35 @@ function createTrailer(host, key, onUi){
     let W = w, H = w / r; if (H < h) { H = h; W = h * r; }
     f.style.width = W + "px"; f.style.height = (H * 1.3) + "px";
   };
+  // Перед концом трейлер останавливается (YouTube иначе рисует «Смотрите также»), 10 с виден задник, потом сначала
+  const REST_MS = 10000;
+  let restT = null;
+  const rest = () => {
+    ctl.resting = true; box.style.visibility = "hidden";
+    try {
+      if (ctl.video) { ctl.video.pause(); ctl.video.muted = true; ctl.video.currentTime = 0; }
+      else if (ctl.player) { ctl.player.mute(); ctl.player.pauseVideo(); ctl.player.seekTo(0, true); }
+    } catch (x) {}
+    restT = setTimeout(endRest, REST_MS);
+  };
+  const endRest = () => {
+    clearTimeout(restT); restT = null; ctl.resting = false; applyVol();
+    try { if (ctl.video) ctl.video.play(); else if (ctl.player) ctl.player.playVideo(); } catch (x) {}
+  };
+  const watchEnd = setInterval(() => {
+    if (ctl.dead || ctl.resting || ctl.paused || !ctl.playing) return;
+    let d = 0, t = 0;
+    try {
+      if (ctl.video) { d = ctl.video.duration; t = ctl.video.currentTime; }
+      else if (ctl.player) { d = ctl.player.getDuration(); t = ctl.player.getCurrentTime(); }
+    } catch (x) {}
+    // у YouTube конечные заставки занимают до 20 с, у обычного файла их нет — там хватает 3 с
+    const cut = ctl.video || d <= 40 ? 3 : 20;
+    if (d > 0 && isFinite(d) && t >= d - cut) rest();
+  }, 250);
   const gotPlaying = () => {
+    if (ctl.resting) return;
+    box.style.visibility = "";
     if (!ctl.playing) { ctl.playing = true; box.classList.add("on"); if (!ctl.muted) applyVol(); }
     ctl.paused = false; onUi && onUi(ctl);
   };
@@ -1082,7 +1116,7 @@ function createTrailer(host, key, onUi){
     v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.preload = "auto"; v.setAttribute("playsinline", "");
     v.style.cssText = "position:absolute;top:0; right:0; bottom:0; left:0;width:100%;height:100%;object-fit:cover;";
     v.addEventListener("playing", gotPlaying);
-    v.addEventListener("pause", () => { if (!ctl.dead) { ctl.paused = true; onUi && onUi(ctl); } });
+    v.addEventListener("pause", () => { if (!ctl.dead && !ctl.resting) { ctl.paused = true; onUi && onUi(ctl); } });
     v.addEventListener("error", () => { if (ctl.dead || ctl.playing) return; fallback(); });
     box.appendChild(v); ctl.video = v;
     v.src = PROXY_URL.replace(/\/$/, "") + "/yt/" + encodeURIComponent(key);
@@ -1099,7 +1133,7 @@ function createTrailer(host, key, onUi){
           playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1, loop: 1, playlist: key, mute: 1, cc_load_policy: 0, origin: location.origin },
           events: {
             onReady: e => { fit(); e.target.mute(); e.target.playVideo(); },
-            onStateChange: e => { if (e.data === 1) gotPlaying(); else if (e.data === 2) { ctl.paused = true; onUi && onUi(ctl); } },
+            onStateChange: e => { if (e.data === 1) gotPlaying(); else if (e.data === 2 && !ctl.resting) { ctl.paused = true; onUi && onUi(ctl); } },
             onError: () => ctl.destroy(),
           },
         });
@@ -1124,13 +1158,18 @@ function createTrailer(host, key, onUi){
     onUi && onUi(ctl);
   };
   ctl.togglePause = () => {
+    if (ctl.resting) {                      // кнопка паузы во время перерыва
+      if (restT) { clearTimeout(restT); restT = null; ctl.paused = true; }
+      else { ctl.paused = false; endRest(); }
+      onUi && onUi(ctl); return;
+    }
     try {
       if (ctl.video) { ctl.video.paused ? ctl.video.play() : ctl.video.pause(); }
       else if (ctl.player) { ctl.paused ? ctl.player.playVideo() : ctl.player.pauseVideo(); }
     } catch (x) {}
   };
   ctl.destroy = () => {
-    if (ctl.dead) return; ctl.dead = true; removeEventListener("resize", fit);
+    if (ctl.dead) return; ctl.dead = true; removeEventListener("resize", fit); clearInterval(watchEnd); clearTimeout(restT);
     try { ctl.player && ctl.player.destroy(); } catch (x) {}
     try { if (ctl.video) { ctl.video.pause(); ctl.video.removeAttribute("src"); ctl.video.load(); } } catch (x) {}
     box.remove(); onUi && onUi(null);
@@ -1815,7 +1854,8 @@ onAuthStateChanged(auth, async (user) => {
   if (Object.keys(titles).length) await Promise.race([dataP, napm(2500)]); else await dataP;
   indexTitles();
   renderAll();
-  dataP.then(ok => { if (ok) { indexTitles(); renderAll(); } });
+  applyRoute();
+  dataP.then(ok => { if (ok) { indexTitles(); renderAll(); applyRoute(); } });
   probeTmdb();
   if (restP) restP.then(publishPublic);
 });
@@ -2402,7 +2442,7 @@ function openDetails(id, autoplay){
       <div class="hero-video" id="detail-video"></div>
       <div class="detail-hero-shade"></div>
       <img class="title-logo hero-logo" id="detail-logo" alt="${esc(t.title)}" ${art.logo ? `src="${tmdbImg(art.logo, "w500")}"` : 'style="display:none;"'}>
-      <button class="d-watch" id="d-watch" type="button" aria-label="Смотреть фильм">${ic("play", 26)}</button>
+      <button class="d-watch" id="d-watch" type="button" aria-label="Смотреть">${ic("play", 26)}</button>
       <button class="trailer-cta" id="trailer-cta" type="button" aria-label="Смотреть трейлер">${ic("play", 26)}</button>
       <div class="vctl" id="detail-vctl"><button class="vbtn" data-act="pause" type="button"></button><button class="vbtn" data-act="mute" type="button"></button></div>
     </div>
@@ -2421,7 +2461,7 @@ function openDetails(id, autoplay){
         <button class="btn btn-secondary" id="detail-trailer" style="display:none;">${ic("film",16)} Трейлер</button>
         <button class="btn btn-secondary" id="detail-bookmark">${bookmarkLabel(id)}</button>
         <button class="btn btn-secondary" id="detail-rate" type="button">${ic("star",15)} ${userRatings[id] ? "Ваша оценка: " + userRatings[id] : "Оценить"}</button>
-        ${isAdmin && t.type === "movie" ? `<button class="btn btn-secondary" id="detail-edit">${ic("edit",16)} Изменить</button>` : ""}
+        ${isAdmin ? `<button class="btn btn-secondary" id="detail-edit">${ic("edit",16)} Изменить</button>` : ""}
       </div>
       <div id="series-nav"></div>
       <button class="report-flag focusable" id="detail-report" type="button">${ic("flag",15)} Сообщить о проблеме</button>
@@ -2440,18 +2480,32 @@ function openDetails(id, autoplay){
   $("#detail-bookmark").onclick = () => toggleWatchlist(id);
   $("#detail-rate").onclick = () => promptRating(id);
   $("#detail-report").onclick = () => SUP.openReport(id, t.title);
-  if (isAdmin && t.type === "movie") {
+  if (isAdmin) {
     const editBtn = $("#detail-edit");
-    if (editBtn) editBtn.onclick = () => { window.location.href = `admin.html?edit=movie-${id}`; };
+    if (editBtn) editBtn.onclick = () => { window.location.href = `admin.html?edit=${t.type === "movie" ? "movie" : "series"}-${id}`; };
   }
 
   const rs = resumeInfo(id);
   if (rs) $("#detail-play").innerHTML = `${ic("play",15)} Продолжить${rs.label ? " · " + esc(rs.label) : ""}`;
+  let starting = false;
+  const startSeries = async () => {
+    // серии могли ещё не догрузиться (или в кэше устройства нет только что добавленного сериала) — ждём сервер
+    const playable = () => orderedEpisodes(id).filter(x => x.season.seasonType === "timeline" ? x.season.videoUrl : x.ep.videoUrl);
+    if (!restLoaded || !playable().length) { showToast("Загружаю серии…"); try { await restP; } catch (e) {} }
+    if ($("#detail-modal").dataset.id !== id || !$("#detail-overlay").classList.contains("show")) return;   // окно уже закрыли
+    const r = resumeInfo(id), list = playable();
+    const next = (r && list.find(x => x.id === r.episodeId)) || list[0];
+    if (!next) { renderSeasonPicker(id); showToast("У этого сериала пока нет серий с видео"); return; }
+    closeDetails(); playEpisode(next.id, next.seasonId, r && r.episodeId === next.id ? r.pos : 0);
+  };
   const startPlay = async () => {
-    if (!(await ensureAdultAccess(t))) return;      // код спрашиваем, пока окно фильма ещё открыто
-    if (t.type === "movie") { closeDetails(); playMovie(id, t, rs ? rs.pos : 0); }
-    else if (rs) { closeDetails(); playEpisode(rs.episodeId, rs.seasonId, rs.pos); }
-    else renderSeasonPicker(id);
+    if (starting) return;
+    starting = true;
+    try {
+      if (!(await ensureAdultAccess(t))) return;      // код спрашиваем, пока окно фильма ещё открыто
+      if (t.type === "movie") { closeDetails(); playMovie(id, t, rs ? rs.pos : 0); }
+      else await startSeries();
+    } finally { starting = false; }
   };
   $("#detail-play").onclick = startPlay; $("#d-watch").onclick = startPlay;
   $("#detail-play").setAttribute("aria-label", "Смотреть"); $("#detail-bookmark").setAttribute("aria-label", "В закладки"); $("#detail-rate").setAttribute("aria-label", "Оценить");
@@ -2685,9 +2739,18 @@ async function plAttachVk(){
   on("timeupdate", st => { plVkState(st); plGuardSkip(); alive(); plFeed(); });
   on("volumechange", st => { plVkState(st); plRender(); });
   on("ended", () => { P.paused = true; plEnded(); });
-  on("adStarted", () => { P.ad = true; stage.classList.add("ad"); });
-  on("adCompleted", () => { P.ad = false; stage.classList.remove("ad"); });
+  on("adStarted", () => plAd(true));
+  on("adCompleted", () => plAd(false));
   on("error", () => {});
+}
+
+let adEndT = null;
+function plAd(on){
+  clearTimeout(adEndT); P.ad = on;
+  stage.classList.toggle("ad", on); stage.classList.toggle("adend", !on);
+  $("#pl-adbar").textContent = on ? "Реклама · видео продолжится после неё" : "Реклама закончилась";
+  if (!on) adEndT = setTimeout(() => stage.classList.remove("adend"), 2500);
+  if (window.AKUR_TV) { try { on ? ifr.focus() : $("#pl-shield").focus(); } catch (e) {} }   // пульт — внутрь рекламы, к «Пропустить»
 }
 
 // ---- VK не запустился: понятная подсказка и запасные пути (приложение VK, обновление WebView) ----
@@ -2709,13 +2772,13 @@ $("#pl-vkfail-upd").onclick = () => { if (AKUR_NATIVE && AKUR_NATIVE.openWebView
 // ---- открыть/закрыть ----
 function plReset(){
   plVkFail(false);
-  clearTimeout(P.uiT); clearInterval(P.vkTimer); delete $("#pl-play").dataset.p; for (const k in plLast) delete plLast[k];
+  clearTimeout(P.uiT); clearInterval(P.vkTimer); clearInterval(P.stallTimer); delete $("#pl-play").dataset.p; for (const k in plLast) delete plLast[k];
   try { if (P.hls) P.hls.destroy(); } catch (e) {}
   P.hls = null; P.vk = null; P.menu = null; P.next = null; P.subs = []; P.subIdx = -1;
   vid.pause(); vid.removeAttribute("src"); vid.querySelectorAll("track").forEach(t => t.remove()); vid.load();
   ifr.src = "about:blank";
   Object.assign(P, { t: 0, dur: 0, paused: true, kind: null, custom: false, ad: false, rate: 1, skip: 0, skipAt: 0 });
-  stage.classList.remove("custom", "ad", "ui-hidden", "buffering"); $("#pl-menu").style.display = "none"; $("#pl-menu").innerHTML = "";
+  clearTimeout(adEndT); stage.classList.remove("custom", "ad", "adend", "ui-hidden", "buffering"); $("#pl-menu").style.display = "none"; $("#pl-menu").innerHTML = "";
 }
 function loadHls(){
   if (window.Hls) return Promise.resolve(true);
@@ -2743,11 +2806,45 @@ function warmTitle(id){
   if (t.type === "movie") u = t.videoUrl; else { const h = userHistory[id], ep = h && episodes[h.episodeId]; u = ep && ep.videoUrl; }
   if (u) warmVk(u);
 }
+// ---- качество VK: выбор зрителя запоминается на этом устройстве (0 = авто) ----
+const Q_KEY = "akur_quality";
+const QUALITIES = [[0, "Авто"], [4, "1080p"], [3, "720p"], [2, "480p"]];
+const plQuality = () => { try { return Number(localStorage.getItem(Q_KEY)) || 0; } catch (e) { return 0; } };
+// «Авто»: старт с 720p (на ТВ — hd=2); если видео дважды зависло за 5 минут — на ступень ниже, сам, без участия зрителя
+let autoDown = 0, autoUrl = "";
+function plWatchStall(){
+  let last = -1, since = Date.now(), counted = false, stalls = [];
+  P.stallTimer = setInterval(() => {
+    const now = Date.now();
+    if (!P.vk || P.paused || P.ad || document.hidden || P.t <= 0 || now - (P.seekAt || 0) < 12000) { last = P.t; since = now; counted = false; return; }
+    if (P.t !== last) { last = P.t; since = now; counted = false; return; }
+    if (counted || now - since < 4000) return;
+    counted = true; stalls = stalls.filter(x => now - x < 300000); stalls.push(now);
+    const base = window.AKUR_TV ? 2 : 3;
+    if (stalls.length < 2 || plQuality() || base - autoDown <= 1 || !P.opts) return;   // качество выбрано вручную — не трогаем
+    autoDown++; showToast("Снижаю качество, чтобы не зависало");
+    plOpen({ ...P.opts, start: Math.floor(P.t) });
+  }, 1000);
+}
+function vkSrcFor(url, startAt, lower){
+  let src = withApi(toEmbedUrl(url, startAt));
+  const own = plQuality(), found = /[?&]hd=(\d)/.exec(src);
+  let q = own || Math.max(1, (window.AKUR_TV ? 2 : 3) - autoDown);
+  if (lower) q = Math.max(1, q - lower);
+  return found ? src.replace(/([?&])hd=\d/, "$1hd=" + q) : src + "&hd=" + q;
+}
+function plSetQuality(q){
+  try { localStorage.setItem(Q_KEY, String(q)); } catch (e) {}
+  const o = P.opts; if (!o || P.kind !== "vk") return;
+  plOpen({ ...o, start: P.t > 0 ? Math.floor(P.t) : o.start });      // перезапуск с того же места
+}
 async function plOpen(o){
   unwarmVk();
   stopHeroTrailer(); stopDetailTrailer();
   plReset();
-  P.skip = o.skip > 0 ? o.skip : 0; P.srcUrl = o.url || "";
+  P.skip = o.skip > 0 ? o.skip : 0; P.srcUrl = o.url || ""; P.opts = o;
+  if (autoUrl !== o.url) { autoUrl = o.url; autoDown = 0; }
+  P.seekAt = Date.now();
   const startAt = Math.max(o.start || 0, P.skip);
   const embed = toEmbedUrl(o.url, startAt);
   P.kind = isFileUrl(o.url) ? "file" : (/video_ext\.php/.test(embed) ? "vk" : "frame");
@@ -2764,10 +2861,10 @@ async function plOpen(o){
     P.subs = o.subs || [];
     vid.onloadedmetadata = () => { P.dur = vid.duration || 0; if (startAt) vid.currentTime = startAt; vid.play().catch(() => {}); Array.from(vid.textTracks).forEach(t => t.mode = "disabled"); plRender(); };
   } else {
-    const tvQ = u => window.AKUR_TV ? u.replace(/([?&])hd=\d/, "$1hd=2") : u;   // ТВ: не 1080p
-    ifr.src = P.kind === "vk" ? tvQ(withApi(embed)) : embed;
+    ifr.src = P.kind === "vk" ? vkSrcFor(o.url, startAt) : embed;
     if (P.kind === "vk" && window.AKUR_TV) plWatchVk(o.url);
     if (P.kind === "vk") {
+      plWatchStall();
       ifr.onload = () => plAttachVk();
       // если за 15 с плеер VK не ожил — подсказываем причину (чаще всего старый Android System WebView на ТВ)
       const vkSrc = ifr.src;
@@ -2790,7 +2887,7 @@ function plWatchVk(url){
     if (stuck >= 20000 && !nudged) { nudged = true; try { P.vk.play(); } catch (e) {} return; }
     if (stuck < 50000 || tries >= 2) return;
     tries++; since = okAt = Date.now(); nudged = false; P.vk = null;
-    ifr.src = withApi(toEmbedUrl(url, Math.floor(P.t))).replace(/([?&])hd=\d/, "$1hd=" + (2 - tries));
+    ifr.src = vkSrcFor(url, Math.floor(P.t), tries);
   }, 2000);
 }
 
@@ -2803,7 +2900,7 @@ function plToggle(){
 function plSeekAbs(t){
   t = Math.max(P.skip || 0, P.dur ? Math.min(t, P.dur - 0.5) : t);
   if (P.kind === "file") vid.currentTime = t; else if (P.vk) { try { P.vk.seek(t); } catch (e) {} }
-  P.t = t; plFeed(); plRender();
+  P.t = t; P.seekAt = Date.now(); plFeed(); plRender();
 }
 const plSeekBy = d => { plSeekAbs(P.t + d); flash(d < 0 ? "back10" : "fwd10"); plShowUi(); };
 function plSetVol(v){
@@ -2877,6 +2974,7 @@ function plRender(){
   plSet("mute", !!(P.muted || P.vol === 0), v => { pe("pl-mute").innerHTML = ic(v ? "mute" : "sound", 22); });
   plSet("vol", P.muted ? 0 : P.vol, v => { pe("pl-vol").value = v; });
   plSet("speedShow", P.kind === "file", v => { pe("pl-speed").style.display = v ? "" : "none"; });
+  plSet("qShow", P.kind === "vk", v => { pe("pl-quality").style.display = v ? "" : "none"; });
   plSet("subsShow", P.kind === "file" && P.subs.length > 0, v => { pe("pl-subs").style.display = v ? "" : "none"; });
   plSet("rate", P.rate, v => { pe("pl-speed").title = "Скорость: " + v + "×"; });
   plSet("subsOn", P.subIdx >= 0, v => pe("pl-subs").classList.toggle("on", v));
@@ -2887,7 +2985,8 @@ function plSync(){                       // подпись серии и «сл�
   const loc = locate(tracker, P.t || tracker.base || 0), i = tracker.flat.findIndex(x => x.id === loc.episodeId);
   if (i < 0) return;
   const cur = tracker.flat[i], next = tracker.flat[i + 1];
-  nowEl.textContent = `Сезон ${cur.season.seasonNumber}, серия ${cur.ep.episodeNumber}${cur.ep.title ? " · " + cur.ep.title : ""}`;
+  const nowText = `Сезон ${cur.season.seasonNumber}, серия ${cur.ep.episodeNumber}${cur.ep.title ? " · " + cur.ep.title : ""}`;
+  if (nowEl.textContent !== nowText) nowEl.textContent = nowText;
   if (currentPlaying) { currentPlaying.episodeId = cur.id; currentPlaying.seasonId = cur.seasonId; }
   P.next = next ? { id: next.id, seasonId: next.seasonId } : null;
   plRender();
@@ -2925,6 +3024,7 @@ function plMenu(kind){
   let items = [];
   if (kind === "speed") items = SPEEDS.map(r => ({ label: r === 1 ? "Обычная" : r + "×", on: P.rate === r, act: () => plSetRate(r) }));
   if (kind === "subs") items = [{ label: "Выключены", on: P.subIdx < 0, act: () => plSetSub(-1) }, ...P.subs.map((s, i) => ({ label: s.label || ("Субтитры " + (i + 1)), on: P.subIdx === i, act: () => plSetSub(i) }))];
+  if (kind === "quality") items = QUALITIES.map(([q, label]) => ({ label, on: plQuality() === q, act: () => plSetQuality(q) }));
   if (kind === "eps" && tracker && tracker.flat) items = tracker.flat.map(x => ({ label: `С${x.season.seasonNumber} Е${x.ep.episodeNumber}${x.ep.title ? " · " + x.ep.title : ""}`, on: x.id === (locate(tracker, P.t).episodeId), act: () => playEpisode(x.id, x.seasonId) }));
   m.innerHTML = items.map((it, i) => `<button class="pl-opt focusable${it.on ? " on" : ""}" type="button" data-i="${i}">${it.on ? ic("check", 15) : '<span class="pl-sp"></span>'}<span>${esc(it.label)}</span></button>`).join("");
   m._items = items; m.style.display = "block"; P.menu = kind; clearTimeout(P.uiT);
@@ -2951,7 +3051,7 @@ $("#pl-shield").addEventListener("dblclick", plFullscreen);
 $("#pl-shield").addEventListener("click", e => { if (e.detail === 0) plToggle(); });   // Enter/ОК на пульте
 $("#pl-play").onclick = plToggle; $("#pl-back10").onclick = () => plSeekBy(-10); $("#pl-fwd10").onclick = () => plSeekBy(10);
 $("#pl-mute").onclick = plToggleMute; $("#pl-fs").onclick = plFullscreen; $("#pl-next").onclick = plNext; $("#next-ep-btn").onclick = plNext;
-$("#pl-speed").onclick = () => plMenu("speed"); $("#pl-subs").onclick = () => plMenu("subs"); $("#pl-eps").onclick = () => plMenu("eps");
+$("#pl-quality").onclick = () => plMenu("quality"); $("#pl-speed").onclick = () => plMenu("speed"); $("#pl-subs").onclick = () => plMenu("subs"); $("#pl-eps").onclick = () => plMenu("eps");
 $("#skip-intro").onclick = () => { const r = plRange(); if (r.ep && r.ep.introEnd) plSeekAbs(r.ep.introEnd); };
 $("#pl-vol").addEventListener("input", e => plSetVol(+e.target.value));
 let seeking = false;
@@ -3253,15 +3353,47 @@ window.TVNAV.longPress = el => {
   openCtxMenu({ clientX: r.left + r.width/2, clientY: r.top + r.height/2 }, c.dataset.id);
 };
 // кнопка «Назад» на ТВ часто работает как history.back(): перехватываем и закрываем верхний слой
-history.replaceState({ r: 1 }, ""); history.pushState({ s: 1 }, "");
-addEventListener("popstate", () => { if (closeTop() || menuBack()) history.pushState({ s: 1 }, ""); });
+// ================= АДРЕСА: #/info/1234567890 и #/watch/1234567890 =================
+// Номер из 10 цифр вычисляется из ключа записи в базе: всегда один и тот же, ничего в базу дописывать не нужно
+function numId(key){
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < key.length; i++) { const c = key.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return String(1e9 + (4294967296 * (2097151 & b) + (a >>> 0)) % 9e9);
+}
+const parseRoute = h => { const m = /^#[\/\\]?(info|watch)[\/\\](\d{10})$/i.exec(h || ""); return m ? { type: m[1].toLowerCase(), num: m[2] } : null; };
+// ссылка, по которой пришли (переживает переход на страницу входа)
+let pendingRoute = parseRoute(location.hash);
+try { pendingRoute = pendingRoute || parseRoute(sessionStorage.getItem("akur_route")); if (pendingRoute) sessionStorage.setItem("akur_route", `#/${pendingRoute.type}/${pendingRoute.num}`); } catch (e) {}
+const cleanUrl = () => location.pathname + location.search;
+function syncRoute(){
+  if (pendingRoute) return;
+  let hash = "";
+  if (playerOpen() && currentPlaying) hash = "#/watch/" + numId(currentPlaying.titleId);
+  else if ($("#detail-overlay").classList.contains("show") && $("#detail-modal").dataset.id) hash = "#/info/" + numId($("#detail-modal").dataset.id);
+  if (location.hash !== hash) history.replaceState(history.state, "", cleanUrl() + hash);
+}
+function applyRoute(){
+  const r = pendingRoute; if (!r) return;
+  const key = Object.keys(titles).find(k => numId(k) === r.num);
+  if (!key) return;                                   // каталог ещё не догрузился
+  pendingRoute = null; try { sessionStorage.removeItem("akur_route"); } catch (e) {}
+  if (isKids() && !visibleTitles().some(([id]) => id === key)) { syncRoute(); return; }
+  openDetails(key, r.type === "watch");
+}
+const routeWatcher = new MutationObserver(syncRoute);
+["#player-overlay", "#detail-overlay", "#detail-modal"].forEach(sel => routeWatcher.observe($(sel), { attributes: true, attributeFilter: ["class", "data-id"] }));
+addEventListener("hashchange", () => { const r = parseRoute(location.hash); if (!r) return; if (playerOpen()) closePlayer(); pendingRoute = r; applyRoute(); });
+history.replaceState({ r: 1 }, "", cleanUrl()); history.pushState({ s: 1 }, "");
+addEventListener("popstate", () => { if (closeTop() || menuBack()) history.pushState({ s: 1 }, ""); setTimeout(syncRoute, 0); });
 document.addEventListener("focusin", e => { const s = e.target.closest && e.target.closest(".star"); if (s) highlightStars(Number(s.dataset.v)); });
 // iframe трейлера или плеера не должен «съедать» пульт: возвращаем фокус на страницу
 function keepFocus(){
   setTimeout(() => {
     const af = document.activeElement;
     if (!af || af.tagName !== "IFRAME") return;
-    if (playerOpen()) $("#pl-shield").focus();
+    if (playerOpen()) { if (!P.ad) $("#pl-shield").focus(); }
     else if ($("#detail-overlay").classList.contains("show")) { const b = $("#detail-play"); if (b) b.focus(); }
   }, 60);
 }

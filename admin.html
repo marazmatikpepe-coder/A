@@ -204,6 +204,7 @@ VK Video: https://vk.com/video-12345_67890
           <div class="field"><label>Описание</label><textarea id="movie-desc"></textarea></div>
           <div class="field"><label>Ссылка на постер (URL)</label><input type="url" id="movie-poster" required></div>
           <div class="field"><label>Ссылка на видео (VK Видео / YouTube)</label><input type="url" id="movie-video" required></div>
+          <div class="field"><label>Трейлер (ссылка YouTube; пусто — подберётся сам)</label><input type="text" id="movie-trailer" placeholder="https://www.youtube.com/watch?v=…"></div>
           <div class="field"><label>Скрыть первые секунды видео (реклама в начале), сек</label><input type="number" id="movie-skip" min="0" step="0.5" placeholder="0 — не скрывать"></div>
           <div class="field">
             <label>Актёры</label>
@@ -251,6 +252,7 @@ VK Video: https://vk.com/video-12345_67890
           </div>
           <div class="field"><label>Описание</label><textarea id="series-desc"></textarea></div>
           <div class="field"><label>Лого / постер (URL)</label><input type="url" id="series-poster" required></div>
+          <div class="field"><label>Трейлер (ссылка YouTube; пусто — подберётся сам)</label><input type="text" id="series-trailer" placeholder="https://www.youtube.com/watch?v=…"></div>
           <div class="field"><label>Жанры (до 5)</label><div class="chip-picker" id="series-genres"></div></div>
           <div class="field">
             <label>Актёры</label>
@@ -746,7 +748,7 @@ function renderMoviesList(){
           <div class="item-meta">${escapeHtml(studios[m.studioId]?.name || "")} · ${m.year} · ${m.genre}</div>
         </div>
         <div style="display:flex;gap:8px;">
-          <button class="icon-btn" data-edit-movie="${id}" title="Редактировать"></button>
+          <button class="icon-btn" data-edit-movie="${id}" title="Редактировать">Изменить</button>
           <button class="icon-btn" data-del="titles/${id}">Удалить</button>
         </div>
       </div>`);
@@ -773,10 +775,14 @@ function renderSeriesList(){
           <div class="item-title">${escapeHtml(s.title)} ${s.forKids ? '<span class="badge badge-kids">Детям</span>' : ''}${s.skipStart > 0 ? `<span class="badge-skip">без первых ${s.skipStart} с</span>` : ''}</div>
           <div class="item-meta">${escapeHtml(studios[s.studioId]?.name || "")} · ${s.year} · ${(s.genres||[]).join(", ")}</div>
         </div>
-        <button class="icon-btn" data-del="titles/${id}">Удалить</button>
+        <div style="display:flex;gap:8px;">
+          <button class="icon-btn" data-edit-series="${id}" title="Редактировать">Изменить</button>
+          <button class="icon-btn" data-del="titles/${id}">Удалить</button>
+        </div>
       </div>`);
   });
   bindDeletes();
+  box.querySelectorAll('[data-edit-series]').forEach(b => b.addEventListener('click', () => openEditSeriesModal(b.getAttribute('data-edit-series'))));
   if (window.bulkSkipRefresh) window.bulkSkipRefresh("sr");
 }
 function renderSeasonsList(){
@@ -914,8 +920,11 @@ $("#form-movie").addEventListener("submit", async (e) => {
 
   const studioId = $("#movie-studio").value;
   if (!studioId) { showMsg($("#movie-msg"), "Выберите студию", false); return; }
+  const trailer = ytKey($("#movie-trailer").value);
+  if (trailer === null) { showMsg($("#movie-msg"), "Трейлер: вставьте ссылку на YouTube", false); return; }
   const item = {
     type: "movie",
+    trailer,
     title: $("#movie-title").value.trim(),
     altTitle: $("#movie-alt").value.trim() || null,
     studioId,
@@ -960,17 +969,51 @@ $("#form-movie").addEventListener("submit", async (e) => {
   await loadAll();
 });
 
+// ссылка или ID YouTube -> ID; "" — поле пустое; null — не похоже на YouTube
+function ytKey(v){
+  v = (v || "").trim(); if (!v) return "";
+  if (/^[\w-]{11}$/.test(v)) return v;
+  const m = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/.exec(v);
+  return m ? m[1] : null;
+}
+const seriesRequired = on => { $("#series-studio").required = on; $("#series-year").required = on; };
+function openEditSeriesModal(id){
+  const x = series[id]; if (!x) return;
+  $("#series-title").value = x.title || "";
+  $("#series-alt").value = x.altTitle || "";
+  $("#series-studio").value = x.studioId || "";
+  $("#series-year").value = x.year || "";
+  $("#series-desc").value = x.description || "";
+  $("#series-poster").value = x.poster || "";
+  $("#series-trailer").value = x.trailer ? "https://youtu.be/" + x.trailer : "";
+  $("#series-kids").checked = !!x.forKids;
+  $("#series-age").value = String(x.age || 0);
+  selectedSeriesGenres.clear(); (x.genres || []).forEach(g => selectedSeriesGenres.add(g));
+  document.querySelectorAll("#series-genres .chip").forEach(c => c.classList.toggle("selected", selectedSeriesGenres.has(c.textContent.trim())));
+  selectedSeriesActors.clear(); (x.actorIds || []).forEach(a => selectedSeriesActors.add(a));
+  renderActorPickers();
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'series'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-series'));
+  window.currentEditSeriesId = id; seriesRequired(false);
+  $("#form-series button.submit").textContent = "Сохранить изменения";
+  $("#tab-series").scrollIntoView({ behavior: "smooth" });
+  showMsg($("#series-msg"), "Редактирование сериала. Измените поля и нажмите «Сохранить изменения»", true);
+}
+
 $("#form-series").addEventListener("submit", async (e) => {
   e.preventDefault();
   const studioId = $("#series-studio").value;
-  if (!studioId) { showMsg($("#series-msg"), "Выберите студию", false); return; }
+  if (!studioId && !window.currentEditSeriesId) { showMsg($("#series-msg"), "Выберите студию", false); return; }
+  const trailer = ytKey($("#series-trailer").value);
+  if (trailer === null) { showMsg($("#series-msg"), "Трейлер: вставьте ссылку на YouTube", false); return; }
   if (selectedSeriesGenres.size === 0) { showMsg($("#series-msg"), "Выберите хотя бы 1 жанр", false); return; }
   const item = {
     type: "series",
     title: $("#series-title").value.trim(),
     altTitle: $("#series-alt").value.trim() || null,
-    studioId,
-    year: Number($("#series-year").value),
+    studioId: studioId || null,
+    trailer,
+    year: Number($("#series-year").value) || null,
     description: $("#series-desc").value.trim(),
     poster: $("#series-poster").value.trim(),
     genres: Array.from(selectedSeriesGenres),
@@ -981,11 +1024,18 @@ $("#form-series").addEventListener("submit", async (e) => {
     createdAt: Date.now()
   };
   if (!item.title || !item.poster) { showMsg($("#series-msg"), "Заполните обязательные поля", false); return; }
-  await set(push(ref(db, "titles")), item);
+  const editId = window.currentEditSeriesId;
+  if (editId) {
+    delete item.ratingSum; delete item.ratingCount; delete item.rating; delete item.createdAt;
+    try { await update(ref(db, `titles/${editId}`), item); }
+    catch (err) { showMsg($("#series-msg"), "Ошибка обновления: " + err.message, false); return; }
+    window.currentEditSeriesId = null; seriesRequired(true);
+    $("#form-series button.submit").textContent = "Добавить сериал";
+  } else await set(push(ref(db, "titles")), item);
   $("#form-series").reset();
   selectedSeriesActors.clear(); selectedSeriesGenres.clear();
   document.querySelectorAll("#series-genres .chip, #series-actors .chip").forEach(c => c.classList.remove("selected"));
-  showMsg($("#series-msg"), " Сериал добавлен");
+  showMsg($("#series-msg"), editId ? " Сериал обновлён" : " Сериал добавлен");
   await loadAll();
 });
 
@@ -1617,6 +1667,7 @@ function openEditMovieModal(movieId) {
   $('#movie-desc').value = movie.description || '';
   $('#movie-poster').value = movie.poster || '';
   $('#movie-video').value = movie.videoUrl || '';
+  $('#movie-trailer').value = movie.trailer ? 'https://youtu.be/' + movie.trailer : '';
   $('#movie-studio').value = movie.studioId || '';
   $('#movie-genre').value = movie.genre || '';
   $('#movie-kids').checked = movie.forKids || false;
@@ -1643,11 +1694,13 @@ function openEditMovieModal(movieId) {
 (function initEditFromUrl(){
   const params = new URLSearchParams(window.location.search);
   const editParam = params.get('edit');
-  if (!editParam || !editParam.startsWith('movie-')) return;
-  const movieId = editParam.slice('movie-'.length);
+  const m = /^(movie|series)-(.+)$/.exec(editParam || '');
+  if (!m) return;
   const tryOpen = () => {
-    if (movies[movieId]) { openEditMovieModal(movieId); return true; }
-    return false;
+    const isMovie = m[1] === 'movie', data = isMovie ? movies : series;
+    if (!data[m[2]]) return false;
+    (isMovie ? openEditMovieModal : openEditSeriesModal)(m[2]);
+    return true;
   };
   const iv = setInterval(() => { if (tryOpen()) clearInterval(iv); }, 300);
   setTimeout(() => clearInterval(iv), 8000);
