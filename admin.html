@@ -122,12 +122,32 @@
       <div class="tab-btn" data-tab="movies"> Фильмы</div>
       <div class="tab-btn" data-tab="series"> Сериалы</div>
       <div class="tab-btn" data-tab="seasons"> Сезоны и серии</div>
+      <div class="tab-btn" data-tab="tv"> TV-каналы</div>
+      <div class="tab-btn" data-tab="backup"> Резервная копия</div>
       <div class="tab-btn" data-tab="import"> Импорт TMDB</div>
       <div class="tab-btn" data-tab="messages" id="tabbtn-messages"> Сообщения</div>
     </div>
 
     <!-- СООБЩЕНИЯ (поддержка) -->
     <div class="tab-content" id="tab-messages"></div>
+    <div class="tab-content" id="tab-tv">
+      <form id="form-tv">
+        <div class="field"><label>Название канала</label><input type="text" id="tv-name" required></div>
+        <div class="field"><label>Ссылка VK Видео (трансляция или стрим)</label><input type="url" id="tv-url" required placeholder="https://vkvideo.ru/video-25380626_456283287"></div>
+        <div class="field"><label>Логотип (ссылка на картинку, не обязательно)</label><input type="url" id="tv-logo"></div>
+        <button class="submit" type="submit">Добавить канал</button>
+        <div class="msg" id="tv-msg"></div>
+      </form>
+      <div id="tv-list"></div>
+    </div>
+    <div class="tab-content" id="tab-backup">
+      <p>Сохраните файл у себя. Список — для чтения, JSON — точная копия данных из базы.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="submit" type="button" id="backup-txt">Скачать список (.txt)</button>
+        <button class="submit" type="button" id="backup-json">Скачать копию (.json)</button>
+      </div>
+      <div class="msg" id="backup-msg"></div>
+    </div>
 
     <!-- СТУДИИ -->
     <div class="tab-content active" id="tab-studios">
@@ -455,6 +475,68 @@ function showMsg(el, text, ok=true){
   el.textContent = text; el.className = "msg " + (ok ? "ok" : "err");
   setTimeout(() => { el.className = "msg"; }, 2500);
 }
+
+// ---------- TV-КАНАЛЫ (public/channels: читают все, пишет админ) ----------
+async function loadTv(){
+  const list = (await get(ref(db, "public/channels"))).val() || {};
+  const box = $("#tv-list"); box.innerHTML = "";
+  for (const [id, x] of Object.entries(list)) {
+    const row = document.createElement("div"); row.style.cssText = "display:flex;justify-content:space-between;gap:10px;padding:10px 0;";
+    const name = document.createElement("span"); name.textContent = x.name + " — " + x.url; name.style.wordBreak = "break-all";
+    const del = document.createElement("button"); del.type = "button"; del.className = "icon-btn"; del.textContent = "Удалить";
+    del.onclick = async () => { if (confirm("Удалить канал?")) { await remove(ref(db, `public/channels/${id}`)); loadTv(); } };
+    row.append(name, del); box.append(row);
+  }
+}
+$("#form-tv").addEventListener("submit", async e => {
+  e.preventDefault();
+  const url = $("#tv-url").value.trim();
+  if (!/video(-?\d+)_(\d+)|video_ext\.php/.test(url)) { showMsg($("#tv-msg"), "Нужна ссылка вида vkvideo.ru/video-123_456", false); return; }
+  try {
+    await set(push(ref(db, "public/channels")), { name: $("#tv-name").value.trim(), url, logo: $("#tv-logo").value.trim(), createdAt: Date.now() });
+  } catch (err) { showMsg($("#tv-msg"), "Не сохранилось: " + err.message, false); return; }
+  $("#form-tv").reset(); showMsg($("#tv-msg"), "Канал добавлен"); loadTv();
+});
+document.querySelector('.tab-btn[data-tab="tv"]').addEventListener("click", () => loadTv().catch(e => showMsg($("#tv-msg"), e.message, false)));
+
+// ---------- РЕЗЕРВНАЯ КОПИЯ ----------
+async function readCatalog(){
+  const names = ["titles", "seasons", "episodes", "studios", "actors", "public/channels"];
+  const snaps = await Promise.all(names.map(n => get(ref(db, n))));
+  return Object.fromEntries(names.map((n, i) => [n, snaps[i].val() || {}]));
+}
+function saveFile(name, text){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+  a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+const clock = s => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s % 60)].map(n => String(n).padStart(2, "0")).join(":");
+function catalogText(d){
+  const all = Object.entries(d.titles).sort((a, b) => (a[1].title || "").localeCompare(b[1].title || "", "ru"));
+  const head = t => `${t.title}${t.year ? ` (${t.year})` : ""}`;
+  const out = ["ФИЛЬМЫ", ""];
+  all.filter(([, t]) => t.type === "movie").forEach(([, t]) => out.push(`${head(t)} ${t.videoUrl || "(нет ссылки)"}`));
+  out.push("", "СЕРИАЛЫ");
+  all.filter(([, t]) => t.type === "series").forEach(([id, t]) => {
+    out.push("", head(t));
+    Object.entries(d.seasons).filter(([, s]) => s.seriesId === id).sort((a, b) => a[1].seasonNumber - b[1].seasonNumber).forEach(([sid, s]) => {
+      const timeline = s.seasonType === "timeline";
+      out.push(`  Сезон ${s.seasonNumber}${timeline ? " (одним видео) " + (s.videoUrl || "(нет ссылки)") : ""}`);
+      Object.values(d.episodes).filter(e => e.seasonId === sid).sort((a, b) => a.episodeNumber - b.episodeNumber).forEach(e => out.push(
+        `    Серия ${e.episodeNumber}${e.title ? ` «${e.title}»` : ""} ` + (timeline ? `${clock(e.startTime || 0)}–${clock(e.endTime || 0)}` : e.videoUrl || "(нет ссылки)")));
+    });
+  });
+  out.push("", "TV-КАНАЛЫ", "", ...Object.values(d["public/channels"]).map(x => `${x.name} ${x.url}`));
+  return out.join("\r\n");
+}
+async function backup(kind){
+  try {
+    const d = await readCatalog(), day = new Date().toISOString().slice(0, 10);
+    if (kind === "json") saveFile(`akur-backup-${day}.json`, JSON.stringify(d, null, 2));
+    else saveFile(`akur-catalog-${day}.txt`, "\ufeff" + catalogText(d));
+    showMsg($("#backup-msg"), "Файл скачан");
+  } catch (e) { showMsg($("#backup-msg"), "Не получилось: " + e.message, false); }
+}
+$("#backup-txt").onclick = () => backup("txt"); $("#backup-json").onclick = () => backup("json");
 
 // ---------- LOAD DATA ----------
 async function loadAll(){

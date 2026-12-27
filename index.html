@@ -105,13 +105,17 @@ button{font-family:inherit;}
 .section{padding:34px 52px 6px;}
 .section-title{font-size:19px; font-weight:800; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between;}
 .section-title .count{color:var(--muted); font-weight:600; font-size:13px;}
+.nav-item{white-space:nowrap;}
+.tv-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:14px;}
+.tv-ch{background:#141417; border:2px solid transparent; border-radius:14px; color:#fff; font:700 14px 'Manrope',sans-serif; padding:14px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:10px;}
+.tv-ch:hover, .tv-ch:focus{border-color:var(--accent2); outline:none;} .tv-ch img, .tv-ch i{width:100%; aspect-ratio:16/9; object-fit:contain; display:flex; align-items:center; justify-content:center; font:800 34px 'Manrope',sans-serif; color:var(--accent2);}
 .shelf{display:flex; gap:14px; overflow-x:auto; padding:4px 4px 14px; scroll-behavior:smooth;}
 .shelf::-webkit-scrollbar{height:0;}
 .card{
   flex-shrink:0; width:170px; cursor:pointer; border-radius:11px; overflow:hidden; position:relative;
   border:2px solid transparent; transition:transform .18s, border-color .18s, box-shadow .18s; background:#141417;
 }
-.card .poster{width:100%; aspect-ratio:2/3; object-fit:cover; display:block; background:#12251b;}
+.card .poster{width:100%; aspect-ratio:2/3; object-fit:cover; display:block; background:#12251b; border-radius:9px 9px 0 0;}
 .card-info{padding:9px 10px 11px;}
 .card-title{font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .card-meta{font-size:11px; color:var(--muted); margin-top:3px; display:flex; align-items:center; gap:6px;}
@@ -330,7 +334,7 @@ html.kids .btn-primary{color:#2b1a05;}
 html.kids .hero-badge{color:#ffcf5c;}
 html.kids .card{border-radius:22px;} html.kids .card .poster{border-radius:22px 22px 0 0;}
 html.kids .section-title{font-size:23px;}
-html.kids .nav-item[data-view="genres"], html.kids .nav-item[data-view="kids"]{display:none;}
+html.kids .nav-item[data-view="genres"], html.kids .nav-item[data-view="kids"], html.kids .nav-item[data-view="tv"]{display:none;}
 .kids-banner{align-items:center; gap:22px; margin:84px 52px 0; padding:16px 26px; border-radius:28px; background:linear-gradient(135deg,rgba(242,169,59,.24),rgba(239,123,106,.2)); border:1px solid rgba(255,207,92,.4);}
 .kb-faces{display:flex; gap:10px;} .kb-faces span{display:block; animation:kbob 2.2s ease-in-out infinite;}
 @keyframes kbob{50%{transform:translateY(-9px) rotate(-5deg);}}
@@ -446,6 +450,13 @@ html.tv:not(.tv-acc) #admin-link{display:none !important;}
 .pl-stage.custom.pre[data-kind="vk"] iframe{pointer-events:auto; top:0; height:100%;}
 .pl-stage.pre .pl-shield{pointer-events:none;} .pl-stage.pre .pl-controls, .pl-stage.pre .pl-skip{display:none !important;}
 .pl-stage.pre .pl-top{background:none; pointer-events:none;} .pl-stage.pre .pl-top button{pointer-events:auto;} .pl-stage.pre .pl-title{display:none;}
+.pl-pause{position:absolute; inset:0; z-index:4; pointer-events:none; display:flex; align-items:center; gap:5%; padding:80px 7% 120px; background:#070f0b; opacity:0; visibility:hidden; transition:opacity .35s, visibility .35s; text-align:left;}
+.pl-pause img.pp-poster{width:min(26vw,300px); max-height:100%; object-fit:cover; border-radius:16px; box-shadow:0 24px 60px rgba(0,0,0,.6);}
+.pl-pause .pp-text{max-width:620px; min-width:0;} .pl-pause .pp-logo{max-width:min(360px,100%); max-height:130px; margin-bottom:14px;}
+.pl-pause h3{font-size:clamp(20px,3vw,38px); font-weight:800;} .pl-pause .pp-meta{color:var(--accent2); font-weight:700; font-size:13px; margin:8px 0;}
+.pl-pause p{color:#c9d8d0; font-size:clamp(12px,1.3vw,16px); line-height:1.55; display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden;}
+.pl-pause .pp-poster, .pl-pause .pp-text{transform:translateY(60px); opacity:0; transition:transform .55s cubic-bezier(.2,.8,.3,1), opacity .5s;} .pl-pause .pp-text{transition-delay:.1s;}
+.pl-stage.info .pl-pause{opacity:1; visibility:visible;} .pl-stage.info .pp-poster, .pl-stage.info .pp-text{transform:none; opacity:1;}
 .pl-shield{position:absolute; top:0; right:0; bottom:0; left:0; z-index:2; outline:none;}
 .pl-vkfail{position:absolute; left:0; right:0; top:0; bottom:0; z-index:5; align-items:center; justify-content:center; background:rgba(0,0,0,.86); padding:24px;}
 .pl-vkfail-box{max-width:640px; text-align:center; color:#fff; font-size:20px; line-height:1.45;}
@@ -590,6 +601,7 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
 .shelf.numbered .card:first-child{margin-left:60px;}
 .shelf.numbered .card:before{content:attr(data-rank); position:absolute; left:-56px; bottom:44px; font:800 104px/.8 'Manrope',sans-serif; color:transparent; -webkit-text-stroke:3px var(--accent); text-shadow:0 8px 24px rgba(0,0,0,.45); pointer-events:none; z-index:0;}
 .shelf.numbered .card .poster{position:relative; z-index:1;}
+.shelf.numbered .card[data-rank="10"]{margin-left:118px;} .shelf.numbered .card[data-rank="10"]:before{left:-118px;}
 .row-sec{animation:rowIn .5s both cubic-bezier(.2,.8,.3,1);}
 @keyframes rowIn{from{opacity:0; transform:translateY(24px);}}
 
@@ -748,6 +760,7 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
       <div class="nav-item focusable" data-view="genres" tabindex="0"><span class="ic" data-ic="grid"></span><span>Жанры</span></div>
       <div class="nav-item focusable" data-view="kids" tabindex="0"><span class="ic" data-ic="kids"></span><span>Детям</span></div>
     </div>
+    <div class="nav-item focusable" data-view="tv" tabindex="0"><span class="ic" data-ic="monitor"></span><span>TV-каналы</span></div>
     <div class="nav-spacer"></div>
     <div class="nav-bottom">
       <div class="nav-item focusable" id="admin-link" style="display:none;" tabindex="0"><span class="ic" data-ic="settings"></span><span>Админ-панель</span></div>
@@ -765,7 +778,10 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
     <div class="topbar-mobile"><div class="logo"><img src="logo.png" alt="">AKUR</div></div>
 
     <!-- HOME -->
-    <div id="view-home" class="view-panel">
+    <div id="view-tv" class="view-panel" style="display:none;">
+    <div class="section"><h2 style="margin:0 0 16px;">TV-каналы</h2><div class="tv-grid" id="tv-grid"></div></div>
+  </div>
+  <div id="view-home" class="view-panel">
       <div class="kids-banner" id="kids-banner" style="display:none;"></div>
       <div class="hero" id="hero"></div>
       <div class="section" id="sec-history" style="display:none;"><div class="section-title"><span>История просмотра</span><button class="link-btn focusable" id="history-clear" type="button">Очистить</button></div><div class="shelf" id="shelf-history"></div></div>
@@ -822,6 +838,7 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
     <div class="pl-spin"></div>
     <div class="pl-flash" id="pl-flash"></div>
     <div class="pl-adbar" id="pl-adbar"></div>
+    <div class="pl-pause" id="pl-pause"></div>
     <div class="pl-top">
       <button class="pl-btn focusable" id="close-player-btn" type="button" aria-label="Закрыть"><span data-ic="left" data-size="22"></span></button>
       <div class="pl-title"><b id="pl-title"></b><span id="player-now"></span></div>
@@ -911,7 +928,7 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
 <div class="overlay" id="pin-overlay"><div class="pin-card" id="pin-card">
   <div class="pin-lock"><span data-ic="shield" data-size="32"></span></div>
   <h2 id="pin-title"></h2><p id="pin-sub"></p>
-  <div class="pin-dots" id="pin-dots"><i></i><i></i></div>
+  <div class="pin-dots" id="pin-dots"><i></i><i></i><i></i><i></i></div>
   <div class="pin-msg" id="pin-msg"></div>
   <div class="pin-keys" id="pin-keys">
     <button class="pin-key focusable" data-k="1" type="button">1</button><button class="pin-key focusable" data-k="2" type="button">2</button><button class="pin-key focusable" data-k="3" type="button">3</button>
@@ -1645,9 +1662,9 @@ async function pinInput(k){
   if (k === "x") return pinFinish(null);
   if (k === "extra") return pinFinish("EXTRA", true);
   if (k === "del") { st.buf = st.buf.slice(0, -1); renderPinDots(); return; }
-  if (!/^\d$/.test(k) || st.buf.length >= 2) return;
+  if (!/^\d$/.test(k) || st.buf.length >= 4) return;
   st.buf += k; renderPinDots();
-  if (st.buf.length < 2) return;
+  if (st.buf.length < 4) return;
   st.busy = true;
   await new Promise(r => setTimeout(r, 160));
   const v = st.buf;
@@ -1675,13 +1692,13 @@ async function savePinCfg(){ await set(ref(db, `users/${currentUser.uid}/setting
 async function createPinFlow(){
   let again = "";
   while (true) {
-    const a = await readPin({ msg: again, title: "Придумайте пин-код", sub: "Две цифры. Он защитит ребёнка от фильмов 18+ и понадобится при каждом запуске такого фильма.", keepOpen: true });
+    const a = await readPin({ msg: again, title: "Придумайте пин-код", sub: "Четыре цифры. Он защитит ребёнка от фильмов 18+ и понадобится при каждом запуске такого фильма.", keepOpen: true });
     if (a === null) return null;
-    const b = await readPin({ title: "Повторите пин-код", sub: "Введите те же две цифры ещё раз.", validate: async v => v === a ? { ok: true } : { ok: false, restart: true, msg: "Коды не совпали" } });
+    const b = await readPin({ title: "Повторите пин-код", sub: "Введите те же четыре цифры ещё раз.", validate: async v => v === a ? { ok: true } : { ok: false, restart: true, msg: "Коды не совпали" } });
     if (b === "RESTART") { again = "Коды не совпали. Попробуйте ещё раз"; continue; }
     if (b === null) return null;
     const salt = Math.random().toString(36).slice(2, 10);
-    pinCfg = { h: await hashPin(a, salt), s: salt, on: true, createdAt: Date.now() };
+    pinCfg = { h: await hashPin(a, salt), s: salt, len: 4, on: true, createdAt: Date.now() };
     await savePinCfg(); showToast("Пин-код создан");
     return a;
   }
@@ -1826,7 +1843,7 @@ onAuthStateChanged(auth, async (user) => {
   if (!isAnon) {
     const uid = user.uid;
     const netP = Promise.all([get(ref(db, `users/${uid}/isAdmin`)), get(ref(db, `users/${uid}/profilesMeta`)), get(ref(db, `users/${uid}/settings/pin`))]);
-    pinReady = netP.then(r => { pinCfg = r[2].val() || null; }).catch(() => {});
+    pinReady = netP.then(r => { const saved = r[2].val(); pinCfg = saved && saved.len === 4 ? saved : null; }).catch(() => {});
     const mkMain = () => ({ name: (user.email || "Я").split("@")[0], avatar: { t: "face", n: 0 }, kids: false, createdAt: Date.now() });
     // быстрый путь: профили и данные профиля уже есть на устройстве — показываем сразу, сеть догоняет в фоне
     let pm = null; try { pm = JSON.parse(localStorage.getItem("akur_pm_" + uid) || "null"); } catch (e) {}
@@ -2441,9 +2458,23 @@ function bindNav(){
 }
 function switchView(view){
   $$(".nav-item[data-view]").forEach(i => i.classList.toggle("active", i.dataset.view === view));
-  ["home","search","genres","kids"].forEach(v => $(`#view-${v}`).style.display = v === view ? "block" : "none");
+  ["home","search","genres","kids","tv"].forEach(v => $(`#view-${v}`).style.display = v === view ? "block" : "none");
   if (view === "search") setTimeout(()=>$("#search-input").focus(), 100);
+  if (view === "tv") loadChannels();
   placePill(); scrollTo({ top: 0 });
+}
+async function loadChannels(){
+  const box = $("#tv-grid"), note = text => { box.innerHTML = `<div class="empty-state">${text}</div>`; };
+  if (!box.children.length) note("Загружаю…");
+  let list;
+  try { list = Object.values((await get(ref(db, "public/channels"))).val() || {}); } catch (e) { note("Не удалось загрузить каналы"); return; }
+  if (!list.length) { note("Каналов пока нет"); return; }
+  list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  box.innerHTML = list.map((x, i) => `<button class="tv-ch focusable" type="button" data-ch="${i}">${x.logo ? `<img src="${esc(x.logo)}" alt="">` : "<i>TV</i>"}<span>${esc(x.name)}</span></button>`).join("");
+  box.onclick = e => {
+    const b = e.target.closest("[data-ch]"); if (!b || !requireAuth()) return;
+    currentPlaying = null; plOpen({ url: list[b.dataset.ch].url, title: list[b.dataset.ch].name, live: true });
+  };
 }
 
 // ================= DETAILS MODAL =================
@@ -2800,7 +2831,7 @@ function plReset(){
   vid.pause(); vid.removeAttribute("src"); vid.querySelectorAll("track").forEach(t => t.remove()); vid.load();
   ifr.src = "about:blank";
   Object.assign(P, { t: 0, dur: 0, paused: true, kind: null, custom: false, ad: false, rate: 1, skip: 0, skipAt: 0 });
-  clearTimeout(adEndT); stage.classList.remove("custom", "ad", "adend", "pre", "ui-hidden", "buffering"); P.hold = false; $("#pl-menu").style.display = "none"; $("#pl-menu").innerHTML = "";
+  clearTimeout(adEndT); stage.classList.remove("custom", "ad", "adend", "pre", "info", "ui-hidden", "buffering"); P.hold = false; P.userPaused = false; $("#pl-menu").style.display = "none"; $("#pl-menu").innerHTML = "";
 }
 function loadHls(){
   if (window.Hls) return Promise.resolve(true);
@@ -2839,14 +2870,14 @@ function plProgress(){
   const d = P.t - (P.lastT || 0); P.lastT = P.t;
   if (d <= 0 || d >= 3) return;                      // прыжок (перемотка, возобновление) — это ещё не «идёт»
   P.movedAt = Date.now(); P.ticks = (P.ticks || 0) + 1;
-  if (P.hold && P.ticks >= 2) plHold(false);
+  if (P.hold) plHold(false);
 }
 function plWatchAd(){
   P.movedAt = Date.now(); P.ticks = 0; P.lastT = 0; plHold(true);
   P.stallTimer = setInterval(() => {
     const now = Date.now();
     if (!P.vk || P.paused || P.ad || document.hidden || now - (P.seekAt || 0) < 6000) { if (!P.hold) P.movedAt = now; return; }
-    if (!P.hold && now - P.movedAt >= 3000) { P.ticks = 0; plHold(true); }
+    if (!P.hold && now - P.movedAt >= 5000) { P.ticks = 0; plHold(true); }
   }, 500);
 }
 function vkSrcFor(url, startAt, lower){
@@ -2854,6 +2885,7 @@ function vkSrcFor(url, startAt, lower){
   const own = plQuality(), found = /[?&]hd=(\d)/.exec(src);
   let q = own || (window.AKUR_TV ? 2 : 3);
   if (lower) q = Math.max(1, q - lower);
+  src += "&autoplay=1";   // без стартового экрана VK
   return found ? src.replace(/([?&])hd=\d/, "$1hd=" + q) : src + "&hd=" + q;
 }
 function plSetQuality(q){
@@ -2869,7 +2901,7 @@ async function plOpen(o){
   P.seekAt = Date.now();
   const startAt = Math.max(o.start || 0, P.skip);
   const embed = toEmbedUrl(o.url, startAt);
-  P.kind = isFileUrl(o.url) ? "file" : (/video_ext\.php/.test(embed) ? "vk" : "frame");
+  P.kind = isFileUrl(o.url) ? "file" : (/video_ext\.php/.test(embed) && !o.live ? "vk" : "frame");
   stage.dataset.kind = P.kind;
   $("#pl-title").textContent = o.title || ""; $("#player-now").textContent = "";
   $("#player-overlay").classList.add("show");
@@ -2883,7 +2915,7 @@ async function plOpen(o){
     P.subs = o.subs || [];
     vid.onloadedmetadata = () => { P.dur = vid.duration || 0; if (startAt) vid.currentTime = startAt; vid.play().catch(() => {}); Array.from(vid.textTracks).forEach(t => t.mode = "disabled"); plRender(); };
   } else {
-    ifr.src = P.kind === "vk" ? vkSrcFor(o.url, startAt) : embed;
+    ifr.src = P.kind === "vk" ? vkSrcFor(o.url, startAt) : (o.live ? embed + (embed.includes("?") ? "&" : "?") + "autoplay=1" : embed);
     if (P.kind === "vk" && window.AKUR_TV) plWatchVk(o.url);
     if (P.kind === "vk") {
       plWatchAd();
@@ -2914,7 +2946,17 @@ function plWatchVk(url){
 }
 
 // ---- команды ----
+function plPauseInfo(){
+  const key = currentPlaying && currentPlaying.titleId, t = key && titles[key];
+  if (!t) return false;
+  const art = artOf(key, t), now = $("#player-now").textContent;
+  $("#pl-pause").innerHTML = `${t.poster ? `<img class="pp-poster" src="${esc(t.poster)}" alt="">` : ""}<div class="pp-text">
+    ${art.logo ? `<img class="pp-logo" src="${esc(art.logo)}" alt="">` : ""}<h3>${esc(t.title)}</h3>
+    <div class="pp-meta">${esc([t.year, getGenres(t).join(", "), now].filter(Boolean).join(" · "))}</div><p>${esc(t.description || "")}</p></div>`;
+  return true;
+}
 function plToggle(){
+  P.userPaused = !(P.kind === "file" ? vid.paused : P.paused) && plPauseInfo();
   if (P.kind === "file") { vid.paused ? vid.play().catch(() => {}) : vid.pause(); }
   else if (P.vk) { try { P.paused ? P.vk.play() : P.vk.pause(); } catch (e) {} P.paused = !P.paused; }
   flash(P.paused ? "pause" : "play"); plRender();
@@ -2986,6 +3028,7 @@ function plRender(){
   plSet("next", !!P.next, v => { pe("pl-next").style.display = v ? "" : "none"; });
   plSet("eps", !!(tracker && tracker.flat && tracker.flat.length > 1), v => { pe("pl-eps").style.display = v ? "" : "none"; });
   plSet("paused", P.paused, v => stage.classList.toggle("paused", v));
+  stage.classList.toggle("info", !!P.userPaused && !P.ad && !P.hold && (P.kind === "file" ? vid.paused : P.paused));
   if (P.kind === "file") stage.classList.toggle("buffering", !vid.paused && vid.readyState < 3);
   // пока панель скрыта и видео идёт — шкалу, время и значки не рисуем (их всё равно не видно)
   if (stage.classList.contains("ui-hidden") && !P.paused) return;
