@@ -106,9 +106,10 @@ button{font-family:inherit;}
 .section-title{font-size:19px; font-weight:800; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between;}
 .section-title .count{color:var(--muted); font-weight:600; font-size:13px;}
 .nav-item{white-space:nowrap;}
-.tv-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:14px;}
-.tv-ch{background:#141417; border:2px solid transparent; border-radius:14px; color:#fff; font:700 14px 'Manrope',sans-serif; padding:14px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:10px;}
-.tv-ch:hover, .tv-ch:focus{border-color:var(--accent2); outline:none;} .tv-ch img, .tv-ch i{width:100%; aspect-ratio:16/9; object-fit:contain; display:flex; align-items:center; justify-content:center; font:800 34px 'Manrope',sans-serif; color:var(--accent2);}
+.tv-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr)); gap:14px;}
+.tv-ch{background:#141417; border:2px solid transparent; border-radius:14px; color:#fff; font:700 16px 'Manrope',sans-serif; padding:12px; min-height:96px; cursor:pointer; display:flex; flex-direction:row; align-items:center; gap:16px; text-align:left;}
+.tv-ch:hover, .tv-ch:focus{border-color:var(--accent2); outline:none;}
+.tv-ch img, .tv-ch i{flex:0 0 128px; width:128px; height:72px; object-fit:contain; border-radius:8px; background:#0c1a13; display:flex; align-items:center; justify-content:center; font:800 26px 'Manrope',sans-serif; color:var(--accent2);}
 .shelf{display:flex; gap:14px; overflow-x:auto; padding:4px 4px 14px; scroll-behavior:smooth;}
 .shelf::-webkit-scrollbar{height:0;}
 .card{
@@ -592,7 +593,7 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
   .main{margin-left:0;}
   .hero{height:74vh; max-height:760px; border-radius:0 0 26px 26px;}
   .kids-banner{margin-top:90px;}
-  #view-search .section, #view-genres .section, #view-kids .section{padding-top:98px !important;}
+  #view-search .section, #view-genres .section, #view-kids .section, #view-tv .section{padding-top:98px !important;}
   .profile-btn{top:14px; right:30px;}
   #hero-vctl{top:84px;}
 }
@@ -759,8 +760,8 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
       <div class="nav-item focusable" data-view="search" tabindex="0"><span class="ic" data-ic="search"></span><span>Поиск</span></div>
       <div class="nav-item focusable" data-view="genres" tabindex="0"><span class="ic" data-ic="grid"></span><span>Жанры</span></div>
       <div class="nav-item focusable" data-view="kids" tabindex="0"><span class="ic" data-ic="kids"></span><span>Детям</span></div>
+      <div class="nav-item focusable" data-view="tv" tabindex="0"><span class="ic" data-ic="monitor"></span><span>TV-каналы</span></div>
     </div>
-    <div class="nav-item focusable" data-view="tv" tabindex="0"><span class="ic" data-ic="monitor"></span><span>TV-каналы</span></div>
     <div class="nav-spacer"></div>
     <div class="nav-bottom">
       <div class="nav-item focusable" id="admin-link" style="display:none;" tabindex="0"><span class="ic" data-ic="settings"></span><span>Админ-панель</span></div>
