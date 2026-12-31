@@ -466,6 +466,10 @@ html.tv:not(.tv-acc) #admin-link{display:none !important;}
 .pl-vkfail-btns{display:flex; justify-content:center; flex-wrap:wrap;}
 .pl-vkfail-btns button{font:inherit; padding:12px 28px; margin:6px; border:0; border-radius:12px; background:#2f9e6b; color:#fff; cursor:pointer;}
 .pl-vkfail-btns button:focus{outline:3px solid #fff;}
+/* нижняя панель VK срезается и там, где кадр не увеличен: до старта, в рекламе и на TV-каналах */
+.pl-stage.pre[data-kind="vk"] iframe, .pl-stage.ad[data-kind="vk"] iframe, .pl-stage.live iframe{clip-path:inset(0 0 48px 0);}
+.pl-openvk{display:none; position:absolute; right:18px; top:18px; z-index:6; padding:10px 16px; border-radius:20px; background:rgba(0,0,0,.72); color:#fff; font:700 13px 'Manrope',sans-serif; text-decoration:none;}
+.pl-stage.live .pl-openvk{display:block;} html.tv:not(.tv-acc) .pl-openvk{display:none !important;}
 .pl-vkmask{display:none; position:absolute; left:0; right:0; top:0; bottom:0; z-index:1; pointer-events:none;}
 .pl-stage.custom[data-kind="vk"] .pl-vkmask{display:block;}
 .pl-vkmask::after{content:""; position:absolute; right:0; bottom:0; width:320px; height:96px; background:linear-gradient(to left,#000 62%,transparent);}   /* значок «VK Видео» в углу */
@@ -840,6 +844,7 @@ html.intro .shelf .card:nth-child(12){animation-delay:0.36s;}
     <div class="pl-flash" id="pl-flash"></div>
     <div class="pl-adbar" id="pl-adbar"></div>
     <div class="pl-pause" id="pl-pause"></div>
+    <a class="pl-openvk" id="pl-openvk" target="_blank" rel="noopener">Не показывает? Открыть в VK Видео</a>
     <div class="pl-top">
       <button class="pl-btn focusable" id="close-player-btn" type="button" aria-label="Закрыть"><span data-ic="left" data-size="22"></span></button>
       <div class="pl-title"><b id="pl-title"></b><span id="player-now"></span></div>
@@ -1014,6 +1019,11 @@ function artOf(id, t){
   return { backdrop: t.backdrop || (a.b ? "https://image.tmdb.org/t/p/w1280" + a.b : ""), logo: a.l ? "https://image.tmdb.org/t/p/w500" + a.l : "", trailer: t.trailer || a.v || "", tid: t.tmdbId || a.t || 0 };
 }
 const bdUrl = (id, t) => artOf(id, t).backdrop;
+function heroSize(){
+  const px = innerWidth * Math.min(devicePixelRatio || 1, 2);
+  if (px > 1400 && !window.AKUR_TV && !document.documentElement.classList.contains("lite")) return "original";
+  return innerWidth > 1100 ? "w1280" : "w780";
+}
 function ensureArt(id, t){
   const a = artCache[id];
   if (a && a.done) return Promise.resolve(artOf(id, t));
@@ -1244,7 +1254,7 @@ document.addEventListener("pointerover", e => {
   hoverArtT = setTimeout(() => {
     const id = c.dataset.id, t = titles[id]; if (!t) return;
     ensureArt(id, t).then(a => {
-      if (a.backdrop) { const im = new Image(); im.src = tmdbImg(a.backdrop, "w1280"); }
+      if (a.backdrop) { const im = new Image(); im.src = tmdbImg(a.backdrop, heroSize()); }
       if (a.logo) { const im = new Image(); im.src = tmdbImg(a.logo, "w500"); }
       const cc = castGet(id); if (cc) cc.slice(0, 8).forEach(x => { if (x.profile_path) { const im = new Image(); im.src = tmdbImg(TMDB_P + x.profile_path); } });
     }).catch(() => {});
@@ -1984,7 +1994,7 @@ function buildHeroList(){
 }
 function paintSlide(slide, e){
   const bg = slide.querySelector(".hero-bg"), art = artOf(e.id, e.t);
-  const sz = innerWidth > 1100 ? "w1280" : "w780";
+  const sz = heroSize();
   if (art.backdrop) { bg.style.backgroundImage = `url('${tmdbImg(art.backdrop, sz)}')`; bg.classList.remove("blur"); }
   else { bg.style.backgroundImage = `url('${tmdbImg(e.t.poster, "w342")}')`; bg.classList.add("blur"); }
 }
@@ -2783,9 +2793,9 @@ async function plAttachVk(){
   let host = "vk.com"; try { host = new URL(ifr.src).host; } catch (e) {}
   const ok = await ensureVkApi(host);
   if (!ok || P.kind !== "vk") return;
-  try { P.vk = VK.VideoPlayer(ifr); } catch (e) { return; }
+  let player; try { player = P.vk = VK.VideoPlayer(ifr); } catch (e) { return; }
   const alive = () => { if (!P.custom) { P.custom = true; stage.classList.add("custom"); plVkFail(false); plShowUi(); } };
-  const on = (ev, fn) => { try { P.vk.on(ev, fn); } catch (e) {} };
+  const on = (ev, fn) => { try { player.on(ev, a => { if (P.vk === player) fn(a); }); } catch (e) {} };   // события закрытого плеера не слушаем
   on("inited", st => { plVkState(st); alive(); });
   on("started", st => { plVkState(st); plGuardSkip(); P.paused = false; alive(); plRender(); });
   on("resumed", st => { plVkState(st); P.paused = false; plRender(); });
@@ -2830,9 +2840,9 @@ function plReset(){
   try { if (P.hls) P.hls.destroy(); } catch (e) {}
   P.hls = null; P.vk = null; P.menu = null; P.next = null; P.subs = []; P.subIdx = -1;
   vid.pause(); vid.removeAttribute("src"); vid.querySelectorAll("track").forEach(t => t.remove()); vid.load();
-  ifr.src = "about:blank";
+  ifr.onload = null; ifr.src = "about:blank";
   Object.assign(P, { t: 0, dur: 0, paused: true, kind: null, custom: false, ad: false, rate: 1, skip: 0, skipAt: 0 });
-  clearTimeout(adEndT); stage.classList.remove("custom", "ad", "adend", "pre", "info", "ui-hidden", "buffering"); P.hold = false; P.userPaused = false; $("#pl-menu").style.display = "none"; $("#pl-menu").innerHTML = "";
+  clearTimeout(adEndT); stage.classList.remove("custom", "ad", "adend", "pre", "live", "info", "ui-hidden", "buffering"); P.hold = false; P.userPaused = false; $("#pl-menu").style.display = "none"; $("#pl-menu").innerHTML = "";
 }
 function loadHls(){
   if (window.Hls) return Promise.resolve(true);
@@ -2875,8 +2885,11 @@ function plProgress(){
 }
 function plWatchAd(){
   P.movedAt = Date.now(); P.ticks = 0; P.lastT = 0; plHold(true);
+  const born = Date.now();
   P.stallTimer = setInterval(() => {
     const now = Date.now();
+    // свой плеер так и не подключился — не срезаем панель VK, это единственное управление
+    if (P.hold && !stage.classList.contains("custom") && now - born > 15000) plHold(false);
     if (!P.vk || P.paused || P.ad || document.hidden || now - (P.seekAt || 0) < 6000) { if (!P.hold) P.movedAt = now; return; }
     if (!P.hold && now - P.movedAt >= 5000) { P.ticks = 0; plHold(true); }
   }, 500);
@@ -2899,6 +2912,8 @@ async function plOpen(o){
   stopHeroTrailer(); stopDetailTrailer();
   plReset();
   P.skip = o.skip > 0 ? o.skip : 0; P.srcUrl = o.url || ""; P.opts = o;
+  stage.classList.toggle("live", !!o.live);
+  if (o.live) { const m = /oid=(-?\d+)&(?:amp;)?id=(\d+)/.exec(o.url); $("#pl-openvk").href = m ? `https://vkvideo.ru/video${m[1]}_${m[2]}` : o.url; }
   P.seekAt = Date.now();
   const startAt = Math.max(o.start || 0, P.skip);
   const embed = toEmbedUrl(o.url, startAt);

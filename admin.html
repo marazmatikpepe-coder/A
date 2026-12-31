@@ -133,7 +133,7 @@
     <div class="tab-content" id="tab-tv">
       <form id="form-tv">
         <div class="field"><label>Название канала</label><input type="text" id="tv-name" required></div>
-        <div class="field"><label>Ссылка VK Видео (трансляция или стрим)</label><input type="url" id="tv-url" required placeholder="https://vkvideo.ru/video-25380626_456283287"></div>
+        <div class="field"><label>Код вставки из VK («Поделиться» → «Экспортировать») или ссылка</label><input type="text" id="tv-url" required placeholder="&lt;iframe src=&quot;https://vkvideo.ru/video_ext.php?oid=…&amp;hash=…&quot;&gt;"></div>
         <div class="field"><label>Логотип (ссылка на картинку, не обязательно)</label><input type="url" id="tv-logo"></div>
         <button class="submit" type="submit">Добавить канал</button>
         <div class="msg" id="tv-msg"></div>
@@ -490,8 +490,10 @@ async function loadTv(){
 }
 $("#form-tv").addEventListener("submit", async e => {
   e.preventDefault();
-  const url = $("#tv-url").value.trim();
-  if (!/video(-?\d+)_(\d+)|video_ext\.php/.test(url)) { showMsg($("#tv-msg"), "Нужна ссылка вида vkvideo.ru/video-123_456", false); return; }
+  const raw = $("#tv-url").value.trim();
+  const code = /src\s*=\s*["']([^"']+)["']/.exec(raw);        // вставили весь <iframe …> — берём из него адрес
+  const url = (code ? code[1] : raw).replace(/&amp;/g, "&").replace(/^\/\//, "https://");
+  if (!/^https:\/\/(m\.)?(vk\.com|vk\.ru|vkvideo\.ru)\/.*(video-?\d+_\d+|video_ext\.php)/.test(url)) { showMsg($("#tv-msg"), "Нужна ссылка вида vkvideo.ru/video-123_456", false); return; }
   try {
     await set(push(ref(db, "public/channels")), { name: $("#tv-name").value.trim(), url, logo: $("#tv-logo").value.trim(), createdAt: Date.now() });
   } catch (err) { showMsg($("#tv-msg"), "Не сохранилось: " + err.message, false); return; }
